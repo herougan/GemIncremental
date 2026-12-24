@@ -123,3 +123,16 @@ def chain(a, b, n, r, col, mat='Metal', sag=.1):
         q.z -= sag * math.sin(math.pi * (i + .5) / n)
         out += box(r * 1.9, r * .7, r * 2.4, col, mat, r * .25, bottom=True).at(0, 0, -r * 1.2).rz(90 * (i % 2)).at(*q)
     return out
+
+
+def strokes(seed, n, col, z=.004, w=.012, mat='Stone', sway=.08, length=.42):
+    """Thin wandering bands painted on a flat top: marble veins, light on a sea bed."""
+    rnd, out = random.Random(seed), Part()
+    for _ in range(n):
+        r, l = rnd.uniform(-.24, .24), length * rnd.uniform(.7, 1)
+        pts = [(x * l, r + rnd.uniform(-sway, sway)) for x in (-1, -.3, .35, 1)]
+        p = Part()
+        for i, (x, y) in enumerate(pts): p.v += [(x, y - (w if 0 < i < 3 else w * .15), z), (x, y + (w if 0 < i < 3 else w * .15), z)]
+        for i in range(3): p.face((i * 2, i * 2 + 2, i * 2 + 3, i * 2 + 1), col, mat)
+        out += p.rz(rnd.choice((0, 0, 90)) + rnd.uniform(-10, 10)).scale(.95, .95, 1)
+    return out

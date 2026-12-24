@@ -3,7 +3,8 @@
 
 render.py sheet <zone|common|projectiles> ...   every piece of a set, side by side
 render.py map <zone> ...                        a 14 x 10 sample map from the game's likely camera
-Options: --size 800x500  --samples 24  --out <folder>  --top (map from straight above)  --final (Docs/art/zone_<id>.jpg)
+Options: --size 800x500  --samples 24  --out <folder>  --top (map from straight above)  --gems  --foes
+         --final (Docs/art/zone_<id>.jpg)  --budget 420 (with --final: only what's out of date, in turns; exit code 3 means more to do)
 Wrap in: flock /tmp/heavy.lock
 """
 import argparse
@@ -27,7 +28,7 @@ import kit  # noqa: E402
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 ART = os.path.join(ROOT, 'Assets', 'Resources', 'Art')
 PALETTES = json.load(open(os.path.join(HERE, 'palettes.json')))
-GLOW = 1.2  # Glow shows its vertex colour unlit, a little over full strength
+GLOW = 1.1  # Glow shows its vertex colour unlit, a little over full strength
 FLIP = Matrix.Rotation(math.pi, 4, 'Z')
 
 
@@ -172,16 +173,19 @@ def shoot(path, bloom=.35):
     s.render.filepath = tmp
     t = time.time()
     bpy.ops.render.render(write_still=True)
-    im = Image.open(tmp).convert('RGB')
-    # A light bloom at quarter size, like the game's post-processing would add.
+    bloomed(Image.open(tmp).convert('RGB'), bloom).save(path, quality=90)
+    os.remove(tmp)
+    print(f'{path}  {time.time() - t:.0f}s', flush=True)
+
+
+def bloomed(im, bloom=.35):
+    """A light bloom at quarter size, like the game's post-processing would add."""
     small = im.resize((im.width // 4, im.height // 4), Image.BOX)
     a = np.asarray(small, np.float32)
     a = np.clip((a - 170) * 3, 0, 255) * (np.ptp(a, axis=2, keepdims=True) / 255) ** .5
     glow = Image.fromarray(a.astype(np.uint8)).filter(ImageFilter.GaussianBlur(im.width / 160)).resize(im.size, Image.BICUBIC)
     out = 255 - (255 - np.asarray(im, np.uint16)) * (255 - (np.asarray(glow, np.uint16) * int(bloom * 256) >> 8)) // 255
-    Image.fromarray(out.astype(np.uint8)).save(path, quality=90)
-    os.remove(tmp)
-    print(f'{path}  {time.time() - t:.0f}s', flush=True)
+    return Image.fromarray(out.astype(np.uint8))
 
 
 # ---------------------------------------------------------------- pictures
@@ -208,10 +212,10 @@ def sheet(name, opt):
     shoot(os.path.join(opt.out, f'sheet_{name}.jpg'))
 
 
-ROUTES = [  # corners of a two-wide path, in tiles from the bottom left; the last is the Core
-    [(0, 7), (4, 7), (4, 3), (8, 3), (8, 7), (11, 7), (11, 1)],
+ROUTES = [  # corners of a two-wide path, in tiles from the bottom left; the last is the Core. Entrances are at the top or left edge.
+    [(1, 7), (1, 4), (5, 4), (5, 2), (8, 2), (8, 7), (11, 7), (11, 1)],
     [(0, 1), (3, 1), (3, 6), (7, 6), (7, 2), (11, 2), (11, 7)],
-    [(0, 5), (2, 5), (2, 7), (6, 7), (6, 2), (10, 2), (10, 6), (12, 6)],
+    [(2, 7), (2, 1), (6, 1), (6, 6), (10, 6), (10, 2), (12, 2)],
 ]
 
 
@@ -231,22 +235,20 @@ def layout(i, seed):
         if len(plots) < 13 and sum(abs(q[0] - p[0]) + abs(q[1] - p[1]) < 2 for p in plots) < 1: plots.append(q)
     for q in plots: g[q] = 'B'
     src, core = route[0], route[-1]
-    corners = route[1:-1]
-    for x, y in (corners[1], corners[-2]): g[x + (1 if rnd.random() < .5 else 0), y] = 'R'
+    for x, y in (route[2], route[-3]): g[x + (1 if rnd.random() < .5 else 0), y] = 'R'
     return W, H, g, src, core, plots
 
 
-def board(name, opt):
-    pal = PALETTES[name]
-    s = start(pal, opt.size, opt.samples)
-    lib, i = Library(pal), list(PALETTES).index(name) - 1
+def compose(name, lib):
+    """Lays out the sample map with `lib.put`; returns the lamps: (x, y, z, colour, power)."""
+    pal, i = PALETTES[name], list(PALETTES).index(name) - 1
     rnd = random.Random(i * 7 + 5)
     env = lambda p: os.path.join(ART, 'Env', name, p + '.fbx')
     common = lambda p: os.path.join(ART, 'Env', 'common', p + '.fbx')
     W, H, g, src, core, plots = layout(i, i + 3)
     turn = lambda: rnd.randrange(4) * 90
     tall = {f'prop_{k}': lib.height(env(f'prop_{k}')) for k in range(1, 7)}
-    bag = []
+    bag, glow = [], []
     for x in range(-5, W + 5):
         for y in range(-4, H + 6):
             c = g.get((x, y))
@@ -254,26 +256,53 @@ def board(name, opt):
             if c in ('.', 'R'): lib.put(env(rnd.choices(['floor', 'floor_2', 'floor_3'], [6, 2, 2])[0]), x, y, yaw=turn())
             elif c == 'B': lib.put(env('buildable'), x, y)
             else:
-                lib.put(env(rnd.choices(['wall', 'wall_2'], [3, 1])[0]), x, y, yaw=turn())
+                # Beyond the board the land steps up at the back and sides, and falls away towards the camera.
+                out = max(-x, x - W + 1, y - H + 1, 0)
+                hill = min(.55, .16 * max(0, out - 1) + rnd.choice((0, 0, .08, .16)) * (out > 1)) if y >= 0 else .1 * y
+                if name == 'false_beings' and out > 1 and rnd.random() < .3: continue  # the world isn't finished there
+                lib.put(env(rnd.choices(['wall', 'wall_2'], [4, 1])[0]), x, y, hill, yaw=turn())
                 # Tall things hide what is behind them, so only low ones stand just in front of the path.
                 blocks = any((x + a, y + b) in g for a in (-1, 0, 1) for b in (1, 2))
-                if rnd.random() < (.3 if inside else .42):
+                crowd = .5 + .5 * math.sin(x * 1.3 + i) * math.cos(y * 1.1 + i * 2)  # groups and clearings, not an even scatter
+                if rnd.random() < (.12 + .4 * crowd if inside else .15 + .6 * crowd):
                     if not bag:
                         bag = [f'prop_{k}' for k in range(1, 7)]
                         rnd.shuffle(bag)
                     pick = next((p for p in bag if not blocks or tall[p] < .6), None)
                     if pick:
                         bag.remove(pick)
-                        lib.put(env(pick), x + rnd.uniform(-.1, .1), y + rnd.uniform(-.1, .1), kit.WALL_TOP, rnd.uniform(-35, 35), rnd.uniform(.9, 1.1))
-            if c == 'R': lib.put(env('rock'), x, y, yaw=turn())
-    lib.put(env('source'), src[0] + .1, src[1] + .5, yaw=90, scale=1.15)
+                        px, py = x + rnd.uniform(-.1, .1), y + rnd.uniform(-.1, .1)
+                        lib.put(env(pick), px, py, kit.WALL_TOP + hill, rnd.uniform(-35, 35), rnd.uniform(.9, 1.1) if inside else rnd.uniform(1.05, 1.45))
+                        if pick == pal['lampProp']: glow.append((px, py, kit.WALL_TOP + hill + 1.1))
+            if c == 'R': lib.put(env('rock'), x, y, yaw=rnd.uniform(-12, 12))
+    side = src[0] == 0  # facing right from the left edge, or facing the camera from the back
+    sx, sy = (src[0] + .1, src[1] + .5) if side else (src[0] + .5, src[1] + 1.15)
+    lib.put(env('source'), sx, sy, yaw=90 if side else 0, scale=1.15)
     cx, cy = core[0] + .5, core[1] + .5
     lib.put(common('core'), cx, cy, scale=1.15)
-    lamp(cx, cy - .3, 1.3, '#ffd9b0', 22)
-    lamp(src[0] + .9, src[1] + .5, .8, pal['accent'], 16)
-    gems = [p for p in (os.path.join(ROOT, '..', 'art-gems', 'Assets', 'Resources', 'Art', 'Gems', g + '.fbx') for g in ('ruby_t1', 'sapphire_t1', 'emerald_t1', 'topaz_t1', 'amethyst_t1')) if os.path.exists(p)]
-    for k, (x, y) in enumerate(plots[:5]):
-        if opt.gems and gems: lib.put(gems[k % len(gems)], x, y, kit.BUILDABLE_TOP)
+    glow.sort(key=lambda q: max(-q[0], q[0] - W, -q[1], q[1] - H, 0))
+    return plots, [(cx, cy - .3, 1.3, '#ffd9b0', 15), (sx + .8 * side, sy - .8 * (not side), .8, pal['accent'], 18)] + [(x, y - .25, z, pal['lamp'], 26) for x, y, z in glow[:5]]
+
+
+def visitors(lib, name, plots, path, with_foes):
+    """Some of the other artists' gems and this zone's enemies, wherever they exist, to judge contrast."""
+    here = lambda who, kind, i: next((p for r in (ROOT, os.path.join(ROOT, '..', who)) if os.path.exists(p := os.path.join(r, 'Assets', 'Resources', 'Art', kind, i + '.fbx'))), None)
+    gems = [p for i in ('ruby', 'sapphire', 'emerald', 'topaz', 'amethyst') if (p := here('art-gems', 'Gems', i))]
+    for k, (x, y) in enumerate(sorted(plots)[::2]):
+        if gems: lib.put(gems[k % len(gems)], x, y, kit.BUILDABLE_TOP)
+    foes = [e['id'] for e in json.load(open(os.path.join(ROOT, 'Docs', 'content', 'enemies.json')))['enemies'] if e['zone'] == name]
+    foes = [p for i in foes if (p := here('art-enemies', 'Enemies', i))]
+    for k, (ax, ay, bx, by) in enumerate((*p, *q) for p, q in zip(path[1:], path[2:])):
+        if foes and with_foes: lib.put(foes[k % len(foes)], (ax + bx) / 2 + .5, (ay + by) / 2 + .5, yaw=math.degrees(math.atan2(bx - ax, -(by - ay))))
+
+
+def board(name, opt):
+    pal = PALETTES[name]
+    start(pal, opt.size, opt.samples)
+    lib = Library(pal)
+    plots, lamps = compose(name, lib)
+    for l_ in lamps: lamp(*l_)
+    if opt.gems: visitors(lib, name, plots, ROUTES[(list(PALETTES).index(name) - 1) % 3], opt.foes)
     bpy.ops.mesh.primitive_plane_add(size=300, location=(0, 0, kit.SLAB_BOTTOM - .3))
     m = bpy.data.materials.new('Back'); m.use_nodes = True
     n, l = m.node_tree.nodes, m.node_tree.links
@@ -284,10 +313,16 @@ def board(name, opt):
     l.new(e.outputs[0], o.inputs[0])
     bpy.context.object.data.materials.append(m)
     if opt.top: camera((6.5, 4.5, 0), 89.9, 0, 26, 36)
-    else: camera((6.5, 4.35, 0), opt.pitch, opt.turn, 22, 38)
+    else: camera((6.4, 4.3, 0), opt.pitch, opt.turn, 22.5, 38)
     final = os.path.join(ROOT, 'Docs', 'art')
     if opt.final: os.makedirs(final, exist_ok=True)
     shoot(os.path.join(final, f'zone_{name}.jpg') if opt.final else os.path.join(opt.out, f'map_{name}{"_top" if opt.top else ""}.jpg'))
+
+
+def up_to_date(name):
+    """Is Docs/art's picture of this zone newer than its models, whichever renderer made it?"""
+    done, folder = os.path.join(ROOT, 'Docs', 'art', f'zone_{name}.jpg'), os.path.join(ART, 'Env', name)
+    return os.path.exists(done) and os.path.getmtime(done) > max(os.path.getmtime(os.path.join(folder, f)) for f in os.listdir(folder))
 
 
 if __name__ == '__main__':
@@ -303,9 +338,18 @@ if __name__ == '__main__':
     a.add_argument('--pitch', type=float, default=52)
     a.add_argument('--turn', type=float, default=-14)
     a.add_argument('--gems', action='store_true')
+    a.add_argument('--foes', action='store_true')
     a.add_argument('--top', action='store_true')
     a.add_argument('--final', action='store_true')
+    a.add_argument('--budget', type=float, help='with --final: skip pictures newer than their models, and start no new one after this many seconds')
     o = a.parse_args()
     o.size = tuple(int(x) for x in o.size.split('x'))
     os.makedirs(o.out, exist_ok=True)
-    for name in ([z for z in PALETTES if z[0] != '_'] if o.names == ['all'] else o.names): (sheet if o.kind == 'sheet' else board)(name, o)
+    began, longest = time.time(), 0
+    for name in ([z for z in PALETTES if z[0] != '_'] if o.names == ['all'] else o.names):
+        if o.budget:
+            if up_to_date(name): continue
+            if time.time() - began + longest > o.budget: sys.exit(3)
+        t = time.time()
+        (sheet if o.kind == 'sheet' else board)(name, o)
+        longest = max(longest, time.time() - t)

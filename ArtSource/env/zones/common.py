@@ -3,7 +3,7 @@ from bits import *
 
 SHADE = '#3a2650'
 IVORY, IVORY2, GOLD, GOLD2, ROSE, PEACH, PEARL, AQUA = '#fbf1e0', '#eaddd0', '#ffcf5a', '#e0a23a', '#ff8fa0', '#ffc59a', '#fff8ec', '#a8f0ea'
-CORE_Z = .84
+CORE_Z = .93
 
 
 def shrine(broken=False):
@@ -13,15 +13,15 @@ def shrine(broken=False):
     out += lathe([(.17, .28), (.11, .36), (.13, .42), (.2, .47), (.17, .5), (0, .46)], 8, IVORY, cols=[IVORY2, IVORY, GOLD, GOLD, GOLD2])
     for i in range(6):
         petal = Part()
-        path = [(.13, .4), (.27, .47), (.37, .64), (.375, .82), (.31, .96)]
-        for (y, z), w in zip(path, (.07, .125, .14, .095, .012)):
+        path = [(.12, .4), (.27, .43), (.4, .53), (.47, .67), (.49, .8)]
+        for (y, z), w in zip(path, (.07, .13, .15, .1, .012)):
             petal.v += [(-w, -y, z), (0, -y - .035, z - .005), (w, -y, z), (0, -y + .03, z + .015)]
         for k in range(4):
-            a, b, c = k * 4, k * 4 + 4, mix(ROSE, PEARL, min(1, .12 + k * .32))
-            petal.face((a, a + 1, b + 1, b), mix(IVORY, c, .5), 'Stone')
-            petal.face((a + 1, a + 2, b + 2, b + 1), mix(IVORY2, c, .5), 'Stone')
-            petal.face((a + 2, a + 3, b + 3, b + 2), light(PEACH, .35), 'Stone')
-            petal.face((a + 3, a, b, b + 3), light(PEACH, .5), 'Stone')
+            a, b, c = k * 4, k * 4 + 4, mix(PEARL, '#ff7f98', min(1, .05 + k * .3))
+            petal.face((a, a + 1, b + 1, b), mix(IVORY, c, .85), 'Stone')
+            petal.face((a + 1, a + 2, b + 2, b + 1), mix(IVORY2, c, .85), 'Stone')
+            petal.face((a + 2, a + 3, b + 3, b + 2), mix('#ffd9b0', c, .5), 'Stone')
+            petal.face((a + 3, a, b, b + 3), mix('#ffe3c0', c, .5), 'Stone')
         if broken and i in (1, 4): petal = petal._map(lambda x, y, z: (x, y - (z - .4) * .55, .4 + (z - .4) * .72))
         if broken and i == 2: continue
         out += petal.rz(60 * i + 30)
@@ -34,36 +34,34 @@ def shrine(broken=False):
 
 
 def heart(dull=0.0):
-    """The Core: a brilliant-cut drop with a warm heart, painted so it glows in any light."""
-    n = 8
-    prof = [(0, -.34), (.17, -.1), (.255, .06), (.2, .2), (.105, .27), (0, .275)]
+    """The Core: a brilliant-cut drop, coral at the root and warm gold at the crown, painted so it glows in any light."""
+    n, rnd = 8, random.Random(7)
+    prof = [(0, -.4), (.18, -.14), (.3, .06), (.235, .2), (.13, .275), (0, .28)]
     p = Part()
     p.v.append((0, 0, prof[0][1]))
     for k, (r, z) in enumerate(prof[1:-1]): p.v += [(x, y, z) for x, y in ngon(n, r, 22.5 * (k % 2))]
-    p.v.append((0, 0, prof[-1][1]))
     ring = lambda k, i: 1 + (k - 1) * n + i % n
-    tones = [ROSE, '#ff7f8f', PEACH, PEARL]
-    pick = random.Random(7)
-    hue = lambda k: mix(tones[k], pick.choice((AQUA, PEARL, '#ffd9f0', PEACH, '#ffb3a8')), pick.uniform(.1, .55))
+    tones = ['#e8386a', '#ff5872', '#ff8a6a', '#ffb765', '#ffe29a']
+    flash = ['#ff9ad0', '#ffc27a', '#b06af0', '#ff7a5a', '#7fd8f0']
+    hue = lambda k: mix(tones[k], rnd.choice(flash), rnd.choice((0, .15, .3, .55)))
     for i in range(n): p.face((0, ring(1, i + 1), ring(1, i)), hue(0), 'Glow')
     for k in (1, 2, 3):
         for i in range(n):
-            s = i if k % 2 else i + 1
             p.face((ring(k, i), ring(k, i + 1), ring(k + 1, i if k % 2 else i + 1)), hue(k), 'Glow')
-            p.face((ring(k, i + 1), ring(k + 1, i + 1), ring(k + 1, i)) if k % 2 else (ring(k, i), ring(k + 1, i + 1), ring(k + 1, i)), hue(k), 'Glow')
-    for i in range(n): p.face((ring(4, i), ring(4, i + 1), len(p.v) - 1), light(hue(3), .5), 'Glow')
-    p = painted(p, amount=.4, down='#c2407a')
+            p.face((ring(k, i + 1), ring(k + 1, i + 1), ring(k + 1, i)) if k % 2 else (ring(k, i), ring(k + 1, i + 1), ring(k + 1, i)), hue(k + (k == 3)), 'Glow')
+    p.face([ring(4, i) for i in range(n)], tones[4], 'Glow')
+    p = painted(p, amount=.3, up='#fff0d0', down='#8f1f6a')
     return p.tint(lambda c, m, col: mix(col, '#6a4a86', dull)) if dull else p
 
 
 def core():
-    gem = heart() + many(crystal(.03, .11, c, 5, 'Glow').at(0, 0, -.055).rx(20).at(.37 * math.cos(math.radians(a)), .37 * math.sin(math.radians(a)), z) for a, z, c in ((20, .2, AQUA), (140, .27, '#ffd98a'), (260, .16, '#ffc0d8')))
+    gem = heart() + hoop(.385, .41, -.012, .012, 20, GOLD, 'Gold', .004, edge='#ffe9a8').rx(12).ry(8) + many(crystal(.03, .11, c, 5, 'Glow').at(0, 0, -.055).rx(20).at(.4 * math.cos(math.radians(a)), .4 * math.sin(math.radians(a)), z) for a, z, c in ((20, .16, '#6fe0f0'), (140, .24, '#ffd04a'), (260, .12, '#ff8fc0')))
     return {'': shrine(), 'Gem': (gem.at(0, 0, CORE_Z), (0, 0, CORE_Z))}
 
 
 def cracked():
     p = heart(.38)
-    cracks = [[(-.05, -.262, .08), (.02, -.235, -.02), (-.03, -.18, -.12), (.02, -.11, -.2)], [(.02, -.235, -.02), (.11, -.2, .03), (.15, -.19, .12)], [(-.05, -.262, .08), (-.02, -.2, .2), (.05, -.11, .272)]]
+    cracks = [[(-.05, -.29, .06), (.02, -.24, -.04), (-.03, -.19, -.14), (.02, -.1, -.26)], [(.02, -.24, -.04), (.1, -.24, .02), (.15, -.245, .1)], [(-.05, -.29, .06), (-.02, -.23, .2), (.05, -.1, .285)]]
     dark_ = many(beam(a, b, .026, .02, '#3a1238', 'Glow', 0) for c in cracks for a, b in zip(c, c[1:]))
     turned = many(dark_.rz(a) for a in (0, 130, 240))
     shards = many(crystal(r, r * 3, mix(ROSE, '#6a4a86', .3), 4, 'Glow').rx(rx).rz(rz).at(x, y, z) for r, rx, rz, x, y, z in ((.05, 50, 10, .32, -.1, .12), (.04, -70, 50, -.33, .06, .0), (.045, 95, 0, -.16, -.32, -.16), (.035, 20, 70, .12, .32, .2), (.03, 60, 120, .24, -.24, -.2)))

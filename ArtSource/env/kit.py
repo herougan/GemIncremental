@@ -269,8 +269,9 @@ def from_bmesh(bm, colour, mat):
     return p
 
 
-def chunk(w, d, h, col, seed=0, pts=16, bevel=.03, mat='Stone', edge=None, crown=None, flat=.45, boxy=.55, edge_mat=None):
-    """A faceted boulder on z = 0 with worn, bright edges. boxy 0 is an egg, 1 is nearly a block. crown tints what faces up."""
+def chunk(w, d, h, col, seed=0, pts=16, bevel=.03, mat='Stone', edge=None, crown=None, flat=.45, boxy=.55, edge_mat=None, share=1.0):
+    """A faceted boulder on z = 0 with worn, bright edges. boxy 0 is an egg, 1 is nearly a block. crown tints what faces up.
+    edge_mat gives a `share` of the worn edges their own role, so a boulder can glow at the cracks."""
     rnd = random.Random(seed)
     col, bm = rgb(col), bmesh.new()
     for i in range(pts):
@@ -301,7 +302,8 @@ def chunk(w, d, h, col, seed=0, pts=16, bevel=.03, mat='Stone', edge=None, crown
     p = from_bmesh(bm, colour, mat)
     if edge_mat:
         for f, s in zip(p.f, seam):
-            if s: f[1], f[2] = edge, edge_mat
+            if s and rnd.random() < share: f[1], f[2] = edge, edge_mat
+            elif s: f[1] = light(col, .3)
     bm.free()
     return p.at(0, 0, -lo)
 
@@ -415,12 +417,12 @@ def ground(col, alt, seed=0, bumps=.012, joint=None, sides=None, mat='Ground', n
     return p
 
 
-def block(col, top, z=None, bevel=.045, mat='Stone', lip=None, lip_h=.12, edge=None, seed=0, bumps=0.0, n=3, alt=None, top_mat=None):
+def block(col, top, z=None, bevel=.035, mat='Stone', lip=None, lip_h=.12, edge=None, seed=0, bumps=0.0, n=3, alt=None, top_mat=None):
     """A 1 x 1 border tile: side walls from SLAB_BOTTOM to WALL_TOP, a cap of another colour, an optional hanging lip."""
     z = WALL_TOP if z is None else z
     rnd, p = random.Random(seed), Part()
     col, top = rgb(col), rgb(top)
-    edge = rgb(edge) if edge is not None else light(top, .22)
+    edge = rgb(edge) if edge is not None else light(top, .09)
     alt = rgb(alt) if alt is not None else dark(top, .12)
     split = z - lip_h if lip is not None else z - bevel
     ring = lambda r, h: [(-r, -r, h), (r, -r, h), (r, r, h), (-r, r, h)]
@@ -567,7 +569,7 @@ def material(role):
     return m
 
 
-def finish(name, part, shade='#2b1d3a', ao=.62, reach=.45, floor=True, keep_bottom=False, max_mats=3, origin=(0, 0, 0)):
+def finish(name, part, shade='#2b1d3a', ao=.62, reach=.45, floor=True, keep_bottom=False, max_mats=3, origin=(0, 0, 0), thin=.02):
     """Part -> Blender object: triangles, up to three role materials, and vertex colours with soft shadow baked in."""
     counts = {}
     for f in part.f: counts[f[2]] = counts.get(f[2], 0) + 1
@@ -612,7 +614,7 @@ def finish(name, part, shade='#2b1d3a', ao=.62, reach=.45, floor=True, keep_bott
             for d in _dirs():
                 w = tan * d.x + bit * d.y + n * d.z
                 hit = tree.ray_cast(p, w, reach)
-                far = hit[3] if hit[0] is not None else None
+                far = hit[3] if hit[0] is not None and hit[3] > thin else None  # overlays thinner than this cast no shade
                 if floor and w.z < -1e-3:
                     g = -p.z / w.z
                     if 0 <= g < reach and (far is None or g < far): far = g
