@@ -45,14 +45,12 @@ const nodeRow = (i, n, lvl, a, b, right) => h('row', block(i), h('row__text', h(
 const block = (i, cls = '') => h('block ' + cls, ic(i, cls ? 'icon--xl' : 'icon--lg'));
 
 function beads(total, done, part, boss = true) {
-  const box = h('beads', h('beads__rod')); box.data = [total, done, part, boss]; return box;
-}
-function layBeads(box) {
-  const [total, done, part, boss] = box.data, d = 16, gap = box.clientWidth - (total - 1) * d - (boss ? 22 : d);
+  const box = h('beads', h('beads__rod')), gap = g => { const e = h('beads__gap'); e.style.flexGrow = Math.max(.001, g); return e; };
   for (let i = 0; i < total; i++) {
     const big = boss && i === total - 1, b = h('bead' + (i < done ? ' bead--done' : i === done ? ' bead--now' : '') + (big ? ' bead--boss' : ''), big && ic('boss'));
-    b.style.left = i * d + (i < done ? 0 : i === done ? gap * (1 - part) : gap) + 'px'; box.append(b);
+    if (i === done) box.append(gap(1 - part), b, gap(part)); else box.append(b);
   }
+  return box;
 }
 
 // ---------- HUD ----------
@@ -67,7 +65,7 @@ function hud(wide) {
   const chips = day1() ? h('chips') : h('chips', h('chips__side', on(h('chip', ic('attack_speed', 'icon--sm'), `&nbsp;${st.speed}x`), () => { st.speed = st.speed % 3 + 1; render(); })),
     st.rock ? h('chip chip--on', 'Rocks: 3 of 5 used') : on(h('chip chip--flag', ic('gems', 'icon--sm'), '&nbsp;Pick a gem'), () => { st.card = 'pick'; render(); }),
     on(h('chip', ic(st.farm ? 'farm' : 'push', 'icon--sm'), st.farm ? '&nbsp;Farm' : '&nbsp;Push'), () => { st.farm = !st.farm; toast(st.farm ? 'farm' : 'push', st.farm ? 'Farming stage 4-6' : 'Pushing on from 4-7'); }));
-  const mid = h('mid', st.frozen ? h('frost__tag', st.rock ? 'Tap the floor to place a rock' : 'Frozen. Move anything you like') : h(''), chips);
+  const mid = h('mid', st.frozen ? h('status status--frozen', st.rock ? 'Tap the floor to place a rock' : 'Frozen. Move anything you like') : h('status', day1() ? 'Place a gem, then start' : 'Wave 4 of 5, 12 left'), chips);
   if (st.drag) chips.style.visibility = 'hidden';
   const tray = h('tray', !day1() && on(h('tray__tool' + (st.rock ? ' tray__tool--on' : ''), ic('rock'), h('tray__tool-text', '2 left')), () => { st.rock = !st.rock; if (st.rock) st.frozen = true; st.tab = null; render(); }),
     stored().length ? (() => { const s = h('tray__strip ' + (wide && innerHeight < 500 ? 'scroll-y' : 'scroll-x')); const c = h('tray__cells', stored().map(g => { const w = on(well(g, { cls: st.hold === g ? 'well--sel' : '' }), () => { st.hold = null; st.sel = g; st.tab = 'gem'; render(); }); dragFrom(w, g); return w; })); s.append(c); return s; })() : h('tray__empty', 'Every gem is on the field'),
@@ -202,7 +200,6 @@ function render() {
   if (st.guide && !st.tab && !st.card) guide(app);
   if (st.toast) { const t = h('toasts', h('toast', ic(st.toast[0]), h('toast__text', st.toast[1]))); t.style.top = (wide ? 74 : 120) + sa.t + 'px'; app.append(t); }
   const now = app.querySelectorAll('.scroll-y,.scroll-x'); if (now.length === keep.length) now.forEach((e, i) => { e.scrollTop = keep[i][0]; e.scrollLeft = keep[i][1]; });
-  app.querySelectorAll('.beads').forEach(layBeads);
   drawField();
 }
 function guide(app) {

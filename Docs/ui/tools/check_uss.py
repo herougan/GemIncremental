@@ -25,7 +25,7 @@ KEYWORDS = {
     'flex-direction': 'row column row-reverse column-reverse'.split(),
     'flex-wrap': 'nowrap wrap wrap-reverse'.split(),
     'position': ['relative', 'absolute'], 'display': ['flex', 'none'], 'visibility': ['visible', 'hidden'],
-    'overflow': ['visible', 'hidden'], 'white-space': ['normal', 'nowrap', 'pre', 'pre-wrap'],
+    'overflow': ['visible', 'hidden'], '-unity-text-generator': ['standard', 'advanced'], 'white-space': ['normal', 'nowrap', 'pre', 'pre-wrap'],
     'text-overflow': ['clip', 'ellipsis'], 'background-repeat': ['repeat', 'no-repeat', 'repeat-x', 'repeat-y'],
     '-unity-font-style': 'normal italic bold bold-and-italic'.split(),
     '-unity-background-scale-mode': 'stretch-to-fill scale-and-crop scale-to-fit'.split(),
@@ -33,7 +33,7 @@ KEYWORDS = {
     'transition-timing-function': 'linear ease ease-in ease-out ease-in-out ease-out-back ease-out-cubic'.split(),
 }
 PSEUDO = 'hover active focus disabled enabled checked root'.split()
-ANIMATABLE = set('translate opacity scale rotate left top width height background-color all'.split())
+ANIMATABLE = set('translate opacity scale rotate left top width height flex-grow background-color all'.split())
 
 
 def parse(path):

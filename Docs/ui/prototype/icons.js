@@ -74,10 +74,15 @@ const ICONS = {
   streak: F('M12.5 1.500c.8 4.200 6.5 6.600 6.5 13a7 7 0 01-14 .3c0-3 1.5-4.800 3-6.400.3 1.7 1 2.700 2 3.200C9.400 7.5 10.300 4 12.5 1.500z'),
   moon: F('M20 15.200A9 9 0 118.800 4a7.400 7.400 0 0011.2 11.2z'),
   alert: F('M12 2l11 19.5H1zM10.700 9l.5 6h1.600l.5-6zM12 16.500a1.300 1.300 0 100 2.600 1.300 1.300 0 000-2.600z'),
+  heart: F('M12 21.5C4 15.500 1.500 11.500 1.500 7.800A5.500 5.500 0 0112 5.300 5.500 5.500 0 0122.500 7.800c0 3.700-2.500 7.700-10.500 13.700z'),
   help: S('M8 8.500a4 4 0 118 0c0 3-4 3-4 6', 3) + C(12, 19.5, 2),
   music: F('M8 4l13-2.500v14a3.5 3.5 0 11-2.5-3.300V7L10.5 8.500V18a3.5 3.5 0 11-2.5-3.300z'),
   sound: F('M3 9h4l6-5.500v17L7 15H3z') + S('M16.5 8.500a5 5 0 010 7M19.5 5.500a9 9 0 010 13', 2.2),
 };
+// The names the game asks for (Docs/ui/icons.txt) that share a drawing.
+for (const [a, b] of Object.entries({ element_fire: 'fire', element_ice: 'ice', element_nature: 'nature', element_electric: 'electric', element_dark: 'dark', element_light: 'light', element_earth: 'earth', element_water: 'water', element_metal: 'metal', element_gold: 'gold_element', element_poison: 'poison', element_wind: 'wind',
+  forge_foundry: 'foundry', forge_attunement: 'attunement', forge_architect: 'architect', forge_gemcutter: 'gem_cutter', forge_treasury: 'treasury', forge_runeforge: 'runeforge', forge_research: 'research', forge_sanctum: 'sanctum',
+  crit: 'crit_chance', storage: 'store', wing: 'flying', gem: 'gems', forge: 'foundry', rune: 'runeforge', kill: 'bestiary', round: 'push', stage: 'goals', zone: 'travel', level: 'attack_speed', daily: 'calendar', quest: 'goals', book: 'bestiary', offline: 'moon', slot: 'place', star: 'crit_damage', element: 'fire', elite: 'boss', special: 'help', shield: 'core', hit: 'attack', speed: 'attack_speed', achievement: 'trophy', skull: 'poison', map: 'travel' })) ICONS[a] ??= ICONS[b];
 const icon = (name, cls = '') => `<span class="icon ${cls}" data-icon="${name}"><svg viewBox="0 0 24 24">${ICONS[name] || ''}</svg></span>`;
 
 // A cut gem from its outline: a ring of facets shaded by the light from the upper left, and a table on top.

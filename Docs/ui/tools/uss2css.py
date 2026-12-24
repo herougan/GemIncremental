@@ -27,6 +27,7 @@ def declaration(m):
     if name == '-unity-text-outline-width': return f'-webkit-text-stroke-width: {value}; paint-order: stroke fill;'
     if name == '-unity-text-outline-color': return f'-webkit-text-stroke-color: {value};'
     if name == '-unity-background-scale-mode': return 'background-size: contain; background-repeat: no-repeat; background-position: center;'
+    if name == '-unity-background-image-tint-color': return f'color: {value};'
     if name.startswith('-unity'): return ''
     if name == 'background-image' and value.startswith('resource'): return f'background-image: url({data(value[10:-2])});'
     if name in ('white-space',) and value == 'normal': return 'white-space: normal !important;'
