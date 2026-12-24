@@ -35,6 +35,7 @@ namespace GemTD.UI
 		public Floaters Floaters { get; private set; }
 		public Cards Cards { get; private set; }
 		public Guide Guide { get; private set; }
+		public Splash Splash { get; private set; }
 		public Sheet Sheet { get; private set; }
 
 		/// <summary>Upright: bar at the bottom. Otherwise the bar is a rail at the right.</summary>
@@ -74,8 +75,9 @@ namespace GemTD.UI
 			toasts = Ui.Box("toasts");
 			Cards = new Cards(this);
 			Guide = new Guide(this);
+			Splash = new Splash(this);
 			foreach (VisualElement see in new[] { dock, toasts }) see.pickingMode = PickingMode.Ignore;
-			App.Put(Field.Surface, Field.Overlay, Floaters.Layer, Hud.Root, dock, Guide.Layer, Cards.Layer, Field.DragLayer, toasts);
+			App.Put(Field.Surface, Field.Overlay, Floaters.Layer, Hud.Root, dock, Guide.Layer, Cards.Layer, Field.DragLayer, toasts, Splash.Layer);
 			document.rootVisualElement.style.flexGrow = 1; // the default theme stretches it too, but only if it loaded
 			document.rootVisualElement.Add(App);
 
@@ -84,6 +86,7 @@ namespace GemTD.UI
 			UiPrefs.Changed += OnPrefs;
 			Bind();
 			Arrange();
+			Splash.Title();
 			Flush();
 			App.schedule.Execute(Beat).Every(100);
 			App.schedule.Execute(() => { App.Focus(); Cards.Welcome(); }).StartingIn(300);
@@ -131,6 +134,7 @@ namespace GemTD.UI
 			Units = new Vector2(width / scale, height / scale);
 			Hud.Arrange();
 			PlaceSheet();
+			Splash.Arrange();
 			Mark(Dirty.Prefs);
 		}
 
@@ -448,6 +452,7 @@ namespace GemTD.UI
 		/// <summary>Only while nothing else has the keyboard: a focused button uses Space itself, a text field uses everything.</summary>
 		void OnKey(KeyDownEvent e)
 		{
+			if (Splash.Dismiss()) return;
 			if (e.keyCode == KeyCode.Escape)
 			{
 				if (!Cards.Dismiss()) { if (Field.Busy) Field.StopTools(); else if (Sheet != null) Close(); else Open(new MenuSheet()); }

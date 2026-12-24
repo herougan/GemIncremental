@@ -31,7 +31,7 @@ namespace UnityEngine {
  public static partial class Application{ public static bool isPlaying=true; }
  public static partial class Screen{ public static int width=1920,height=1080; }
  public static partial class Input{ public static bool click; public static Vector3 mousePosition; public static bool GetMouseButtonDown(int i)=>click; }
- public static class Resources{ public static Func<string,Type,Object> Loader; public static T Load<T>(string p) where T:Object=>Loader?.Invoke(p,typeof(T)) as T; }
+ public static class Resources{ public static Func<string,Type,Object> Loader; public static T Load<T>(string p) where T:Object=>Loader?.Invoke(p,typeof(T)) as T; public static List<string> Unloaded=new(); public static void UnloadAsset(Object o)=>Unloaded.Add(o.name); }
  public static class Debug{ public static int warns; public static Dictionary<string,int> W=new(); public static Action<string> Listener; public static void Log(object o){ Listener?.Invoke(o?.ToString());  if(!o.ToString().StartsWith("Modified")) Console.WriteLine("  log: "+o);} public static void LogWarning(object o){warns++; W[o.ToString()]=W.GetValueOrDefault(o.ToString())+1;} public static void LogError(object o){ Listener?.Invoke("ERROR "+o); Console.WriteLine("  ERR: "+o); } }
  public class Sprite:Object{} public class Texture2D:Object{} public class AudioClip:Object{} public partial class Material:Object{ public Color color; }
  public enum PrimitiveType{Sphere,Cube,Capsule} public enum FontStyle{Normal,Bold} public enum TextAnchor{MiddleCenter}

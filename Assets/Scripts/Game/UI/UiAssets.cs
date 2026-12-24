@@ -23,6 +23,14 @@ namespace GemTD.UI
 			return texture;
 		}
 
+		/// <summary>Splash pictures fill a screen, so they leave memory once they've been seen.</summary>
+		public static void ReleaseSplash(string name)
+		{
+			string path = "Splash/" + name;
+			if (cache.TryGetValue(path, out Texture2D texture) && texture != null) Resources.UnloadAsset(texture);
+			cache.Remove(path);
+		}
+
 		public static void Forget() => cache.Clear();
 	}
 }

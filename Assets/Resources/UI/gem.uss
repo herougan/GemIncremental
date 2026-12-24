@@ -538,6 +538,9 @@
 .wide.short .card__felt { margin-top: 6px; margin-bottom: 8px; padding: 6px 10px 6px 10px; }
 .card__big { font-size: 30px; -unity-text-align: middle-center; -unity-font-definition: resource("UI/Fonts/Caprasimo-Regular"); }
 
+.card__banner { height: 128px; margin: -8px -6px 12px -6px; flex-shrink: 0; border-radius: 16px; border-width: 2px; border-color: var(--bark); -unity-background-scale-mode: scale-and-crop; }
+.wide.short .card__banner { display: none; }
+
 .actions { flex-direction: row; flex-wrap: wrap; align-items: center; flex-shrink: 0; margin-top: 12px; }
 .actions .btn--wide { width: 100%; margin-top: 8px; }
 /* Sideways on a phone there's no height to spare: one line. */
@@ -561,6 +564,15 @@
 .day__gem { width: 28px; height: 28px; -unity-background-scale-mode: scale-to-fit; }
 .day { flex-grow: 1; flex-basis: 0; align-items: center; margin: 0 2px 0 2px; padding: 5px 0 5px 0; border-radius: 10px; background-color: var(--birch); border-width: 2px; border-color: var(--bark-soft); }
 .day--today { border-color: var(--flag-lip); background-color: var(--flag); }
+
+/* ---------- splash: a painted scene over everything ---------- */
+
+.splash { background-color: var(--felt-deep); -unity-background-scale-mode: scale-and-crop; align-items: center; transition-property: opacity; transition-duration: 340ms; }
+.splash--out { opacity: 0; }
+.splash__words { max-width: 92%; margin-bottom: 9%; padding: 12px 26px 14px 26px; border-radius: 20px; background-color: rgba(18, 41, 46, 0.82); align-items: center; }
+.splash__title { font-size: 34px; color: var(--cream); white-space: normal; -unity-text-align: middle-center; -unity-font-definition: resource("UI/Fonts/Caprasimo-Regular"); }
+.splash__text { margin-top: 2px; font-size: 15px; color: var(--cream); white-space: normal; -unity-text-align: middle-center; }
+.wide.short .splash__words { margin-bottom: 4%; padding: 8px 22px 10px 22px; }
 
 /* ---------- toasts, guide, numbers, drag ---------- */
 
