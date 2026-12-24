@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import shutil
 import struct
 import subprocess
 import tempfile
@@ -247,18 +248,16 @@ def _encode(path, x, quality):
 
 def write_ogg(path, x, quality=4.5, loop=True):
     """Ogg Vorbis through ffmpeg; the same input always gives the same bytes. The codec's rounding differs at the two ends of the
-    file, which leaves a tiny step where a loop joins, so a few near-identical qualities are tried and the smoothest joint kept."""
+    file, which leaves a tiny step where a loop joins, so a few near-identical qualities are tried and the smoothest joint kept. check_audio.py measures what's left against the music round it."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if not loop: return _encode(path, x, quality)
-    true = np.concatenate([x[-8:], x[:8]])
     best = None
-    for i in range(6):
-        q = quality + .03 * i
-        _encode(path + '.tmp.ogg', x, q)
-        with sf.SoundFile(path + '.tmp.ogg') as f:
+    trial = os.path.join(tempfile.gettempdir(), f'{os.getpid()}_{os.path.basename(path)}')
+    for i in range(7):
+        _encode(trial, x, quality + .02 * i)
+        with sf.SoundFile(trial) as f:
             head = f.read(8, dtype='float32'); f.seek(len(x) - 8); tail = f.read(8, dtype='float32')
-        off = np.concatenate([tail, head]) - true
-        step = float(np.max(np.abs(np.diff(off, axis=0))[6:9]))
-        if best is None or step < best: best = step; os.replace(path + '.tmp.ogg', path)
-        if best < .002: break
-    if os.path.exists(path + '.tmp.ogg'): os.remove(path + '.tmp.ogg')
+        kink = float(np.max(np.abs(np.diff(np.concatenate([tail, head]), 2, axis=0))[4:10]))
+        if best is None or kink < best: best = kink; shutil.copyfile(trial, path)
+        if best < .003: break
+    os.remove(trial)

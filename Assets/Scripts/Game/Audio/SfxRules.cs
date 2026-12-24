@@ -29,10 +29,10 @@ namespace GemTD
 	{
 		static readonly SfxRule[] rows =
 		{
-			new() { Prefix = "shot_",         Loudness = -33, Again = 0.09f, Gap = 0.05f,  Voices = 4, Pitch = 0.05f,  Priority = 1 },
-			new() { Prefix = "hit_",          Loudness = -36, Again = 0.08f, Gap = 0.05f,  Voices = 4, Pitch = 0.06f,  Priority = 0 },
-			new() { Prefix = "crit",          Loudness = -31, Again = 0.14f, Gap = 0.14f,  Voices = 2, Pitch = 0.04f,  Priority = 2 },
-			new() { Prefix = "death_",        Loudness = -30, Again = 0.10f, Gap = 0.06f,  Voices = 4, Pitch = 0.07f,  Priority = 2 },
+			new() { Prefix = "shot_",         Loudness = -33, Again = 0.14f, Gap = 0.10f,  Voices = 4, Pitch = 0.05f,  Priority = 1 },
+			new() { Prefix = "hit_",          Loudness = -36, Again = 0.14f, Gap = 0.11f,  Voices = 4, Pitch = 0.06f,  Priority = 0 },
+			new() { Prefix = "crit",          Loudness = -31, Again = 0.25f, Gap = 0.25f,  Voices = 2, Pitch = 0.04f,  Priority = 2 },
+			new() { Prefix = "death_",        Loudness = -30, Again = 0.14f, Gap = 0.09f,  Voices = 4, Pitch = 0.07f,  Priority = 2 },
 
 			new() { Prefix = "boss_",         Loudness = -18, Again = 1.0f,  Voices = 2, Priority = 6, Duck = 5, DuckFor = 1.6f },
 			new() { Prefix = "core_hit",      Loudness = -22, Again = 0.20f, Voices = 2, Pitch = 0.03f, Priority = 5, Duck = 2, DuckFor = 0.4f },

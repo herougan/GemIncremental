@@ -284,7 +284,7 @@ static class AudioTest
 		(double Power, double PerSecond, int Most) calm = Fight(4, 10), busy = Fight(20, 10), storm = Fight(90, 10);
 		string Show((double Power, double PerSecond, int Most) f) => $"{f.Power:F0} LUFS, {f.PerSecond:F0}/s, {f.Most} voices";
 		Console.WriteLine($"      4 shots/s: {Show(calm)}   20/s: {Show(busy)}   90/s, twenty gems at 3x: {Show(storm)}");
-		T("a storm of shots is capped", storm.PerSecond < 45 && storm.Most <= 14);
+		T("a storm of shots is capped", storm.PerSecond < 35 && storm.Most <= 14);
 		T("and stays about as loud as a busy fight", storm.Power < busy.Power + 3 && storm.Power < calm.Power + 9);
 		T("and under the music", storm.Power < -18 + 20 * Math.Log10(0.36) + 1, $"music {-18 + 20 * Math.Log10(0.36):F0}");
 
@@ -397,7 +397,7 @@ static class AudioTest
 		T("the zone boss brings its own music", audio.Playing == "boss");
 		run.Phase = RunPhase.Between; Run(0.1);
 		T("which leaves with it", audio.Playing == "zone_forest");
-		board.RocksPlaced = 0; run.Zone = new ZoneDef { Id = "orchard" };
+		board.RocksPlaced = 0; run.WaveInRound = run.RoundInStage = run.StageInZone = 0; run.Zone = new ZoneDef { Id = "orchard" };
 		T("a new zone has new music, and no phantom rocks", !After(() => run.Phase = RunPhase.Fighting).Contains("rock_remove") && audio.Playing == "zone_orchard");
 		audio.Music("menu"); Run(0.1);
 		T("in a fight the zone's tune wins", audio.Playing == "zone_orchard");

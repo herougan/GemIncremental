@@ -193,7 +193,9 @@ def _(r, k):
 
 
 @sound('shot_dark', TAKES)
-def _(r, k): return lay((0, fade(glide(240 - 16 * k, 92, .2, .7), .035, .16), 1), (0, whoosh(.17, 300, 900, r, 1, .5), .28))
+def _(r, k):
+    f = 240 - 16 * k   # the overtones are what a phone speaker plays
+    return lay(*[(0, fade(glide(f * h, 92 * h, .2, .7), .035, .16 - .015 * h), a) for h, a in ((1, .8), (2, .5), (3, .4), (5, .15))], (0, whoosh(.17, 400, 1300, r, 1, .5), .35))
 
 
 @sound('shot_light', TAKES)
@@ -245,7 +247,7 @@ def _(r, k): return dull(lay(*[(t, puff(.018, 1200, 4500, r, .001), g) for t, g 
 
 
 @sound('hit_dark', TAKES)
-def _(r, k): return lay((0, fade(glide(170 + 12 * k, 70, .13), .004, .12), 1), (0, puff(.08, 200, 900, r, .006), .35))
+def _(r, k): return lay(*[(0, fade(glide((170 + 12 * k) * h, 70 * h, .13), .004, .12), a) for h, a in ((1, .7), (2, .5), (3, .45), (4.2, .2))], (0, puff(.08, 300, 1500, r, .006), .6))
 
 
 @sound('hit_light', TAKES)
@@ -253,7 +255,7 @@ def _(r, k): return dull(lay((0, bell(1760 * (1, 1.122, .8909)[k], .1, r, .3), .
 
 
 @sound('hit_earth', TAKES)
-def _(r, k): return dull(lay((0, thud(88 + 9 * k, .12, r, 1.6), 1), (.004, stone(260, .06, r), .5)), 2600)
+def _(r, k): return dull(lay((0, thud(88 + 9 * k, .12, r, 1.6), 1), (.004, stone(330, .06, r), 1.0)), 3000)
 
 
 @sound('hit_metal', TAKES)
@@ -411,7 +413,7 @@ def _(r, k): return lay((0, clink(1100, .12, r, .9, .001), .8), (.01, stone(420,
 
 
 @sound('refuse')
-def _(r, k): return dull(lay((0, wood(233, .1, r), 1), (.095, wood(196, .14, r), .9)), 2200)
+def _(r, k): return dull(lay((0, wood(392, .1, r), 1), (.095, wood(311, .14, r), .9), (0, wood(196, .1, r), .5), (.095, wood(155, .13, r), .45)), 2600)
 
 
 @sound('level_up')

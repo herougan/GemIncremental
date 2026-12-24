@@ -19,13 +19,13 @@ GHOST = '''r:3 | r:1 C5:2 | Ab4:3 | B4:3 | r:3 | C5:3 | D5:2 C5:1 | B4:3 | r:3 |
 
 
 def clock(n, rng):
-    """Tick, tock, once a beat."""
+    """Tick, tock, once a beat, a hair late so that no tick sits on the loop point itself."""
     from lib.synth import tick
     out = np.zeros((n, 2), np.float32)
     beats = 192
     for i in range(beats):
         x = tick(1900 if i % 2 else 2500, 0, 1, rng) * (1 if i % 3 == 0 else .55)
-        at_ = (int(round(i * n / beats)) + np.arange(len(x))) % n
+        at_ = (int(round(i * n / beats)) + 900 + np.arange(len(x))) % n
         out[at_, 0] += x * .5; out[at_, 1] += x * .85
     return out
 

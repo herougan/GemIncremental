@@ -1,4 +1,6 @@
 """Three short pieces that play once over the ducked music."""
+from dataclasses import replace
+
 from lib.score import *
 from lib.track import Track
 
@@ -33,14 +35,16 @@ def defeat():
 
 def zone_unlock():
     """A door opening: the choir gives out the motif, the harmony steps sideways, and it lands somewhere brighter."""
-    t = Track('zone_unlock', 96, 3, seed=59, lufs=-16, room='cathedral', loop=False, tail=3.0, wet=.9)
+    t = Track('zone_unlock', 96, 3, seed=59, lufs=-16, room='cathedral', loop=False, squeeze=1.3, tail=3.0, wet=.9)
     ch = t.chords = chart('Dmaj9 | Gmaj9 C69 | Dmaj9')
     m = mel("D5:.5 F#5 C#6 A5 D6 C#6 F#6 E6 | D6:.5 B5 A5 D6 E6:1 G6 | F#6:3 r:1", v=70)
     core = mel('D4:1 F#4 C#5:1.5 A4:.5 | B4:1 A4 E4 G4 | A4:3 r:1', v=74)
+    m = [replace(n, v=46 + 44 * n.t / 12) for n in m]   # opens from nearly nothing
     t.part('glass', 'glass', m, -1, pan=.12, send=.6, role='tune')
     t.part('celesta', 8, m, -7, pan=-.2, send=.5, role='tune')
-    t.part('choir', 52, core, -3, width=1, send=.55, swell=(70, 122, 24), role='tune', high=(5000, 1))
-    t.part('strings', 49, pad(ch, 55, 81, 5, v=66, avoid=core), -5, width=1, send=.5, swell=(60, 122, 24))
-    t.part('harp', 46, arp(ch, list(range(16)), .125, 52, 96, v=50, ring=1.5), -6, pan=.3, send=.45)
-    t.part('bass', 'sub', bass(ch, [(0, 2, 'R'), (2, 2, 'R')], 33, v=70), -8, role='bass')
+    t.part('choir', 52, core, -3, width=1, send=.55, swell=(38, 124, 24), role='tune', high=(5000, 1))
+    t.part('strings', 49, pad(ch, 55, 81, 5, v=66, avoid=core), -5, width=1, send=.5, swell=(30, 124, 24))
+    t.part('harp', 46, [replace(n, v=n.v - 22 + 40 * n.t / 12) for n in arp(ch, list(range(16)), .125, 52, 96, v=50, ring=1.5)], -6, pan=.3, send=.45)
+    t.part('bass', 'sub', [replace(n, v=40 + 40 * n.t / 12) for n in bass(ch, [(0, 2, 'R'), (2, 2, 'R')], 33, v=70)], -9, role='bass')
+    t.part('timpani', 47, [Note(6 + i / 4, .25, 45, 24 + 6 * i) for i in range(8)] + [Note(8, 2, 50, 84)], -9, send=.4, role='perc', high=(2000, 1))
     return t.done()

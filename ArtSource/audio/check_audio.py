@@ -40,17 +40,20 @@ def flux(x):
 
 def seam(x):
     """Joins the end to the start and asks whether the joint stands out from the rest of the piece.
-    Returns (step at the joint against the usual biggest step, the spectral change there against the biggest anywhere in the piece, kink at the joint against the sharpest nearby)."""
+    Returns (step at the joint against the usual biggest step, the spectral change there against the biggest anywhere in the piece, how many dB the music masks any click there by)."""
     n = len(x); half = 2 * SR
     joint = np.concatenate([x[-half:], x[:half]])
     step = np.max(np.abs(joint[half] - joint[half - 1])) / (np.percentile(np.abs(np.diff(x, axis=0)), 99.9) + 1e-9)
     everywhere = flux(x)
     f = flux(joint); at = half // 512
     here = np.max(f[at - 2:at + 2])
-    # A click is a kink one or two samples wide; a note starting on the first beat is not.
-    kink = np.abs(np.diff(joint, 2, axis=0)).max(axis=1)
-    here_kink = kink[half - 3:half + 2].max(); near = np.concatenate([kink[half - 2200:half - 4], kink[half + 4:half + 2200]])
-    return step, float(here / everywhere.max()), float(here_kink / max(np.percentile(near, 99.5), .002))   # below -54 dB nobody hears it
+    # A step of height s spreads s^2 / (2 pi^2) * (1/2000 - 1/10000) of energy between 2 and 10 kHz. Set that against what the
+    # music itself puts there in the 5 ms an ear lumps together: 12 dB under is masked.
+    height = np.abs(np.diff(joint, 2, axis=0)).max(axis=1)[half - 3:half + 2].max()
+    top = signal.sosfiltfilt(signal.butter(4, [2000, 10000], 'band', fs=SR, output='sos'), joint, axis=0)
+    around = np.concatenate([top[half - 2200:half - 130], top[half + 130:half + 2200]])
+    click = height ** 2 / (2 * np.pi ** 2) * (1 / 2000 - 1 / 10000)
+    return step, float(here / everywhere.max()), float(10 * np.log10(np.mean(around ** 2) * .005 / (click + 1e-20)))
 
 
 def bands(x):
@@ -62,7 +65,7 @@ def bands(x):
 
 def music(names, plots):
     bad, total = [], 0
-    print(f'{"track":18} {"sec":>6} {"LUFS":>6} {"peak":>6} {"LRA":>4} {"quiet":>5} {"width":>5} {"seam step/flux/kink":>24} {"kbps":>5}   low  lomid mid  himid high (dB of total)')
+    print(f'{"track":18} {"sec":>6} {"LUFS":>6} {"peak":>6} {"LRA":>4} {"quiet":>5} {"width":>5} {"seam step/flux/masking":>24} {"kbps":>5}   low  lomid mid  himid high (dB of total)')
     for name in names or sorted(WANT):
         path = os.path.join(ROOT, 'Music', name + '.ogg')
         if not os.path.exists(path): bad.append(f'{name}: missing'); continue
@@ -72,9 +75,9 @@ def music(names, plots):
         quiet = longest_quiet(x); lra = dsp.loudness_range(x)
         side = np.sqrt(np.mean((x[:, 0] - x[:, 1]) ** 2) / np.mean((x[:, 0] + x[:, 1]) ** 2))
         corr = np.corrcoef(x[:, 0], x[:, 1])[0, 1]
-        st, fx, cr = seam(x) if name not in STINGS else (0, 0, 0)
+        st, fx, cr = seam(x) if name not in STINGS else (0, 0, 99)
         b = bands(x)
-        print(f'{name:18} {sec:6.1f} {loud:6.1f} {peak:6.1f} {lra:4.1f} {quiet:5.2f} {side:5.2f} {st:10.2f} {fx:6.2f} {cr:6.2f} {size * 8 / sec / 1000:5.0f}   ' + ' '.join(f'{v:5.0f}' for v in b))
+        print(f'{name:18} {sec:6.1f} {loud:6.1f} {peak:6.1f} {lra:4.1f} {quiet:5.2f} {side:5.2f} {st:10.2f} {fx:6.2f} {cr:6.1f} {size * 8 / sec / 1000:5.0f}   ' + ' '.join(f'{v:5.0f}' for v in b))
         def need(ok, what): ok or bad.append(f'{name}: {what}')
         need(sr == SR and x.shape[1] == 2, 'should be 44.1 kHz stereo')
         need(peak < -1, f'true peak {peak:.1f}')
@@ -85,7 +88,7 @@ def music(names, plots):
             need(4 <= sec <= 12, f'{sec:.1f} s long'); need(-19 < loud < -14, f'loudness {loud:.1f}'); need(np.abs(x[-50:]).max() < .003, 'cut off at the end')
         else:
             need(90 <= sec <= 150, f'{sec:.1f} s long'); need(abs(loud + (16.5 if name == 'boss' else 18)) < .6, f'loudness {loud:.1f}')
-            need(quiet < 1.0, f'{quiet:.1f} s of silence'); need(st < 2, f'jump at the loop point, {st:.1f}'); need(fx < 1, f'loop point stands out in the spectrum ({fx:.2f})'); need(cr < 2, f'click at the loop point {cr:.1f}')
+            need(quiet < 1.0, f'{quiet:.1f} s of silence'); need(st < 2, f'jump at the loop point, {st:.1f}'); need(fx < 1, f'loop point stands out in the spectrum ({fx:.2f})'); need(cr > 12, f'click at the loop point only {cr:.0f} dB under the music')
             need(lra < 12, f'too wide a loudness range, {lra:.1f}'); need(b[4] > -50, 'no air on top'); need(b[4] < -12, 'harsh on top'); need(b[0] < -1.5, 'boomy')
         if plots: picture(name, x, plots)
     print(f'music {total / 1e6:.1f} MB')
