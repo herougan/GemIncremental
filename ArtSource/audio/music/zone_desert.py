@@ -30,8 +30,8 @@ def build():
     t.part('dulcimer', 15, at((112, m), (80, tr(b, 0))), -5, pan=.3, send=.4, role='tune', high=(7500, 1))
     t.part('shimmer', 'bowed_glass', at((112, m), (0, mel('r:2 B5:2 | r:4 | r:1 C6:1 B5:2 | r:4', v=50))), -7, pan=-.3, send=.7, role='tune')
     drone = [Note(b * 4, 4, p, 58, 1.0) for b in range(36) for p in (40, 47)]
-    t.part('drone', 49, drone, -8, width=.8, send=.3, swell=(70, 104, 16), role='bass', high=(1400, 1))
-    t.part('tanpura', 'pluck', every([Note(0, 3, 47, 60), Note(1, 3, 52, 54), Note(2, 2, 52, 50), Note(3, 1, 40, 62)], 4, 36), -10, pan=.35, send=.35, feel=14, role='bass',
+    t.part('drone', 49, drone, -10, width=.8, send=.3, swell=(70, 104, 16), role='bass', high=(1400, 1))
+    t.part('tanpura', 'pluck', every([Note(0, 3, 47, 60), Note(1, 3, 52, 54), Note(2, 2, 52, 50), Note(3, 1, 40, 62)], 4, 36), -11.5, pan=.35, send=.35, feel=14, role='bass',
            opts=dict(damp=.42, life=3.4, soft=2000))
     t.part('strings', 49, pad(bars(ch, 4, 36), 55, 74, 3, v=52, avoid=ney + oud), -9, pan=.2, width=.9, send=.45, swell=(60, 104, 16), high=(4200, 1), feel=14)
     t.part('dulcimer ripple', 15, arp(bars(ch, 12, 32), [0, 1, 2, 3, 2, 1, 2, 3], .5, 52, 76, v=44, ring=.5), -13, pan=.45, send=.35, feel=9)

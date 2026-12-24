@@ -41,6 +41,6 @@ def zone_unlock():
     t.part('celesta', 8, m, -7, pan=-.2, send=.5, role='tune')
     t.part('choir', 52, core, -3, width=1, send=.55, swell=(70, 122, 24), role='tune', high=(5000, 1))
     t.part('strings', 49, pad(ch, 55, 81, 5, v=66, avoid=core), -5, width=1, send=.5, swell=(60, 122, 24))
-    t.part('harp', 46, arp(ch, list(range(16)), .125, 45, 93, v=50, ring=1.5), -6, pan=.3, send=.45)
+    t.part('harp', 46, arp(ch, list(range(16)), .125, 52, 96, v=50, ring=1.5), -6, pan=.3, send=.45)
     t.part('bass', 'sub', bass(ch, [(0, 2, 'R'), (2, 2, 'R')], 33, v=70), -8, role='bass')
     return t.done()

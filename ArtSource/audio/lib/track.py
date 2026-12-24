@@ -1,5 +1,6 @@
 """A piece of music: its parts, how each one is played, and the mix down to one seamless loop."""
 import hashlib
+import json
 import os
 import struct
 import subprocess
@@ -15,6 +16,9 @@ from . import dsp, score, synth
 from .dsp import SR
 
 SOUNDFONT = os.environ.get('SOUNDFONT', '/usr/share/sounds/sf2/FluidR3_GM.sf2')
+# How far each sampled key is from true pitch, in cents, measured by check_tuning.py --learn.
+_table = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tuning.json')
+TUNING = json.load(open(_table)) if os.path.exists(_table) else {}
 PRE, TAIL = 0.5, 7.0     # seconds rendered before the first beat and after the last, then folded into the loop
 
 
@@ -127,6 +131,15 @@ class Track:
         program = part.sound[1] if isinstance(part.sound, tuple) else 0 if kit else part.sound
         end = self.total * self.spb + self.tail
         events = [(0, 0, bytes([0xB0 | ch, 7, 110])), (0, 0, bytes([0xB0 | ch, 10, 64])), (0, 1, bytes([0xC0 | ch, program]))]
+        off = {} if kit else TUNING.get(str(program), {})
+        fix = {p: -off[str(p)] for p in sorted({n.p for n in part.notes}) if abs(off.get(str(p), 0)) > 3}
+        if fix:
+            # MIDI tuning standard: retune single keys of tuning 0, then select it with RPN 3.
+            for p, c in fix.items():
+                key, part14 = divmod(int(round((p + c / 100) * 16384)), 16384)
+                body = bytes([0x7F, 0x7F, 0x08, 0x02, 0, 1, p, key, part14 >> 7, part14 & 127, 0xF7])
+                events.append((0, 0, b'\xF0' + _var(len(body)) + body))
+            events += [(0, 2, bytes([0xB0 | ch, cc, v])) for cc, v in ((101, 0), (100, 4), (6, 0), (101, 0), (100, 3), (6, 0), (101, 127), (100, 127))]
         if part.swell:
             lo, hi, span = part.swell
             for t in np.arange(-PRE, end + 2, .06):

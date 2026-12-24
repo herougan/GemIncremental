@@ -35,7 +35,7 @@ def build():
     t.part('glass', 'glass', comb, -5, pan=-.25, send=.45, role='tune')
     t.part('kalimba', 108, arp(ch, [0, 2, 4, 3, 1, 2], 1, 55, 79, v=58, accent=12), -6, pan=.4, send=.22, feel=5)
     t.part('marimba', 12, arp(bars(ch, 2, 44, 12), [0, None, 1, None, 2, None, 3, None, 2, None, 1, None], 1, 46, 67, v=56), -8, pan=-.42, send=.22, feel=5)
-    t.part('cello', 42, comp(bars(ch, 12, 44, 12), [(0, 5.5, 4), (6, 5.5, 0)], 43, 60, 2, v=56, beats=12, avoid=bassoon), -9, pan=.25, send=.3, swell=(70, 104, 24), high=(2600, 1))
+    t.part('cello', 42, comp(bars(ch, 12, 44, 12), [(0, 5.5, 4), (6, 5.5, 0)], 50, 67, 2, v=56, beats=12, avoid=bassoon), -9, pan=.25, send=.3, swell=(70, 104, 24), high=(2600, 1))
     t.part('tremolo', 44, pad(bars(ch, 20, 36, 12), 58, 77, 3, v=46, avoid=clarinet + comb), -12, width=.9, send=.4, swell=(56, 100, 48), high=(4200, 1))
     t.part('pad', 'warm_pad', pad(ch, 48, 67, 3, v=54, avoid=bassoon), -10, send=.3, low=(130, 1), high=(1700, 1))
     t.part('bass', 43, gated(bass(ch, [(0, 3, 'R'), (3, 2, '5'), (6, 3, 'R'), (9, 2, '>')], 31, v=74, beats=12), .5), -8, role='bass', send=.1, high=(1500, 1))

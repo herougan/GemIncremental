@@ -31,7 +31,7 @@ def build():
     walk = bass(bars(ch, 4, 44), [(0, 1, 'R'), (1, .5, '5'), (1.5, .5, '8'), (2, 1, '7'), (3, 1, '>')], 30, v=78)
     plain = bass(bars(ch, 0, 4) + bars(ch, 44, 48), [(0, 1.4, 'R'), (1.5, .4, 'R'), (3, .9, '5')], 30, v=74)
     t.part('bass', 32, walk + plain, -4, role='bass', send=.08, feel=6, high=(2000, 1))
-    t.part('low strings', 49, pad(bars(ch, 12, 44), 47, 66, 3, v=48, avoid=vibes + trumpet), -10, width=.9, send=.4, swell=(56, 100, 16), high=(2800, 1), feel=14)
+    t.part('low strings', 49, pad(bars(ch, 12, 44), 52, 69, 3, v=48, avoid=vibes + trumpet), -10, width=.9, send=.4, swell=(56, 100, 16), high=(2800, 1), feel=14)
     # The alarm: two soft notes across the bar line, always the same, always distant.
     call = [Note(b * 4 + o, .5, p, 44) for b in range(2, 48, 4) for o, p in ((0, 78), (1, 73), (2, 78), (3, 73))]
     t.part('alarm', 'fm_bell', call, -19, pan=.5, send=1.2, role='harmony', high=(2200, 1), opts=dict(ratio=1.0, index=.6, decay=.7))

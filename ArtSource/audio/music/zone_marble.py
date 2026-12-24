@@ -26,7 +26,7 @@ def build():
     t.part('harpsichord', 6, keys, -1, pan=-.12, send=.28, feel=8, role='tune', high=(8500, 1), low=(200, 1))
     t.part('recorder', 74, recorder, -1, pan=.12, send=.4, swell=(86, 116, 6), late=8, role='tune', high=(6500, 1))
     t.part('choir', 52, at((96, m), (96, tr(m, -12))), 0, width=.9, send=.55, swell=(84, 118, 12), feel=16, role='tune', high=(5000, 1))
-    t.part('glass', 'glass', at((96, tr(m, 24))), -10, pan=.25, send=.7, role='tune')
+    t.part('glass', 'glass', at((96, tr(m, 12))), -9, pan=.25, send=.7, role='tune')
     # Broken chords, the way a left hand would fill the bar.
     t.part('harpsichord left', 6, arp(ch, [0, 2, 1, 2, 3, 2], .5, 48, 67, v=52), -9, pan=-.22, send=.25, feel=6, high=(6500, 1))
     tune = recorder + keys + at((96, m))

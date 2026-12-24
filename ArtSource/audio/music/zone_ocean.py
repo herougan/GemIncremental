@@ -36,7 +36,7 @@ def build():
     t.part('bass', 35, bass(bars(ch, 4, 32), [(0, 2.4, 'R'), (3, .9, '5')], 32, v=70), -6, role='bass', send=.12, high=(1100, 1), feel=12)
     t.part('sub', 'sub', bass(ch, [(0, 3.6, 'R')], 27 + 5, v=60), -10, role='bass', send=.05)
     t.part('whale', 'moan', at((8, mel('Bb3:3 r:1', v=50)), (44, mel('F3:3 r:1', v=44)), (76, mel('Bb3:3 r:1', v=46)), (92, mel('Eb3:3 r:1', v=50))), -17, pan=-.45, send=1.4, role='fx', high=(1500, 1))
-    t.part('bell', 14, at((16, mel('Bb4:4', v=34)), (48, mel('Eb5:4', v=32)), (80, mel('Bb4:4', v=34)), (96, mel('Bb4:4', v=32))), -19, pan=.35, send=1.0, role='harmony', high=(3500, 1))
+    t.part('bell', 'fm_bell', at((16, mel('Bb4:4', v=34)), (48, mel('Eb5:4', v=32)), (80, mel('Bb4:4', v=34)), (96, mel('Bb4:4', v=32))), -19, pan=.35, send=1.0, role='harmony', high=(3500, 1), opts=dict(ratio=2.76, index=.8, decay=3.0))
     t.bed('surf', surf, -30, send=.1, high=(2500, 1))
     t.bed('bubbles', lambda n, r: scatter(n, r, 9, bubble), -34, send=.6)
     return t.done()
