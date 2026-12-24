@@ -186,7 +186,8 @@ static class ForgesEffectsTest
 		Case(b.Set.Foundry, "opening_blow", fresh, plain);
 		Case(b.Set.Research, "executioner", dying, plain);
 		Monster burning = b.Enemy(common); burning.StatBlock.Health.Deplete(500);
-		burning.ApplyBuff(new StatusBuff(StatusType.Burn, tower));
+		BuffPlan ailment = ScriptableObject.CreateInstance<BuffPlan>(); ailment.Name = "Ailment"; ailment.IsPositive = false; ailment.Duration = 5;
+		burning.ApplyBuff(Buff.Create(ailment, tower));
 		Case(b.Set.Research, "open_wounds", burning, plain);
 		Near("none of it changes the attack on the stat panel", Attack(tower), 100);
 

@@ -19,6 +19,6 @@ namespace GemTD
 
 		/// <summary>The gem's own value (from its table row and level) with every lasting bonus and cap applied, exactly as its Tower would have it.</summary>
 		public static ddouble Stat(GemInstance gem, StatType stat, ddouble own) =>
-			StatCaps.Limit(stat, own, EntityUtil.ApplyStatMods(own, For(gem).Where(mod => mod.StatType == stat)));
+			StatCaps.Limit(stat, own, EntityUtil.ApplyStatMods(own, For(gem).Where(mod => mod.StatType == stat).ToList()));
 	}
 }
