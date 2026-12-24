@@ -27,7 +27,7 @@ namespace UnityEngine {
  public static partial class World{ public static void LateFrame(){ foreach(var m in Active()) if(!m.dead&&m.enabled) Call(m,"LateUpdate"); Time.unscaledTime+=Time.unscaledDeltaTime; ParticleSystem.Advance(Time.deltaTime,Time.unscaledDeltaTime); } }
 
  public enum CameraClearFlags{ Skybox=1, SolidColor=2 } public partial class Camera{ public float nearClipPlane=0.3f; public CameraClearFlags clearFlags; public bool allowMSAA=true; public Color backgroundColor; }
- public enum LightType{ Spot, Directional, Point } public enum LightShadows{ None, Hard, Soft } public class Light:Behaviour{ public LightType type=LightType.Point; public Color color; public float intensity,shadowStrength; public LightShadows shadows; }
+ public enum LightType{ Spot, Directional, Point } public enum LightShadows{ None, Hard, Soft } public class Light:Behaviour{ public LightType type=LightType.Point; public Color color; public float intensity,shadowStrength,range; public LightShadows shadows; }
  public enum FogMode{ Linear=1, Exponential, ExponentialSquared } public class RenderSettings:Object{ public static bool fog; public static float fogDensity; public static FogMode fogMode; public static Color fogColor,ambientSkyColor,ambientEquatorColor,ambientGroundColor; public static UnityEngine.Rendering.AmbientMode ambientMode; public static Material skybox; public static Light sun; }
 
  public struct Keyframe{ public float time,value,inTangent,outTangent; public Keyframe(float t,float v){time=t;value=v;inTangent=outTangent=0;} public Keyframe(float t,float v,float i,float o){time=t;value=v;inTangent=i;outTangent=o;} } public class AnimationCurve{ public Keyframe[] keys; public AnimationCurve(params Keyframe[] k)=>keys=k; }
