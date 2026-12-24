@@ -244,7 +244,7 @@ namespace GemTD
 		static Material MaterialOf(FxKind kind) => kind switch
 		{
 			FxKind.Dot => VisualAssets.Fx(FxShape.Dot, 0.5f, strength: 1.7f),
-			FxKind.Spark => VisualAssets.Fx(FxShape.Spark, 0.35f, strength: 1.8f),
+			FxKind.Spark => VisualAssets.Fx(FxShape.Spark, 0.35f, strength: 1.5f),
 			FxKind.Glint => VisualAssets.Fx(FxShape.Glint, 0.7f, strength: 1.8f),
 			FxKind.Shard => VisualAssets.Fx(FxShape.Shard, 0.35f),
 			FxKind.Puff => VisualAssets.Fx(FxShape.Puff, 0),

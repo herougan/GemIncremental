@@ -47,3 +47,5 @@ Low turns off post-processing, MSAA, soft shadows, trails and air particles, and
 
 ## Checking the shaders without Unity
 `python3 ArtSource/visual/check_shaders.py <Packages folder of the Unity Graphics repository>` compiles every pass against the real URP includes, `--all` in every keyword combination. It needs `glslang-tools` and `spirv-tools`.
+
+`Docs/visual/` holds pictures made that way: the game's own shaders cross-compiled to WebGL, with the real zone models and `ZonePalette`, stand-in gems and enemies, and an approximation of URP's bloom and tone mapping. Unity's picture should be close to them, not identical.

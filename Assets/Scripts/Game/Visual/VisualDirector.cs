@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using TowerDefence.Context;
+using TowerDefence.Entity;
 using TowerDefence.Entity.Skills;
+using TowerDefence.Entity.Skills.Buffs;
 using TowerDefence.Stats;
 using UnityEngine;
 using Util.Events;
@@ -63,6 +65,10 @@ namespace GemTD
 			VisualSettings.Changed += OnSettings;
 			EntityEventBus.Subscribe(TriggerType.OnHit, OnEntityHit);
 			GameEvents.HitLanded += OnHitLanded;
+			GameEvents.LineFired += OnLineFired;
+			GameEvents.AreaStruck += Effects.Burst;
+			GameEvents.StatusChanged += OnStatusChanged;
+			GameEvents.StatusHurt += OnStatusHurt;
 			GameEvents.EnemyKilled += Effects.Death;
 			GameEvents.EnemyLeaked += Effects.CoreHit;
 			GameEvents.GemPlaced += OnGemPlaced;
@@ -81,6 +87,10 @@ namespace GemTD
 			VisualSettings.Changed -= OnSettings;
 			EntityEventBus.Unsubscribe(TriggerType.OnHit, OnEntityHit);
 			GameEvents.HitLanded -= OnHitLanded;
+			GameEvents.LineFired -= OnLineFired;
+			GameEvents.AreaStruck -= Effects.Burst;
+			GameEvents.StatusChanged -= OnStatusChanged;
+			GameEvents.StatusHurt -= OnStatusHurt;
 			GameEvents.EnemyKilled -= Effects.Death;
 			GameEvents.EnemyLeaked -= Effects.CoreHit;
 			GameEvents.GemPlaced -= OnGemPlaced;
@@ -108,6 +118,19 @@ namespace GemTD
 			if (hitsLeft <= 0) return;
 			hitsLeft--;
 			Effects.Impact(gem?.Def.Element ?? ElementType.None, at + new Vector3(0, 0.4f, 0), crit);
+		}
+
+		// Told where on the ground; drawn at about the height shots fly.
+		void OnLineFired(ElementType element, Vector3 from, Vector3 to) => Effects.Line(element, from + chest, to + chest);
+		static readonly Vector3 chest = new Vector3(0, 0.4f, 0);
+
+		void OnStatusChanged(IEntity entity, StatusType status, bool on) => EnemyLook.Of(entity)?.Suffer(status, on);
+
+		void OnStatusHurt(GemInstance gem, EnemyDef def, StatusType status, ddouble amount, Vector3 at)
+		{
+			if (hitsLeft <= 0) return;
+			hitsLeft--;
+			Effects.StatusHurt(status, at);
 		}
 
 		void OnGemPlaced(GemInstance gem)

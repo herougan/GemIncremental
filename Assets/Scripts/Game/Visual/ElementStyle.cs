@@ -27,7 +27,7 @@ namespace GemTD
 			fire = new(0xFF6A22, 0xFFE08A, 0x4A3430, FxKind.Dot),
 			ice = new(0x74D2FF, 0xF2FCFF, 0x9CC8DE, FxKind.Shard),
 			nature = new(0x55CC5E, 0xE0FFA0, 0x4E7B45, FxKind.Leaf),
-			electric = new(0xFFDC3C, 0xFFFFF0, 0x8A7B4A, FxKind.Spark, jagged: true),
+			electric = new(0xFFC814, 0xFFF6A0, 0x8A7B4A, FxKind.Spark, jagged: true),
 			dark = new(0x9450E0, 0xEBBDFF, 0x352448, FxKind.Dot),
 			light = new(0xFFEFA8, 0xFFFFFF, 0xCFC3A0, FxKind.Glint),
 			earth = new(0xB5814E, 0xF0D0A2, 0x7A6148, FxKind.Chunk),

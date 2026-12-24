@@ -111,6 +111,24 @@ namespace GemTD
 			}
 		}
 
+		/// <summary>A burn or poison taking its toll: the damage tick itself, on top of the flames or bubbles that show the status is on.</summary>
+		public static void StatusHurt(StatusType status, Vector3 at)
+		{
+			if (!Live) return;
+			Vector3 middle = at + up * 0.45f;
+			if (status == StatusType.Burn)
+			{
+				ElementStyle fire = ElementStyle.Of(ElementType.Fire);
+				Emit(new FxBurst { Kind = FxKind.Dot, At = middle, Count = 1, Color = fire.Main, Size = 0.7f, Life = 0.2f });
+				Emit(new FxBurst { Kind = FxKind.Puff, At = middle + up * 0.2f, Count = 1, Color = Faded(fire.Deep, 0.45f), Size = 0.3f, Speed = 0.2f, Lift = 0.9f, Life = 0.6f, Radius = 0.1f });
+			}
+			else
+			{
+				ElementStyle poison = ElementStyle.Of(ElementType.Poison);
+				Emit(new FxBurst { Kind = FxKind.Drop, At = middle, Count = 3, Color = poison.Main, Until = poison.Hot, Size = 0.17f, Speed = 1, Lift = 1.3f, Life = 0.45f, Radius = 0.15f });
+			}
+		}
+
 		/// <summary>An enemy bursting. Where it stood on the ground.</summary>
 		public static void Death(EnemyDef def, Vector3 at)
 		{
@@ -124,7 +142,7 @@ namespace GemTD
 			if (def == null || def.Role != EnemyRole.Boss && def.Role != EnemyRole.Elite) return;
 
 			bool boss = def.Role == EnemyRole.Boss;
-			Emit(new FxBurst { Kind = FxKind.Ring, At = at + up * 0.1f, Count = 1, Color = style.Hot, Size = boss ? 6 : 3, Life = 0.6f });
+			Emit(new FxBurst { Kind = FxKind.Ring, At = at + up * 0.1f, Count = 1, Color = style.Main, Size = boss ? 6 : 3, Life = 0.6f });
 			Emit(new FxBurst { Kind = FxKind.Coin, At = middle, Count = boss ? 16 : 6, Color = ElementStyle.Of(ElementType.Gold).Main, Size = 0.2f, Speed = 2.2f, Life = 1, Lift = 4, Radius = 0.2f });
 			Stage.Shake.Knock(boss ? 0.8f : 0.3f);
 		}

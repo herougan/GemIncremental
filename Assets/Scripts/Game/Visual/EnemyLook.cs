@@ -9,18 +9,28 @@ namespace GemTD
 	/// <summary>An enemy's answer to being hit, and what its statuses look like on it: a tint on the model and a few particles about it.</summary>
 	public class EnemyLook : ModelLook
 	{
-		const float LookEverySeconds = 0.15f, PuffEverySeconds = 0.22f;
+		const float PuffEverySeconds = 0.22f;
 
 		static readonly Dictionary<IEntity, EnemyLook> byEntity = new();
 
-		/// <summary>The look of a live enemy, or null.</summary>
-		public static EnemyLook Of(IEntity entity) => entity != null && byEntity.TryGetValue(entity, out EnemyLook look) && look != null ? look : null;
+		/// <summary>The look of a live enemy, or null if it hasn't got one.</summary>
+		public static EnemyLook Of(IEntity entity)
+		{
+			if (entity == null) return null;
+			if (byEntity.TryGetValue(entity, out EnemyLook look)) return look != null ? look : null;
+			// Something can happen to an enemy in the very step it appears, before its look has had a frame to introduce itself.
+			Transform body = EntityManager.GetTransform(entity);
+			look = body != null ? body.GetComponentInChildren<EnemyLook>() : null;
+			look?.Meet();
+			return look != null && look.entity == entity ? look : null;
+		}
+
 		public static int Count => byEntity.Count;
 
 		IEntity entity;
+		int statuses; // One bit per StatusType.
 		StatusType? worst;
-		float sinceLook, sincePuff;
-		bool introduced;
+		float sincePuff;
 
 		public StatusType? Showing => worst;
 
@@ -59,26 +69,33 @@ namespace GemTD
 			if (worst != StatusType.Freeze) Knock(strength);
 		}
 
+		/// <summary>A status took hold, or has worn off.</summary>
+		public void Suffer(StatusType status, bool on)
+		{
+			if (on) statuses |= 1 << (int)status;
+			else statuses &= ~(1 << (int)status);
+			StatusType? was = worst;
+			worst = null;
+			foreach (StatusType each in byImportance)
+			{
+				if ((statuses & 1 << (int)each) == 0) continue;
+				worst = each;
+				break;
+			}
+			if (worst != was) sincePuff = PuffEverySeconds; // The first puff comes at once.
+		}
+
 		protected override void LateUpdate()
 		{
 			// The controller is added after the model, so it isn't there yet when this wakes up.
 			if (entity == null) Meet();
-			if (entity != null)
+			if (worst != null && !Effects.WorldStopped)
 			{
-				sinceLook += Time.unscaledDeltaTime;
-				if (sinceLook >= LookEverySeconds)
+				sincePuff += Time.deltaTime;
+				if (sincePuff >= PuffEverySeconds)
 				{
-					sinceLook = 0;
-					worst = entity.HasLeftField ? null : Worst();
-				}
-				if (worst != null && !Effects.WorldStopped)
-				{
-					sincePuff += Time.deltaTime;
-					if (sincePuff >= PuffEverySeconds)
-					{
-						sincePuff = 0;
-						Effects.Status(worst.Value, this);
-					}
+					sincePuff = 0;
+					Effects.Status(worst.Value, this);
 				}
 			}
 			base.LateUpdate();
@@ -86,20 +103,13 @@ namespace GemTD
 
 		void Meet()
 		{
+			if (entity != null) return;
 			MonsterController controller = GetComponentInParent<MonsterController>();
 			if (controller == null || controller.monster == null) return;
 			entity = controller.monster;
 			byEntity[entity] = this;
-			if (introduced) return;
-			introduced = true;
 			EnemyDef def = EnemyFactory.DefOf(entity);
 			if (def != null) Effects.Arrived(def, transform.position);
-		}
-
-		StatusType? Worst()
-		{
-			foreach (StatusType status in byImportance) if (entity.ContainStatus(status)) return status;
-			return null;
 		}
 
 		// If enemies are ever pooled, the next one to use this body is someone else.
@@ -107,7 +117,7 @@ namespace GemTD
 		{
 			if (entity != null && byEntity.TryGetValue(entity, out EnemyLook look) && look == this) byEntity.Remove(entity);
 			entity = null;
-			introduced = false;
+			statuses = 0;
 			worst = null;
 		}
 	}

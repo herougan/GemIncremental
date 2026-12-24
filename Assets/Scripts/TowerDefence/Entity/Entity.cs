@@ -925,8 +925,7 @@ namespace TowerDefence.Entity
 
 		public bool ContainStatus(StatusType statusType)
 		{
-			for (int i = 0; i < Buffs.Count; i++) if (Buffs[i] is StatusBuff status && status.StatusType == statusType) return true;
-			return false;
+			throw new NotImplementedException();
 		}
 
 		public bool HasTag(Tag tag)

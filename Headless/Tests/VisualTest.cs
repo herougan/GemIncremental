@@ -89,6 +89,10 @@ static class VisualTest
 		GameEvents.RaiseStageCleared(0);
 		GameEvents.RaiseZoneCleared(0);
 		GameEvents.RaiseDefeated();
+		GameEvents.RaiseLineFired(element, at, at + new Vector3(0, 0, 4));
+		GameEvents.RaiseAreaStruck(element, at, 1.5f);
+		Effects.StatusHurt(StatusType.Burn, at);
+		GameEvents.RaiseStatusChanged(null, StatusType.Slow, true);
 		Effects.Muzzle(element, at);
 		Effects.Impact(element, at, true);
 		Effects.Line(element, at, at + new Vector3(3, 0, 1));
@@ -230,13 +234,27 @@ static class VisualTest
 		Frames(150);
 		T("and it settles", look.Flash == 0 && look.Squash == 0 && skin.User == 0);
 
-		monster.ApplyBuff(new StatusBuff(StatusType.Slow));
-		monster.ApplyBuff(new StatusBuff(StatusType.Freeze));
+		int before = Sent("Glint");
+		GameEvents.RaiseStatusChanged(monster, StatusType.Slow, true);
+		GameEvents.RaiseStatusChanged(monster, StatusType.Freeze, true);
 		Frames(20);
 		T("the worst status is the one shown", look.Showing == StatusType.Freeze && skin.User != 0);
-		int before = Sent("Glint");
 		Frames(60);
 		T("a status gives off particles", Sent("Glint") > before);
+		GameEvents.RaiseStatusChanged(monster, StatusType.Freeze, false);
+		Frames(1);
+		T("when it wears off the next one shows", look.Showing == StatusType.Slow && skin.User != 0);
+		GameEvents.RaiseStatusChanged(monster, StatusType.Slow, false);
+		Frames(1);
+		T("and then none", look.Showing == null && skin.User == 0);
+		before = Sent("Drop");
+		GameEvents.RaiseStatusHurt(null, monster, StatusType.Poison, 1);
+		T("a poison tick drips", Sent("Drop") > before);
+
+		Monster fresh = Spawn(out GameObject freshBody);
+		GameEvents.RaiseStatusChanged(fresh, StatusType.Burn, true);
+		T("a status in an enemy's first step isn't missed", EnemyLook.Of(fresh)?.Showing == StatusType.Burn);
+		World.Kill(freshBody);
 
 		World.Kill(body);
 		Frames(1);
