@@ -21,6 +21,9 @@ namespace TowerDefence.Entity.Tower
 			_plan = plan;
 		}
 
+		/// <summary>The owned gem this Tower stands for, null for one built straight from a Plan. Set before Spawn: it's how the forges know its element, type and runes.</summary>
+		public GemTD.GemInstance Gem { get; set; }
+
 		// ===== Lineage =====
 		public List<Tower> Children { get; private set; }// Set on fusion
 

@@ -673,7 +673,7 @@ namespace TowerDefence.Entity
 			{
 				ddouble raw = StatBlock.GetBase(type);
 				ddouble computed = statMods.TryGetValue(type, out List<IStatMod> mods)
-					? Util.Game.EntityUtil.ApplyStatMods(raw, mods)
+					? GemTD.StatCaps.Limit(type, raw, Util.Game.EntityUtil.ApplyStatMods(raw, mods))
 					: raw;
 				StatBlock.SetStat(type, computed);
 			}

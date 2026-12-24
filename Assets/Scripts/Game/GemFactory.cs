@@ -20,7 +20,7 @@ namespace GemTD
 
 		public static Tower Create(GemInstance gem, Vector3 position)
 		{
-			Tower tower = new Tower(BuildPlan(gem));
+			Tower tower = new Tower(BuildPlan(gem)) { Gem = gem };
 			tower.Spawn();
 			EntityManager.ApplyEnhancements(tower);
 

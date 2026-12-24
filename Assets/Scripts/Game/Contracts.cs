@@ -203,6 +203,9 @@ namespace GemTD
 		public Func<int, double> ValueAt;
 		/// <summary>Furthest round needed before it shows as buyable.</summary>
 		public int UnlockRound;
+		/// <summary>A noticeably bigger step every this many levels, 0 for none, and what it is in player words.</summary>
+		public int MilestoneEvery;
+		public string MilestoneText;
 		public double Value => ValueAt(Level);
 		public bool IsMaxed => MaxLevel > 0 && Level >= MaxLevel;
 	}
@@ -240,6 +243,27 @@ namespace GemTD
 		/// <summary>None applies to any gem.</summary>
 		public ElementType Element = ElementType.None;
 		public string Text;
+		/// <summary>Row of RuneTable it was rolled from, which also knows when it applies.</summary>
+		public string Key;
+	}
+
+	/// <summary>
+	/// Mastery of single gem types: over a hundred of them, so Nodes holds only the general nodes and the
+	/// types that matter now (on the board, or pinned). Everything else is one step away: from the gem
+	/// itself (MasteryOf) or by Find.
+	/// </summary>
+	public interface IGemCutter : IForge
+	{
+		/// <summary>The mastery line of one gem type. Its Id is the gem id.</summary>
+		ForgeNode MasteryOf(string gemId);
+		/// <summary>Types the player has found, filtered, ready to list: on the board first, then best mastered, then highest tier.</summary>
+		IReadOnlyList<ForgeNode> Find(string text = null, ElementType element = ElementType.None, int tier = 0);
+		bool IsPinned(string gemId);
+		void Pin(string gemId, bool pinned);
+		/// <summary>0 to 3: how many of the type's marks are earned. The first unlocks its extra skill.</summary>
+		int Rank(string gemId);
+		/// <summary>What each mark gives this type, first to third, in player words.</summary>
+		IReadOnlyList<string> Marks(string gemId);
 	}
 
 	public interface IRuneforge : IForge
@@ -267,7 +291,11 @@ namespace GemTD
 
 	public interface IResearchLab : IForge
 	{
+		/// <summary>How many projects fit in Running: those under way (Desks) and those lined up behind them.</summary>
 		int QueueSlots { get; }
+		/// <summary>How many are worked on at the same time.</summary>
+		int Desks => QueueSlots;
+		/// <summary>Under way and lined up, in order of finishing. One still waiting has StartedUtc in the future.</summary>
 		IReadOnlyList<ResearchProject> Running { get; }
 		TimeSpan Duration(ForgeNode node);
 		bool Start(ForgeNode node);
@@ -398,6 +426,7 @@ namespace GemTD
 		public static IMulligan Mulligan;
 		public static readonly Dictionary<ForgeId, IForge> Forges = new();
 		public static IRuneforge Runeforge;
+		public static IGemCutter GemCutter;
 		public static IResearchLab Research;
 		public static IQuests Quests;
 		public static IAchievements Achievements;
@@ -421,7 +450,7 @@ namespace GemTD
 		public static void Reset()
 		{
 			Wallet = null; Inventory = null; Levels = null; Fusion = null; Board = null; Run = null; Mulligan = null;
-			Forges.Clear(); Runeforge = null; Research = null; Quests = null; Achievements = null; Daily = null;
+			Forges.Clear(); Runeforge = null; GemCutter = null; Research = null; Quests = null; Achievements = null; Daily = null;
 			Offline = null; Compendium = null; Save = null; Audio = null;
 			GameEvents.Clear();
 		}
