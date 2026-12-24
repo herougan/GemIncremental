@@ -102,6 +102,12 @@ namespace GemTD.UI
 			if (Game.Daily != null && Game.Daily.IsReady && (Game.Run == null || Game.Run.BestRound > Balance.RoundsPerStage)) Add("daily", Daily);
 		}
 
+		/// <summary>Looked at every second: on a phone the game is mostly put aside for the night, not closed, and then nothing opens again.</summary>
+		public void Returned()
+		{
+			if (Game.Offline?.Pending != null) Welcome();
+		}
+
 		VisualElement Offline()
 		{
 			OfflineReport report = Game.Offline?.Pending;

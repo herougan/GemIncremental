@@ -33,7 +33,7 @@ namespace TowerDefence.Entity.Skills.Buffs
 
 		// Methods
 		public void Stack(IBuff buff);
-		public void Stack(float duration, int rank, float value, IBuff buff);
+		public void Stack(float duration, int rank, ddouble value, IBuff buff);
 		public void Refresh();
 
 		/// <summary>
@@ -214,7 +214,7 @@ namespace TowerDefence.Entity.Skills.Buffs
 			}
 		}
 
-		public void Stack(float duration, int rank, float value, IBuff buff)
+		public void Stack(float duration, int rank, ddouble value, IBuff buff)
 		{
 			this.Duration = duration;
 			this.Time = 0; // The freshly-combined Duration should count down from zero, not from wherever the old one had ticked to.
@@ -258,11 +258,11 @@ namespace TowerDefence.Entity.Skills.Buffs
 				return;
 			if (A.BuffType != B.BuffType)
 				return;
-			float duration = (float)MathsLib.Operate(A.Duration, B.Duration, A.BuffStackType.TimeOperation);
-			int rank = (int)MathsLib.Operate(A.Rank, B.Rank, A.BuffStackType.RankOperation);
+			float duration = (float)MathsLib.Operate((double)A.Duration, (double)B.Duration, A.BuffStackType.TimeOperation);
+			int rank = (int)MathsLib.Operate((double)A.Rank, (double)B.Rank, A.BuffStackType.RankOperation);
 			// Was A.Duration, B.Duration here (copy-paste from the line above) - Value, not Duration, is
 			// what ValueOperation is supposed to combine.
-			float value = (float)MathsLib.Operate((double)A.Value, (double)B.Value, A.BuffStackType.ValueOperation);
+			ddouble value = MathsLib.Operate(A.Value, B.Value, A.BuffStackType.ValueOperation);
 			A.Stack(duration, rank, value, B);
 		}
 	}

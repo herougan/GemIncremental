@@ -134,6 +134,8 @@ namespace GemTD
 				discovered.Add(gem.DefId);
 			}
 			foreach (string id in saved.Discovered) if (GemLibrary.TryGet(id, out _)) discovered.Add(id);
+			// Like the first gold in the wallet: part of a new game, and "Erase everything" makes one without a boot.
+			if (string.IsNullOrEmpty(json) && GemLibrary.TryGet(Balance.StarterGem, out _)) Add(Make(Balance.StarterGem, 1), GrantReason.Starter);
 			Changed?.Invoke();
 		}
 

@@ -407,6 +407,8 @@ namespace GemTD
 			if (Phase != RunPhase.Idle) ClearField();
 			Phase = RunPhase.Idle;
 			wavesSent = 0;
+			cameBack = false;
+			Frozen = false;
 			BestRound = Math.Max(0, saved.BestRound);
 			stage = Math.Clamp(saved.Stage, 0, FurthestStage);
 			RoundInStage = Math.Clamp(saved.Round, 0, Balance.RoundsPerStage - 1);
