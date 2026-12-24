@@ -569,7 +569,7 @@ def material(role):
     return m
 
 
-def finish(name, part, shade='#2b1d3a', ao=.62, reach=.45, floor=True, keep_bottom=False, max_mats=3, origin=(0, 0, 0)):
+def finish(name, part, shade='#2b1d3a', ao=.62, reach=.45, floor=True, keep_bottom=False, max_mats=3, origin=(0, 0, 0), thin=.02):
     """Part -> Blender object: triangles, up to three role materials, and vertex colours with soft shadow baked in."""
     counts = {}
     for f in part.f: counts[f[2]] = counts.get(f[2], 0) + 1
@@ -614,7 +614,7 @@ def finish(name, part, shade='#2b1d3a', ao=.62, reach=.45, floor=True, keep_bott
             for d in _dirs():
                 w = tan * d.x + bit * d.y + n * d.z
                 hit = tree.ray_cast(p, w, reach)
-                far = hit[3] if hit[0] is not None and hit[3] > .02 else None  # paint-thin overlays cast no shade
+                far = hit[3] if hit[0] is not None and hit[3] > thin else None  # overlays thinner than this cast no shade
                 if floor and w.z < -1e-3:
                     g = -p.z / w.z
                     if 0 <= g < reach and (far is None or g < far): far = g
