@@ -142,7 +142,7 @@ static class GemsOwnedTest
 		GameEvents.GemLevelled += g => told++;
 		T("levelling spends exactly its cost", levels.LevelUp(gem, 3) && gem.Level == 4 && (double)purse.Get(CurrencyKind.Gold) < 1e-6 && told == 1);
 		T("and is refused without the gold", !levels.LevelUp(gem) && gem.Level == 4);
-		purse.Set(CurrencyKind.Gold, 1e30);
+		purse.Set(CurrencyKind.Gold, new ddouble(1, 5000)); // enough, whatever a level is tuned to cost
 		T("or past the cap", !levels.LevelUp(gem, levels.MaxLevel(gem) - gem.Level + 1) && levels.LevelUp(gem, levels.MaxLevel(gem) - gem.Level) && levels.Affordable(gem) == 0 && !levels.LevelUp(gem));
 		int cap = levels.MaxLevel(gem);
 		bestRound = 800;
