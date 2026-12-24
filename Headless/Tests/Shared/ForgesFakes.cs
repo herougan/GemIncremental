@@ -136,7 +136,11 @@ namespace ForgesTests
 			plan.Name = def.Name; plan.StartingHealth = health; plan.IsBoss = def.Role == EnemyRole.Boss;
 			Monster monster = EntityManager.SpawnMonster(plan);
 			EntityManager.ApplyEnhancements(monster);
-			((Dictionary<Monster, EnemyDef>)typeof(EnemyFactory).GetField("defs", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null))[monster] = def;
+			// Its link to its table row, as the factory would make it.
+			def.Zone ??= "forest"; def.Body ??= "blob";
+			MonsterController body = new GameObject(def.Name).AddComponent<MonsterController>();
+			body.Init(monster);
+			monster.Rules = new EnemyUnit(def, monster, body, 0, 1, null, Array.Empty<string>());
 			return monster;
 		}
 

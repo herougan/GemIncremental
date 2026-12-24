@@ -1,6 +1,6 @@
 // What the player does, and what the game is asked to do because of it.
 using System; using System.Collections.Generic; using System.Linq;
-using GemTD; using GemTD.UI; using FakeWallet = UiFakes.Wallet; using FakeInventory = UiFakes.Inventory; using Headless; using TowerDefence.Map; using TowerDefence.Stats; using UiFakes; using UnityEngine; using UnityEngine.UIElements;
+using GemTD; using GemTD.UI; using NodeRow = GemTD.UI.NodeRow; using FakeWallet = UiFakes.Wallet; using FakeInventory = UiFakes.Inventory; using Headless; using TowerDefence.Map; using TowerDefence.Stats; using UiFakes; using UnityEngine; using UnityEngine.UIElements;
 
 static class UiFlowTest
 {
