@@ -575,16 +575,16 @@ def _(S):
 
 @painting('victory')
 def _(r, n, at):
-    c0 = at['core']; sky = P.gradient(n, [(0, '#2a6ad0'), (.3, '#5ab0f4'), (.52, '#bfeaff'), (.62, '#fff6d8'), (1, '#d0e8a0')])
-    x, y = P.grid(n); ang = np.arctan2(y - c0[1], x - c0[0]); sky = sky + P.lin('#fff0b0') * (P.smooth(.2, .8, .5 + .5 * np.cos(ang * 18)) * np.clip(1 - np.hypot(x - c0[0], y - c0[1]) / .8, 0, 1) * .34)[..., None]
-    sky = P.clouds(sky, 8, '#ffffff', '#a8d0f0', 2.8, .0, .3, (1, 2.2), .12, .6, .9); sky = P.ridge(sky, .57, '#90c8c8', 4, .03, 4, .003, foot='#d0ecc8')
+    c0 = at['core']; sky = P.gradient(n, [(0, '#143a9c'), (.3, '#2a72d8'), (.48, '#5cb0f0'), (.60, '#ffe2a0'), (1, '#d0e8a0')])
+    x, y = P.grid(n); ang = np.arctan2(y - c0[1], x - c0[0]); sky = sky + P.lin('#fff0b0') * (P.smooth(.2, .8, .5 + .5 * np.cos(ang * 18)) * np.clip(1 - np.hypot(x - c0[0], y - c0[1]) / .8, 0, 1) * .20)[..., None]
+    sky = P.clouds(sky, 8, '#fff0d8', '#8ab4ec', 2.8, -.16, .3, (1, 2.2), .12, .6, .75); sky = P.ridge(sky, .57, '#90c8c8', 4, .03, 4, .003, foot='#d0ecc8')
     pic, a, far, who = P.compose(r, n, sky, '#d8f0f4', .22, .5, .8, 1.3, .1); back = P.smooth(.15, .28, far)
-    pic = pic + P.glow(pic * 0, c0, .2, '#ffe0a0', .55) * (.3 + .7 * back)[..., None]; pic = P.rim(pic, who, (-.4, -1), '#fffbe0', 1.2, .0032)
+    pic = pic + P.glow(pic * 0, c0, .22, '#ffd080', .30) * (.02 + .98 * back)[..., None]; pic = P.rim(pic, who, (-.4, -1), '#fffbe0', 1.2, .0032)
     for (u, v), c, q in (((.27, .16), '#ff70a0', 1), ((.74, .13), '#ffd850', 2), ((.5, .07), '#80e8ff', 3), ((.14, .30), '#b090ff', 4), ((.87, .29), '#80ffb0', 5)):
         g = np.random.default_rng(q)
         for i in range(26): t = 2 * math.pi * i / 26 + g.uniform(-.06, .06); d = g.uniform(.055, .08); pic = P.trail(pic, (u + math.cos(t) * d * .3, v + math.sin(t) * d * .3), (u + math.cos(t) * d, v + math.sin(t) * d + .006), c, .7 * float(1), .0022)
     pic = P.specks(pic, 5, 120, ['#fff8c0', '#ffffff'], (.0008, .0034), (.1, .1, .9, .85), .9)
-    c = P.grade(P.bloom(pic, 1., .4), .94, 1.12, sat=1.14, shadows='#2a3a8a', lights='#fff4c8', split=.12); return P.vignette(c, (.5, .52), (.68, .68), .36, '#0a1c3a'), who
+    c = P.grade(P.bloom(pic, 1., .3), .74, 1.2, sat=1.12, shadows='#2a3a8a', lights='#fff4c8', split=.12); return P.vignette(c, (.5, .52), (.68, .68), .36, '#0a1c3a'), who
 
 
 # ================================================================ daily: one new gem every morning, on the jeweller's bench
