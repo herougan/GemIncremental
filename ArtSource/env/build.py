@@ -1,5 +1,23 @@
 #!/usr/bin/env python3
-"""Builds the environment FBX files. `build.py` makes everything; `build.py forest common` only those sets."""
+"""Builds the environment FBX files. `build.py` makes everything; `build.py forest common` only those sets.
+
+The pipeline: kit.py (shapes, baked shade, export), bits.py (shared dressing), zones/<set>.py (the models), then
+  build.py                     write the FBX files
+  make_palette_cs.py           write ZonePalette.cs from palettes.json
+  check.py                     every piece there, budgets and sizes hold
+  quick.py all --gems          fast pictures of the sample maps, or --sheet for the pieces
+  render.py map all --final    the pictures in Docs/art, in Cycles
+
+How the pieces fit together in the game:
+  - 1 unit is 1 tile. The origin is the tile's centre at path height. Tiles reach down to -0.25.
+  - Tops: floor 0, buildable 0.14, wall 0.42 (kit.py and ZonePalette.cs). Gems stand on the buildable top, props on wall tops
+    or the ground. rock, source and core stand on a floor tile.
+  - Fronts face +Z in Unity. Turn props about 180 degrees to face a camera that looks along +Z, and turn the source so its +Z is
+    the way the enemies walk out.
+  - Tiles can be turned by any quarter. Mostly floor, with one in five each of floor_2 and floor_3; wall_2 for one wall in five.
+  - Keep props over 0.6 tall off walls that stand right in front of the path: they would hide it.
+  - Around the board, let the walls step up at the back and sides (up to 0.55), so the field sits in a bowl.
+"""
 import importlib
 import os
 import sys

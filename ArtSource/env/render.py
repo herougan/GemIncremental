@@ -3,7 +3,8 @@
 
 render.py sheet <zone|common|projectiles> ...   every piece of a set, side by side
 render.py map <zone> ...                        a 14 x 10 sample map from the game's likely camera
-Options: --size 800x500  --samples 24  --out <folder>  --top (map from straight above)  --final (Docs/art/zone_<id>.jpg)
+Options: --size 800x500  --samples 24  --out <folder>  --top (map from straight above)  --gems  --foes
+         --final (Docs/art/zone_<id>.jpg)  --budget 420 (with --final: only what's out of date, in turns; exit code 3 means more to do)
 Wrap in: flock /tmp/heavy.lock
 """
 import argparse
@@ -334,7 +335,16 @@ if __name__ == '__main__':
     a.add_argument('--foes', action='store_true')
     a.add_argument('--top', action='store_true')
     a.add_argument('--final', action='store_true')
+    a.add_argument('--budget', type=float, help='with --final: skip pictures newer than their models, and start no new one after this many seconds')
     o = a.parse_args()
     o.size = tuple(int(x) for x in o.size.split('x'))
     os.makedirs(o.out, exist_ok=True)
-    for name in ([z for z in PALETTES if z[0] != '_'] if o.names == ['all'] else o.names): (sheet if o.kind == 'sheet' else board)(name, o)
+    began, longest = time.time(), 0
+    for name in ([z for z in PALETTES if z[0] != '_'] if o.names == ['all'] else o.names):
+        if o.budget:
+            done, folder = os.path.join(ROOT, 'Docs', 'art', f'zone_{name}.jpg'), os.path.join(ART, 'Env', name)
+            if os.path.exists(done) and os.path.getmtime(done) > max(os.path.getmtime(os.path.join(folder, f)) for f in os.listdir(folder)): continue
+            if time.time() - began + longest > o.budget: sys.exit(3)
+        t = time.time()
+        (sheet if o.kind == 'sheet' else board)(name, o)
+        longest = max(longest, time.time() - t)
