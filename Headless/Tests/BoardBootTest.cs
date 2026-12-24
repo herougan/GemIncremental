@@ -90,9 +90,11 @@ static class BoardBootTest
 		boot.Board.PlaceRock(spot);
 		T("a rock shows up, and goes again", World.All.Count(g => g.name == "rock") == 1 && boot.Board.RemoveRock(spot) && FrameThen(() => World.All.Count(g => g.name == "rock") == 0));
 
+		int started = 0;
+		GameEvents.RoundStarted += g => started++;
 		if (Game.Run.Phase == RunPhase.Idle) Game.Run.StartRun();
 		Frames(500);
-		T("and it plays", Game.Run.Phase != RunPhase.Idle && Game.Run.BestRound + Game.Run.EnemiesLeft > 0 && errors.Count == 0, string.Join("; ", errors.Take(2)));
+		T("and it plays", started == 1 && Game.Run.Phase == RunPhase.Fighting && errors.Count == 0, string.Join("; ", errors.Take(2)));
 
 		int ticks = 0;
 		boot.Run.Compose = (g, wave) => { ticks++; return new List<WaveSpawn>(); };
