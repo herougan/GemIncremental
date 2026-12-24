@@ -441,6 +441,10 @@ namespace GemTD
 		public static event Action<IForge, ForgeNode> ForgeBought;
 		public static event Action<Rune> RuneCrafted;
 		public static event Action<Vector2Int> RockPlaced;
+		/// <summary>An attack with nothing in flight reached from here to there, both on the ground: a beam, or one jump of a chain. For drawing and sound; HitLanded says who was hurt.</summary>
+		public static event Action<ElementType, Vector3, Vector3> LineFired;
+		/// <summary>Everything within this many tiles of a spot was struck at once: a pulse or a splash. For drawing and sound.</summary>
+		public static event Action<ElementType, Vector3, float> AreaStruck;
 		public static event Action<bool> FrozenChanged;
 		public static event Action Defeated;
 		public static event Action<Goal> GoalDone, GoalClaimed;
@@ -450,11 +454,6 @@ namespace GemTD
 		public static event Action<GemInstance, EnemyDef, StatusType, ddouble, Vector3> StatusHurt;
 		/// <summary>A status took hold of an Entity (true) or has worn off completely (false): for tints, icons and sounds.</summary>
 		public static event Action<IEntity, StatusType, bool> StatusChanged;
-
-		/// <summary>An attack with nothing in flight reached from here to there, both on the ground: a beam, or one jump of a chain. For drawing and sound; HitLanded says who was hurt.</summary>
-		public static event Action<ElementType, Vector3, Vector3> LineFired;
-		/// <summary>Everything within this many tiles of a spot was struck at once: a pulse or a splash. For drawing and sound.</summary>
-		public static event Action<ElementType, Vector3, float> AreaStruck;
 
 		public static void RaiseRoundStarted(int g) => RoundStarted?.Invoke(g);
 		public static void RaiseRoundCleared(int g) => RoundCleared?.Invoke(g);
@@ -499,14 +498,14 @@ namespace GemTD
 			ForgeBought = null;
 			RuneCrafted = null;
 			RockPlaced = null;
+			LineFired = null;
+			AreaStruck = null;
 			FrozenChanged = null;
 			Defeated = null;
 			GoalDone = GoalClaimed = null;
 			HitLanded = null;
 			StatusHurt = null;
 			StatusChanged = null;
-			LineFired = null;
-			AreaStruck = null;
 		}
 	}
 
