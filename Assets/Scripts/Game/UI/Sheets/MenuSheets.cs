@@ -183,6 +183,7 @@ namespace GemTD.UI
 			Add(Choice("Big numbers", "1.28B, or 1.28e9.", new[] { "Letters", "Scientific" }, UiPrefs.Scientific ? 1 : 0, i => UiPrefs.Scientific = i == 1));
 			Add(Choice("Size of everything", null, Sizes.Select(s => s + "%").ToArray(), Math.Max(0, Array.IndexOf(Sizes, UiPrefs.Size)), i => UiPrefs.Size = Sizes[i]));
 			if (Game.Save != null) Saves();
+			Add(Ui.Text("Instruments: FluidR3 GM by Frank Wen (MIT). Lettering: Caprasimo and M PLUS Rounded 1c (Open Font License).", "small soft wrap mt8"));
 		}
 
 		static VisualElement Volume(string icon, string name, Func<float> get, Action<float> set)
