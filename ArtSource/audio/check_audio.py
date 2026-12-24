@@ -48,12 +48,13 @@ def seam(x):
     f = flux(joint); at = half // 512
     here = np.max(f[at - 2:at + 2])
     # A step of height s spreads s^2 / (2 pi^2) * (1/2000 - 1/10000) of energy between 2 and 10 kHz. Set that against what the
-    # music itself puts there in the 5 ms an ear lumps together: 12 dB under is masked.
+    # music itself puts there in the 5 ms an ear lumps together: 12 dB under is masked, and so is
+    # anything 12 dB under -66 dBFS, which is as good as silence beside music at -18.
     height = np.abs(np.diff(joint, 2, axis=0)).max(axis=1)[half - 3:half + 2].max()
     top = signal.sosfiltfilt(signal.butter(4, [2000, 10000], 'band', fs=SR, output='sos'), joint, axis=0)
     around = np.concatenate([top[half - 2200:half - 130], top[half + 130:half + 2200]])
     click = height ** 2 / (2 * np.pi ** 2) * (1 / 2000 - 1 / 10000)
-    return step, float(here / everywhere.max()), float(10 * np.log10(np.mean(around ** 2) * .005 / (click + 1e-20)))
+    return step, float(here / everywhere.max()), float(10 * np.log10(max(np.mean(around ** 2), 10 ** -6.6) * .005 / (click + 1e-20)))
 
 
 def bands(x):

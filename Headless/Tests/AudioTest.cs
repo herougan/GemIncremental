@@ -374,6 +374,14 @@ static class AudioTest
 		public IReadOnlyList<IReadOnlyList<Vector2Int>> Routes => null; public IReadOnlyList<IReadOnlyList<Vector2Int>> RoutesWithRock(Vector2Int t) => null; public event System.Action Changed { add { } remove { } }
 	}
 
+	class FakeInventory : IInventory
+	{
+		public readonly List<GemInstance> Gems = new();
+		public IReadOnlyList<GemInstance> All => Gems; public IEnumerable<GemInstance> OnBoard => Gems.Where(g => g.OnBoard); public IEnumerable<GemInstance> Stored => Gems.Where(g => !g.OnBoard);
+		public int BoardSlots => 4; public int StorageSlots => 12; public GemInstance Grant(string id, GrantReason reason, int level = 1) => null; public IReadOnlyList<GemInstance> Overflow => null;
+		public bool HasDiscovered(string id) => true; public int DiscoveredCount => 0; public ddouble ScrapValue(GemInstance gem) => default; public bool Scrap(GemInstance gem) => false; public event System.Action Changed { add { } remove { } }
+	}
+
 	static void Board()
 	{
 		AudioDirector audio = Fresh();
@@ -389,6 +397,13 @@ static class AudioTest
 		T("then the zone's", audio.Playing == "zone_forest");
 		T("taking up a rock is noticed", After(() => board.RocksPlaced = 1).SequenceEqual(new[] { "rock_remove" }));
 		T("so is the speed", After(() => run.Speed = 3).SequenceEqual(new[] { "speed_fast" }));
+		FakeInventory bag = new();
+		for (int i = 0; i < 3; i++) bag.Gems.Add(new GemInstance { DefId = "test_ruby", OnBoard = true });
+		GemTD.Game.Inventory = bag;
+		T("three gems turning up at once is silent", After(() => { }).Count == 0);
+		T("one put away is noticed", After(() => bag.Gems[0].OnBoard = false).SequenceEqual(new[] { "gem_store" }));
+		T("one spent in a fusion isn't mistaken for it", After(() => { bag.Gems[1].OnBoard = false; GameEvents.RaiseGemFused(Gem("ruby")); }).SequenceEqual(new[] { "fuse_small" }));
+		Run(2);
 		run.RoundInStage = 9;
 		T("a captain on the last wave of a stage", After(() => run.WaveInRound = 4).SequenceEqual(new[] { "boss_arrive" }) && audio.Playing == "zone_forest");
 		run.WaveInRound = 0; Run(2);

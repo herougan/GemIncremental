@@ -33,6 +33,7 @@ namespace GemTD
 		string zone;
 		bool boss;
 		ddouble prisms;
+		double nextCount;
 
 		public GameSounds(AudioDirector audio) => this.audio = audio;
 
@@ -274,7 +275,6 @@ namespace GemTD
 			CompareBoard();
 			CompareRun();
 			ComparePrisms();
-			fused = scrapped = placed = false;
 		}
 
 		/// <summary>Takes stock without a sound.</summary>
@@ -297,13 +297,20 @@ namespace GemTD
 
 		void CompareBoard()
 		{
-			int gems = CountBoard(), stones = GemTD.Game.Board?.RocksPlaced ?? 0;
-			// Exactly one fewer is a hand at work; more at once is another map being laid out.
+			// Exactly one fewer is a hand at work; more at once, or another zone, is a new map being laid out.
 			bool sameZone = zone == GemTD.Game.Run?.Zone?.Id;
-			if (sameZone && gems == boardGems - 1 && !fused && !scrapped && !placed) Say("gem_store");
+			int stones = GemTD.Game.Board?.RocksPlaced ?? 0;
 			if (sameZone && stones == rocks - 1) Say("rock_remove");
-			boardGems = gems;
 			rocks = stones;
+
+			// Counting gems walks the whole collection, so not every frame.
+			double now = AudioDirector.Now();
+			if (now < nextCount) return;
+			nextCount = now + 0.05;
+			int gems = CountBoard();
+			if (sameZone && gems == boardGems - 1 && !fused && !scrapped && !placed) Say("gem_store");
+			boardGems = gems;
+			fused = scrapped = placed = false;
 		}
 
 		void CompareRun()

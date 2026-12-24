@@ -34,8 +34,9 @@ namespace GemTD.EditorTools
 				// Two minutes of music unpacked is 20 MB of memory; streamed it's a small buffer.
 				settings.loadType = AudioClipLoadType.Streaming;
 				settings.quality = 0.6f;
-				settings.preloadAudioData = false;
-				importer.loadInBackground = true;
+				// Ready as soon as it's loaded, because a track may start part way in.
+				settings.preloadAudioData = true;
+				importer.loadInBackground = false;
 			}
 			else
 			{

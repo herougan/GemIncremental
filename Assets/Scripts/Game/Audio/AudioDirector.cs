@@ -145,8 +145,15 @@ namespace GemTD
 			Instance = null;
 		}
 
-		void OnApplicationFocus(bool focused) => away = !focused;
-		void OnApplicationPause(bool paused) => away = paused;
+		void OnApplicationFocus(bool focused) => SetAway(!focused);
+		void OnApplicationPause(bool paused) => SetAway(paused);
+
+		void SetAway(bool gone)
+		{
+			away = gone;
+			// At once: there may not be another Update until the player is back.
+			if (gone && !background) AudioListener.volume = focus = 0;
+		}
 
 		AudioSource NewSource(bool loop, int priority)
 		{
