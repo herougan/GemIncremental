@@ -5,19 +5,7 @@ SHADE = '#3a3058'
 MARBLE, MARBLE2, VERDE, VERDE2, GOLD, GOLD2, PORPH = '#fbf6ec', '#e6e0dc', '#2f7a63', '#48957a', '#ffcc4a', '#d99a2e', '#7c3a58'
 
 
-def veins(seed, z=.004, n=2, col='#c9c4cf'):
-    """Thin grey lines wandering across a slab."""
-    rnd, out = random.Random(seed), Part()
-    for _ in range(n):
-        a, r = rnd.uniform(0, 180), rnd.uniform(-.2, .2)
-        pts = [(-.42, r + rnd.uniform(-.08, .08)), (-.12, r + rnd.uniform(-.1, .1)), (.16, r + rnd.uniform(-.1, .1)), (.42, r + rnd.uniform(-.08, .08))]
-        p = Part()
-        for i, (x, y) in enumerate(pts):
-            w = .012 if 0 < i < 3 else .002
-            p.v += [(x, y - w, z), (x, y + w, z)]
-        for i in range(3): p.face((i * 2, i * 2 + 2, i * 2 + 3, i * 2 + 1), col, 'Stone')
-        out += p.rz(rnd.choice((0, 0, 90)) + rnd.uniform(-8, 8)).scale(.95, .95, 1)
-    return out
+def veins(seed, z=.004, n=2, col='#c9c4cf'): return strokes(seed, n, col, z)
 
 
 def laurel(r, z, n=7, col=GOLD):
@@ -30,18 +18,18 @@ def laurel(r, z, n=7, col=GOLD):
 def bust():
     out = lathe([(.05, .28), (.17, .3), (.2, .4), (.1, .47), (.065, .5), (.06, .56)], 8, MARBLE, cols=[MARBLE2, MARBLE, MARBLE, MARBLE2, MARBLE2])
     out = out.scale(1.15, .8, 1) + ball(.115, MARBLE, 'Stone', 1, 1.2, low=MARBLE2).at(0, -.005, .66) + box(.03, .05, .07, MARBLE, 'Stone', .01, taper=.6).at(0, -.115, .62)
-    out += many(ball(.05, light(MARBLE2, .1), 'Stone', 0).at(.08 * math.cos(a), .03 + .06 * math.sin(a), .74) for a in np.linspace(0, math.pi, 5))
+    out += ball(.125, MARBLE2, 'Stone', 1, 1.05, low=dark(MARBLE2, .1)).at(0, .035, .7)
     return box(.42, .42, .06, GOLD, 'Gold', .015, cut=.04) + box(.34, .34, .2, VERDE, 'Stone', .02, cut=.03).at(0, 0, .06) + box(.4, .4, .05, MARBLE, 'Stone', .015, cut=.04).at(0, 0, .26) + out.at(0, 0, .02) + laurel(.125, .7, 4).rx(-10)
 
 
 def build():
     P = {}
     slab1 = lambda c: bed(GOLD2, -.012) + prism(rect(.955, .955), -.012, 0, c, 'Stone', .01, top=c, edge=light(c, .3), skirt=False)
-    P['floor'] = slab1(MARBLE) + veins(4)
+    P['floor'] = slab1(MARBLE) + veins(4, n=1)
     P['floor_2'] = slab1('#f3ece4') + prism(ngon(4, .38, 0), -.006, .008, GOLD, 'Gold', .008, skirt=False) + prism(ngon(4, .33, 0), 0, .012, '#a9b3c9', 'Stone', .006, top='#b9c2d6', skirt=False) + prism(star(4, .2, .07), .006, .017, MARBLE, 'Stone', .006, skirt=False)
     P['floor_3'] = bed(GOLD2, -.012) + many(prism(inset(c, .02), -.012, 0, t, 'Stone', .01, top=t, skirt=False) for c, t in zip(([(-.5, -.5), (.5, -.5), (.5, 0), (-.5, 0)], [(-.5, 0), (0, 0), (0, .5), (-.5, .5)], [(0, 0), (.5, 0), (.5, .5), (0, .5)]), (MARBLE, '#d9d9e4', '#efe6da'))) + veins(9, n=2)
-    side = lambda: many((box(.8, .02, .24, MARBLE2, 'Stone', .008).at(0, -.5, .06) + box(.03, .035, .28, GOLD, 'Gold', .008).at(-.46, -.495, .02) + box(.03, .035, .28, GOLD, 'Gold', .008).at(.46, -.495, .02)).rz(90 * k) for k in range(4))
-    top = block('#efe8e2', VERDE, lip=GOLD, lip_h=.075, alt=VERDE2, bumps=0, seed=2, bevel=.03, edge='#ffe08a', n=2)
+    side = lambda: many((box(1, .024, .05, GOLD, 'Gold', .01, bottom=True).at(0, -.5, .32) + box(.8, .02, .2, MARBLE2, 'Stone', .008).at(0, -.5, .06) + box(.03, .03, .3, GOLD, 'Gold', 0).at(-.46, -.495, .02) + box(.03, .03, .3, GOLD, 'Gold', 0).at(.46, -.495, .02)).rz(90 * k) for k in range(4))
+    top = block('#efe8e2', VERDE, lip='#3f8a70', lip_h=.05, alt=VERDE2, bumps=0, seed=2, bevel=.025, n=2)
     P['wall'] = top + side() + veins(3, WALL_TOP + .003, 1, '#8fc4ae')
     hedge = box(.62, .62, .1, MARBLE, 'Stone', .02, cut=.05) + chunk(.5, .5, .24, '#3f8f4a', 6, 13, .03, 'Leaf', crown='#7fbf55', boxy=.8).at(0, 0, .07)
     P['wall_2'] = top + side() + hedge.at(0, 0, WALL_TOP) + many(ball(.03, GOLD, 'Gold', 0).at(x, y, WALL_TOP + .29) for x, y in ((-.1, -.08), (.12, .04), (.0, .12)))

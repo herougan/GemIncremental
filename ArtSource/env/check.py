@@ -59,7 +59,7 @@ def read(path):
         v = (v + offset) * [-1, 1, 1]
         colour = kids(g, b'LayerElementColor')
         meshes.append({'name': name(models[mid]), 'parent': name(models[parent[mid]]) if parent.get(mid) in models else None, 'v': v, 'tris': int((idx < 0).sum()), 'corners': len(idx),
-                       'rot': tf.get('Lcl Rotation', (0, 0, 0)), 'scale': tf.get('Lcl Scaling', (1, 1, 1)), 'mats': [mats[a] for a, b in links if b == mid and a in mats], 'colour': bool(colour)})
+                       'rot': [float(x) for k in ('Lcl Rotation', 'PreRotation', 'PostRotation', 'GeometricRotation') for x in tf.get(k, (0, 0, 0))], 'own': v - offset * [-1, 1, 1], 'scale': tf.get('Lcl Scaling', (1, 1, 1)), 'mats': [mats[a] for a, b in links if b == mid and a in mats], 'colour': bool(colour)})
     return setup, meshes
 
 
@@ -68,11 +68,16 @@ def check(path, lo, hi, children=(), size=None, limit_kb=80):
     if not os.path.exists(path): return bad(rel, 'missing')
     if os.path.getsize(path) > limit_kb * 1024: bad(rel, f'{os.path.getsize(path) // 1024} KB')
     setup, meshes = read(path)
-    if (setup['UpAxis'][0], setup['UpAxisSign'][0]) != (1, 1): bad(rel, f'up axis {setup["UpAxis"]}')
+    axes = [setup[k][0] for k in ('UpAxis', 'UpAxisSign', 'FrontAxis', 'FrontAxisSign', 'CoordAxis', 'CoordAxisSign')]
+    if axes != [1, 1, 2, 1, 0, 1]: bad(rel, f'axes {axes}: Unity would turn the root to correct them')
     if abs(setup['UnitScaleFactor'][0] - 100) > 1e-3: bad(rel, f'unit scale {setup["UnitScaleFactor"][0]}')
     roots = [m for m in meshes if m['parent'] is None]
     if len(roots) != 1: bad(rel, f'{len(roots)} roots')
     if sorted(m['name'] for m in meshes if m['parent']) != sorted(children): bad(rel, f'children {[m["name"] for m in meshes if m["parent"]]}, wanted {children}')
+    # A moving child must turn about its own pivot with Y up in its own points, not through a leftover rotation.
+    pivots = {'Gem': lambda lo, hi: lo[1] < -.35 and hi[1] < .35, 'Lid': lambda lo, hi: hi[1] < .3 and lo[2] > -.01 and hi[2] > .5, 'Swirl': lambda lo, hi: abs(lo[1] + hi[1]) < .01 and hi[2] - lo[2] < .2}
+    for m in meshes:
+        if m['parent'] and not pivots[m['name'].split('.')[0]](m['own'].min(0), m['own'].max(0)): bad(rel, f'{m["name"]} lies on its side or is off its pivot')
     names = {n for m in meshes for n in m['mats']}
     if not 1 <= len(names) <= (4 if children else 3): bad(rel, f'{len(names)} materials: {sorted(names)}')
     if names - set(kit.ROLES): bad(rel, f'odd material names {names - set(kit.ROLES)}')
@@ -132,7 +137,7 @@ def main():
         if extra: bad(z, f'unexpected files {extra}')
         table[z] = row
     for n, children in COMMON.items():
-        lo, hi, size = {'core': (900, 1600, (1.3, 1.4, 1.3)), 'core_cracked': (900, 1600, (1.3, 1.4, 1.3)), 'range_ring': (64, 200, (2, .1, 2)), 'tile_highlight': (8, 60, (1, .1, 1))}.get(n, (100, 900, (1.3, 1.4, 1)))
+        lo, hi, size = {'core': (900, 1600, (1.3, 1.4, 1.3)), 'core_cracked': (900, 1600, (1.55, 1.4, 1.3)), 'range_ring': (64, 200, (2, .1, 2)), 'tile_highlight': (8, 60, (1, .1, 1))}.get(n, (100, 900, (1.3, 1.4, 1)))
         table.setdefault('common', {})[n] = check(os.path.join(ART, 'Env', 'common', n + '.fbx'), lo, hi, children, size)
     for n in ELEMENTS:
         got = table.setdefault('projectiles', {})[n] = check(os.path.join(ART, 'Projectiles', n + '.fbx'), 12, 260, size=(.26, .26, .45))
