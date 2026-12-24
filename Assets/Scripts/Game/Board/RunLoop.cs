@@ -140,9 +140,10 @@ namespace GemTD
 		/// <summary>Brings up the map without starting anything, so a new player can place a first gem in peace.</summary>
 		public void ShowStage() => board.EnterStage(stage);
 
-		/// <summary>Starts, or carries on, from the round the save left off at.</summary>
+		/// <summary>Starts, or carries on, from the round the save left off at. After a defeat it skips the rest of the pause.</summary>
 		public void StartRun()
 		{
+			if (Phase == RunPhase.Defeated) StartStage(stage);
 			if (Phase != RunPhase.Idle) return;
 			board.EnterStage(stage);
 			board.FillIfEmpty();
@@ -429,6 +430,7 @@ namespace GemTD
 				CoreHealth = CoreMaxHealth;
 			}
 			Speed = saved.Speed;
+			if (board.Map != null) ShowStage(); // Imported or wiped mid-game: the map on screen is the old game's.
 			Changed?.Invoke();
 		}
 
