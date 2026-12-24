@@ -76,6 +76,7 @@ namespace GemTD.UI
 			Guide = new Guide(this);
 			foreach (VisualElement see in new[] { dock, toasts }) see.pickingMode = PickingMode.Ignore;
 			App.Put(Field.Surface, Field.Overlay, Floaters.Layer, Hud.Root, dock, Guide.Layer, Cards.Layer, Field.DragLayer, toasts);
+			document.rootVisualElement.style.flexGrow = 1; // the default theme stretches it too, but only if it loaded
 			document.rootVisualElement.Add(App);
 
 			App.RegisterCallback<GeometryChangedEvent>(e => Arrange());
