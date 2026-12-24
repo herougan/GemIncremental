@@ -367,7 +367,18 @@ static class VisualTest
 
 	static void Roles()
 	{
-		T("material names map to shared materials", VisualAssets.RoleOf("Gem") == "Gem" && VisualAssets.RoleOf("Gem.001") == "Gem" && VisualAssets.RoleOf("glow (Instance)") == "Glow" && VisualAssets.RoleOf("Metal") == "Metal" && VisualAssets.RoleOf("Body") == "Toy" && VisualAssets.RoleOf(null) == "Toy");
+		T("material names map to shared materials", VisualAssets.RoleOf("Gem") == "Gem" && VisualAssets.RoleOf("Gem.001") == "Gem" && VisualAssets.RoleOf("glow (Instance)") == "Glow" && VisualAssets.RoleOf("Gold") == "Metal" && VisualAssets.RoleOf("Eye") == "Gloss" && VisualAssets.RoleOf("Ground") == "Stone" && VisualAssets.RoleOf("Body") == "Toy" && VisualAssets.RoleOf(null) == "Toy");
+		string art = Path.Combine(AppContext.BaseDirectory, "../../../Assets/Resources/Art/Materials/");
+		bool whole = true;
+		foreach (string role in VisualAssets.Roles)
+		{
+			// The material's shader is a guid in a text file: worth knowing it still points at one.
+			string guid = File.Exists(art + role + ".mat") ? Regex.Match(File.ReadAllText(art + role + ".mat"), "m_Shader: .*guid: (\\w+)").Groups[1].Value : "none";
+			bool found = Directory.GetFiles(art + "../../Shaders", "*.shader.meta").Any(meta => File.ReadAllText(meta).Contains("guid: " + guid));
+			if (!found) Console.WriteLine($"  {role}.mat has no shader");
+			whole &= found;
+		}
+		T("every shared material exists and knows its shader", whole);
 		GameObject holder = new("holder");
 		GameObject model = ModelLibrary.Env("forest", "nothing_here", holder.transform);
 		T("a missing model is a painted stand-in", model.name == "Model" && model.GetComponent<Renderer>().sharedMaterial?.shader?.name == "GemTD/Toy");

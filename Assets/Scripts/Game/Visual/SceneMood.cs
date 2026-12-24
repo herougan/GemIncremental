@@ -219,7 +219,7 @@ namespace GemTD
 				sky.SetColor("_Top", now.SkyTop);
 				sky.SetColor("_Horizon", now.SkyHorizon);
 				sky.SetColor("_Ground", now.SkyGround);
-				sky.SetColor("_Sun", now.Sun * 0.3f);
+				sky.SetColor("_Sun", (now.Sun * 0.3f).linear); // [HDR], so not converted for us.
 				Vector3 towardsSun = aim * new Vector3(0, 0, -1);
 				sky.SetVector("_SunDirection", new Vector4(towardsSun.x, towardsSun.y, towardsSun.z, 0));
 			}

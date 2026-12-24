@@ -46,6 +46,7 @@ Two CPU cores and 7 GB of memory for everyone. Wrap any Blender render, big audi
 | forges | `Game/Forges/`, `Player/`, the enhancement parts of `EntityManager` |
 | meta | `Game/Meta/` (wallet, save, quests, achievements, daily gem, offline, compendium) |
 | ui | `Game/UI/`, `Resources/UI`, `Headless/Stubs/UIElements.cs`, `Docs/ui/` |
+| visual | `Game/Visual/` (effects, zone mood, tints), `Game/ModelLibrary.cs`, `Resources/Shaders`, `Resources/Art/Materials`, `Editor/ArtImport.cs`, `Editor/ProjectSetup.cs`, `ArtSource/visual/` |
 | art, audio | their `Resources/` folders, `ArtSource/<area>/`, `Game/Audio/` for audio |
 
 You may make a small, clearly needed edit outside your area; keep it minimal and list it in your report. `Contracts.cs` and `Defs.cs`: add members if you must, never rename or remove; list additions in your report.

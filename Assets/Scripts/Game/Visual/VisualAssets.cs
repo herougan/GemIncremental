@@ -41,19 +41,25 @@ namespace GemTD
 
 		#region Model materials
 
-		static readonly string[] roles = { "Gem", "Metal", "Stone", "Glow" };
+		/// <summary>The shared materials there are, all in Resources/Art/Materials.</summary>
+		public static readonly string[] Roles = { "Toy", "Stone", "Gloss", "Metal", "Glow", "Gem", "Halo" };
 
-		/// <summary>
-		/// The shared material a modelled material stands for, by name: Gem, Metal, Stone, Glow, and Toy
-		/// for anything else. Blender numbers its copies ("Gem.001") and Unity adds "(Instance)", so only the start counts.
-		/// </summary>
+		// What the Blender kits call their materials, by the shared one that stands in for it. The rest are Toy.
+		static readonly Dictionary<string, string> named = new(StringComparer.OrdinalIgnoreCase)
+		{
+			["Gem"] = "Gem",
+			["Metal"] = "Metal", ["Gold"] = "Metal",
+			["Glow"] = "Glow", ["Halo"] = "Halo",
+			["Stone"] = "Stone", ["Ground"] = "Stone", ["Wood"] = "Stone", ["Bone"] = "Stone", ["Cloth"] = "Stone", ["Fur"] = "Stone",
+			["Gloss"] = "Gloss", ["Eye"] = "Gloss", ["Shell"] = "Gloss", ["Ice"] = "Gloss", ["Wax"] = "Gloss",
+		};
+
+		/// <summary>The shared material a modelled one stands for. Blender numbers its copies ("Gem.001") and Unity adds "(Instance)", so only the first word counts.</summary>
 		public static string RoleOf(string materialName)
 		{
-			foreach (string role in roles)
-			{
-				if (materialName != null && materialName.StartsWith(role, StringComparison.OrdinalIgnoreCase)) return role;
-			}
-			return "Toy";
+			if (materialName == null) return "Toy";
+			int end = materialName.IndexOfAny(new[] { '.', ' ', '_' });
+			return named.TryGetValue(end < 0 ? materialName : materialName.Substring(0, end), out string role) ? role : "Toy";
 		}
 
 		public static Material Role(string role)
@@ -61,7 +67,7 @@ namespace GemTD
 			if (materials.TryGetValue(role, out Material material) && material != null) return material;
 			material = Resources.Load<Material>($"Art/Materials/{role}");
 			// The .mat is the one place its numbers are set. Without it, the shader's own defaults are close enough.
-			if (material == null) material = New(role == "Gem" || role == "Glow" ? role : "Toy");
+			if (material == null) material = New(role == "Gem" ? "Gem" : role == "Halo" ? "Glow" : "Toy");
 			if (material != null) materials[role] = material;
 			return material;
 		}

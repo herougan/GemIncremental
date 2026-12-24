@@ -63,6 +63,7 @@ namespace GemTD
 		static void Write(string key, int value)
 		{
 			PlayerPrefs.SetInt(key, value);
+			PlayerPrefs.Save();
 			Changed?.Invoke();
 		}
 	}

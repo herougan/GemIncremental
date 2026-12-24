@@ -63,6 +63,7 @@ namespace GemTD
 			holder.transform.SetParent(transform, false);
 			TrailRenderer made = holder.AddComponent<TrailRenderer>();
 			made.sharedMaterial = material;
+			made.applyActiveColorSpace = true;
 			made.time = TrailSeconds;
 			made.minVertexDistance = 0.08f;
 			made.startWidth = TrailWidth;

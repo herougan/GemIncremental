@@ -62,7 +62,7 @@ namespace GemTD.EditorTools
 		// Diffuse colours as modelled, per renderer and in submesh order: needed for a mesh without vertex colours.
 		readonly Dictionary<Renderer, List<Color>> modelled = new();
 
-		/// <summary>Every modelled material becomes one of our five shared ones, by name. Without this, 230 models would bring several hundred materials.</summary>
+		/// <summary>Every modelled material becomes one of our few shared ones, by name. Without this, 230 models would bring several hundred materials.</summary>
 		Material OnAssignMaterialModel(Material source, Renderer renderer)
 		{
 			if (!IsArt) return null;

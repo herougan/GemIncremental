@@ -30,9 +30,9 @@ Material:
     - _Fire: 0.05
     - _Flash: 0
     - _Fresnel: 1
-    - _Pulse: 0.18
+    - _Pulse: 0.2
     - _PulseSpeed: 1.6
-    - _SelfGlow: 0.1
+    - _SelfGlow: 0.2
     - _Shine: 1.4
     - _Sparkle: 1
     m_Colors:

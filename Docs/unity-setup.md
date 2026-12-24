@@ -36,7 +36,7 @@ Run **Tools > GemTD > Check The Look** first. It lists shaders that don't compil
 |---|---|
 | A zone's light, fog and sky | `ArtSource/env/palettes.json`, then `make_palette_cs.py` |
 | A zone's bloom, contrast and what drifts in the air | `Moods` in `Game/Visual/SceneMood.cs` |
-| How gems, metal or stone look | the five materials in `Assets/Resources/Art/Materials` (shared by every model) |
+| How gems, metal or stone look | the materials in `Assets/Resources/Art/Materials`, shared by every model. `RoleOf` in `Game/Visual/VisualAssets.cs` says which modelled material gets which. |
 | An element's colours in effects | `Game/Visual/ElementStyle.cs` |
 | An effect | `Game/Visual/Effects.cs` |
 | Import settings for models, icons and splash art | `Assets/Scripts/Editor/ArtImport.cs` (the Inspector's are overwritten) |
@@ -46,4 +46,4 @@ Run **Tools > GemTD > Check The Look** first. It lists shaders that don't compil
 Low turns off post-processing, MSAA, soft shadows, trails and air particles, and draws at 80% resolution in a build.
 
 ## Checking the shaders without Unity
-`python3 ArtSource/visual/check_shaders.py <Packages folder of the Unity Graphics repository>` compiles every pass and keyword combination against the real URP includes. It needs `glslang-tools` and `spirv-tools`.
+`python3 ArtSource/visual/check_shaders.py <Packages folder of the Unity Graphics repository>` compiles every pass against the real URP includes, `--all` in every keyword combination. It needs `glslang-tools` and `spirv-tools`.

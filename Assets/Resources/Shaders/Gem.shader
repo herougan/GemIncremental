@@ -12,8 +12,8 @@ Shader "GemTD/Gem"
         _Fire("Rainbow fire", Range(0, 0.2)) = 0.05
         _Fresnel("Rim reflection", Range(0, 2)) = 1
         _Shine("Highlight strength", Range(0, 4)) = 1.4
-        _SelfGlow("Glow of its own colour", Range(0, 2)) = 0.1
-        _Pulse("Pulse of the glow", Range(0, 2)) = 0.18
+        _SelfGlow("Glow of its own colour", Range(0, 2)) = 0.2
+        _Pulse("Pulse of the glow", Range(0, 2)) = 0.2
         _PulseSpeed("Pulse speed", Range(0, 8)) = 1.6
         [HideInInspector] _Flash("Hit flash", Range(0, 1)) = 0
         [HideInInspector] _Tint("Tint (alpha is strength)", Color) = (1, 1, 1, 0)
@@ -139,11 +139,11 @@ Shader "GemTD/Gem"
 
                 // What enters on the side away from the sun leaves glowing on the near side, so shadow only half dims a gem.
                 half lit = 0.45h + 0.55h * sun.shadowAttenuation;
-                half3 light = input.ambientAndGlow.rgb * 0.8h + sun.color * (0.55h * lit);
+                half3 light = input.ambientAndGlow.rgb * 0.9h + sun.color * (0.75h * lit);
 
                 // Long paths lose everything but the stone's own colour, so dim patches are deeper, not greyer.
                 half3 deep = base * lerp(half3(1, 1, 1), base, saturate(_Depth * (0.6h + 0.4h * facingView)));
-                half3 colour = lerp(deep * 0.42h, base * 1.25h + 0.02h, saturate(through)) * light;
+                half3 colour = lerp(deep * 0.5h, base * 1.4h + 0.03h, saturate(through)) * light;
                 colour += (base * 0.85h + 0.15h) * sun.color * (max(0.0h, through - 1.0h) * lit);
 
                 // The polished outside: sky at glancing angles and a tight glint off the sun.

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Compiles every pass and keyword combination of Assets/Resources/Shaders/*.shader to SPIR-V, outside Unity.
+"""Compiles every pass of Assets/Resources/Shaders/*.shader to SPIR-V, outside Unity: with each keyword on its own and
+all together, or with --all in every combination (several minutes).
 
-  check_shaders.py <folder with com.unity.render-pipelines.core and .universal> [--keep DIR] [--only NAME]
+  check_shaders.py <folder with com.unity.render-pipelines.core and .universal> [--all] [--keep DIR] [--only NAME]
 
 Needs glslangValidator and spirv-val (apt: glslang-tools spirv-tools). It reads the real URP includes, so it catches
 wrong function names, types and missing includes. It doesn't stand in for Unity's own compilers (HLSLcc, Metal), and
@@ -63,12 +64,14 @@ def passes(text):
         yield re.search(r'Name\s+"(\w+)"', body).group(1), shared, body[body.index('HLSLPROGRAM') + 11:]
 
 
-def keyword_sets(code):
+def keyword_sets(code, every):
+    """All combinations, or just: none, each keyword on its own, and the last of every group together."""
     groups = []
     for kind, words in re.findall(r'#pragma\s+(multi_compile\w*|shader_feature\w*)\s+(.*)', code):
         groups.append(['' if w == '_' else w for w in words.split('//')[0].split()])
     if 'ShaderLibrary/Fog.hlsl' in code: groups.append(FOG)
-    return [[k for k in combo if k] for combo in itertools.product(*groups)] if groups else [[]]
+    if every: return [[k for k in combo if k] for combo in itertools.product(*groups)]
+    return [[]] + [[k] for group in groups for k in group if k] + ([[group[-1] for group in groups]] if len(groups) > 1 else [])
 
 
 def source(shared, code, keywords, api):
@@ -86,7 +89,8 @@ def source(shared, code, keywords, api):
 
 def main():
     args = argparse.ArgumentParser()
-    args.add_argument('packages'); args.add_argument('--keep'); args.add_argument('--only')
+    args.add_argument('packages')
+    args.add_argument('--keep'); args.add_argument('--only'); args.add_argument('--all', action='store_true')
     args = args.parse_args()
     work = args.keep or tempfile.mkdtemp()
     root = os.path.join(work, 'include', 'Packages')
@@ -109,7 +113,7 @@ def main():
         for name, shared, code in passes(text):
             count, errors = 0, {}
             for api in ('VULKAN', 'GLES3'):
-                for keywords in keyword_sets(code):
+                for keywords in keyword_sets(code, args.all):
                     path = os.path.join(work, f'{file[:-7]}.{name}.{api}.{"+".join(keywords) or "plain"}.hlsl')
                     with open(path, 'w') as f: f.write(source(shared, code, keywords, api))
                     for stage, kind in (('vertex', 'vert'), ('fragment', 'frag')):

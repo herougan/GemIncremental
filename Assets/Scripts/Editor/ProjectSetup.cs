@@ -248,7 +248,7 @@ namespace GemTD.EditorTools
 					wrong.Add($"shader GemTD/{name} doesn't compile: {first}");
 				}
 			}
-			foreach (string role in new[] { "Toy", "Gem", "Metal", "Stone", "Glow" })
+			foreach (string role in VisualAssets.Roles)
 			{
 				Material material = AssetDatabase.LoadAssetAtPath<Material>($"{ArtImport.MaterialFolder}{role}.mat");
 				if (material == null) wrong.Add($"{ArtImport.MaterialFolder}{role}.mat is missing");

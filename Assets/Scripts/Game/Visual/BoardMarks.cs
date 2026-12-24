@@ -51,6 +51,8 @@ namespace GemTD
 			// The line stays as thick on a wide ring as on a small one.
 			range.sharedMaterial.SetFloat("_Width", 0.09f / radius);
 			range.sharedMaterial.SetFloat("_Scroll", VisualSettings.ReducedMotion ? 0 : 0.5f);
+			// An [HDR] colour reaches the shader as it is, so it has to be linear already.
+			color = color.linear;
 			color.a = 0.85f;
 			range.sharedMaterial.SetColor("_BaseColor", color);
 			range.transform.position = new Vector3(centre.x, RangeHeight, centre.z);
@@ -120,6 +122,7 @@ namespace GemTD
 			LineRenderer line = holder.AddComponent<LineRenderer>();
 			line.sharedMaterial = material;
 			line.useWorldSpace = true;
+			line.applyActiveColorSpace = true;
 			line.alignment = LineAlignment.TransformZ;
 			line.textureMode = LineTextureMode.Tile;
 			line.textureScale = new Vector2(1.6f, 1); // Arrows per tile.

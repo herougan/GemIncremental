@@ -207,6 +207,7 @@ namespace GemTD
 			renderer.receiveShadows = false;
 			renderer.shadowCastingMode = ShadowCastingMode.Off;
 			renderer.enableGPUInstancing = false; // Our shaders have no instanced variant; the systems are few and small.
+			renderer.applyActiveColorSpace = true;
 			renderer.minParticleSize = 0;
 			renderer.maxParticleSize = 2;
 			switch (kind)

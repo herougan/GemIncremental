@@ -73,6 +73,7 @@ namespace GemTD
 			LineRenderer renderer = holder.AddComponent<LineRenderer>();
 			renderer.sharedMaterial = material;
 			renderer.useWorldSpace = true;
+			renderer.applyActiveColorSpace = true;
 			renderer.textureMode = LineTextureMode.Tile; // u counts tiles along the line, so light runs at one speed on long and short ones.
 			renderer.alignment = LineAlignment.View;
 			renderer.numCornerVertices = 2;
