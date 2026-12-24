@@ -23,13 +23,29 @@ namespace TowerDefence.Entity.Skills.Buffs
 			Duration = seconds;
 		}
 
-		/// <summary>Inflicted again by the same source: the clock restarts, the stronger dose stays, and it piles up if this status does that.</summary>
-		internal void Renew(ddouble value, float seconds, int maxStacks)
+		/// <summary>Inflicted again by the same source: the clock restarts and the stronger of the two stays.</summary>
+		internal void Renew(ddouble value, float seconds)
 		{
 			Value = ddouble.Max(Value, value);
+			Restart(seconds);
+		}
+
+		/// <summary>
+		/// Another dose of the same burn or poison. With room for it, it joins the rest; without, it takes the
+		/// place of an old one. Keeping the strongest instead would let one lucky critical hit burn on for as
+		/// long as the gem kept shooting.
+		/// </summary>
+		internal void Dose(ddouble value, float seconds, int maxStacks)
+		{
+			if (Stacks < maxStacks) Stacks++;
+			Value += (value - Value) / (double)Stacks;
+			Restart(seconds);
+		}
+
+		void Restart(float seconds)
+		{
 			Duration = System.Math.Max(Duration - Time, seconds);
 			Time = 0;
-			if (Stacks < maxStacks) Stacks++;
 		}
 
 		internal float Left => Duration - Time;

@@ -44,6 +44,10 @@ namespace GemTD
 
 		/// <summary>What it's worth against one tough enemy over time, as a multiplier, for the damage-per-second readout. Has to work without a Weapon.</summary>
 		public virtual double Usually => 1;
+		/// <summary>The same for the burn and poison it leaves. Differs where a Special adds hits instead of making them stronger: more doses, but only so many count.</summary>
+		public virtual double UsuallyPerDose => Usually;
+		/// <summary>Damage it adds that isn't a hit, in Attacks a second.</summary>
+		public virtual double Besides => 0;
 
 		protected static double HealthLeft(Battlefield.Walker walker) => ddouble.Ratio(walker.Monster.StatBlock.Health.Current, walker.Monster.StatBlock.Health.Value);
 
@@ -163,6 +167,7 @@ namespace GemTD
 				return 1;
 			}
 			public override double Usually => 1 + Value / Count;
+			public override double UsuallyPerDose => (Count + Value) / (Count + 1);
 		}
 
 		/// <summary>Every Count-th attack also drops a rock on the target: a wide splash, Value times as hard.</summary>
@@ -175,6 +180,7 @@ namespace GemTD
 				return 1;
 			}
 			public override double Usually => 1 + Value / Count;
+			public override double UsuallyPerDose => (Count + Value) / (Count + 1);
 		}
 
 		/// <summary>Every Count-th attack pushes everything in range back by Value tiles.</summary>
@@ -202,6 +208,7 @@ namespace GemTD
 				return 1;
 			}
 			public override double Usually => 1 + Value;
+			public override double UsuallyPerDose => 1;
 		}
 
 		#endregion Every so many attacks
@@ -338,7 +345,7 @@ namespace GemTD
 				ddouble bite = victim.Monster.StatBlock.Health.Current * (ddouble)Value;
 				Weapon.Hurt(victim, ddouble.Min(bite, Attack * (double)Count));
 			}
-			public override double Usually => 1 + Count;
+			public override double Besides => Count * Def.AttacksPerSecond;
 		}
 
 		#endregion Depending on the enemy
@@ -420,7 +427,7 @@ namespace GemTD
 					Patch patch = patches[i];
 					patch.Left -= dt;
 					patch.Clock += dt;
-					if (patch.Clock >= Every)
+					if (patch.Clock > Every - 0.001f) // the steps don't add up to it exactly
 					{
 						patch.Clock = 0;
 						List<Battlefield.Walker> near = Battlefield.Borrow();
@@ -429,10 +436,10 @@ namespace GemTD
 						Battlefield.Return(near);
 						ShotArt.Burst(Def.Element, patch.At, (float)Def.Radius * 0.7f);
 					}
-					if (patch.Left <= 0) patches.RemoveAt(i);
+					if (patch.Left < 0.001f) patches.RemoveAt(i);
 				}
 			}
-			public override double Usually => 1 + Value / Def.AttacksPerSecond;
+			public override double Besides => Value;
 		}
 
 		/// <summary>Drags everything near its target that's further ahead back to it, by up to Value tiles.</summary>
@@ -492,6 +499,7 @@ namespace GemTD
 				Weapon.Strike(strongest, Value, area: true);
 			}
 			public override double Usually => 1 + Value / (Count * Def.AttacksPerSecond);
+			public override double UsuallyPerDose => 1;
 		}
 
 		#endregion Ground and crowd

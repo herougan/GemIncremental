@@ -271,5 +271,8 @@ namespace GemTD
 		}
 
 		#endregion Hit
+
+		/// <summary>For what it's usually worth, as things stand. Null if the gem has none.</summary>
+		public GemSpecial Special => special;
 	}
 }

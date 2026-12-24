@@ -70,6 +70,10 @@ namespace GemTD
 
 		/// <summary>Dust for a level 1 basic; each tier is worth this much more, and each level a little.</summary>
 		public static double ScrapBase = 1, ScrapPerTier = 2.2, ScrapPerLevel = 0.05;
+		public static ddouble GemScrap(GemDef def, int level) => Math.Round(ScrapBase * Math.Pow(ScrapPerTier, def.Tier - 1) * (1 + ScrapPerLevel * (level - 1)));
+
+		/// <summary>How strong a gem of this tier and level is meant to be, whatever its job: what fusion promises never to lower.</summary>
+		public static ddouble GemStrength(GemDef def, int level) => TierPower(def.Tier) * new ddouble(1, (level - 1) * Math.Log10(GemAttackPerLevel));
 
 		#endregion Fusion and scrap
 	}

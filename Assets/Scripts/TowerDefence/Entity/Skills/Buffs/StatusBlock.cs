@@ -67,7 +67,8 @@ namespace TowerDefence.Entity.Skills.Buffs
 			if (mine == null) Add(new StatusBuff(type, value, seconds, source, element));
 			else
 			{
-				mine.Renew(value, seconds, type == StatusType.Poison ? Balance.PoisonStacks : 1);
+				if (IsDamage(type)) mine.Dose(value, seconds, type == StatusType.Poison ? Balance.PoisonStacks : 1);
+				else mine.Renew(value, seconds);
 				Settle(type);
 			}
 			return true;
@@ -195,6 +196,9 @@ namespace TowerDefence.Entity.Skills.Buffs
 			owner.RegisterStatMod(mod);
 		}
 
+		/// <summary>Steps don't add up to exactly half a second; without this a tick now and then came a step late, or in two parts.</summary>
+		const float Slack = 0.001f;
+
 		public void Tick(float t)
 		{
 			held.Tick(t);
@@ -206,13 +210,13 @@ namespace TowerDefence.Entity.Skills.Buffs
 				StatusBuff status = live[i];
 				float step = Math.Min(t, status.Left);
 				status.Pass(t);
-				bool over = status.IsExpired();
+				bool over = status.Left < Slack;
 
 				if (IsDamage(status.StatusType))
 				{
 					status.Owed += step;
 					// Dealt in lumps: sixty burning Monsters don't need fifty hits a second each.
-					if (over || status.Owed >= Balance.StatusTick)
+					if (over || status.Owed > Balance.StatusTick - Slack)
 					{
 						Hurt(status, status.Owed);
 						status.Owed = 0;
