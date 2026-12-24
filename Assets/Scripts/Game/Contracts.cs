@@ -465,9 +465,13 @@ namespace GemTD
 		public static void RaiseGoalClaimed(Goal goal) => GoalClaimed?.Invoke(goal);
 		public static void RaiseHitLanded(GemInstance gem, EnemyDef def, ddouble amount, bool crit, Vector3 at) => HitLanded?.Invoke(gem, def, amount, crit, at);
 
+		/// <summary>Goes up each time the listeners are dropped, so one that outlives a boot knows to subscribe again.</summary>
+		public static int Epoch { get; private set; }
+
 		/// <summary>Static events survive a scene reload (and a test), so a fresh boot drops the old listeners.</summary>
 		public static void Clear()
 		{
+			Epoch++;
 			RoundStarted = RoundCleared = StageCleared = ZoneCleared = null;
 			EnemyKilled = EnemyLeaked = null;
 			GemGained = null;

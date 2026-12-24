@@ -9,10 +9,23 @@ namespace GemTD
 	{
 		static readonly Dictionary<string, GameObject> cache = new();
 
-		public static GameObject Gem(string id, Transform parent) => Make($"Art/Gems/{id}", PrimitiveType.Sphere, 0.6f, parent);
-		public static GameObject Enemy(string id, Transform parent) => Make($"Art/Enemies/{id}", PrimitiveType.Capsule, 0.5f, parent);
-		public static GameObject Env(string zone, string piece, Transform parent) => Make($"Art/Env/{zone}/{piece}", PrimitiveType.Cube, 1f, parent);
-		public static GameObject Projectile(ElementType element, Transform parent) => Make($"Art/Projectiles/{element.ToString().ToLowerInvariant()}", PrimitiveType.Sphere, 0.18f, parent);
+		public static GameObject Gem(string id, Transform parent)
+		{
+			ElementType element = GemLibrary.TryGet(id, out GemDef def) ? def.Element : ElementType.None;
+			return Make($"Art/Gems/{id}", PrimitiveType.Sphere, 0.6f, Look<GemLook>(parent, out GemLook look), ElementStyle.Of(element).Main, "Gem", look);
+		}
+
+		public static GameObject Enemy(string id, Transform parent) =>
+			Make($"Art/Enemies/{id}", PrimitiveType.Capsule, 0.5f, Look<EnemyLook>(parent, out EnemyLook look), ColourFor(id), "Toy", look);
+
+		public static GameObject Env(string zone, string piece, Transform parent) => Make($"Art/Env/{zone}/{piece}", PrimitiveType.Cube, 1f, parent, ColourFor(piece), "Toy");
+
+		public static GameObject Projectile(ElementType element, Transform parent)
+		{
+			GameObject model = Make($"Art/Projectiles/{element.ToString().ToLowerInvariant()}", PrimitiveType.Sphere, 0.18f, parent, ElementStyle.Of(element).Main, "Gem");
+			model.AddComponent<ProjectileLook>().Element = element;
+			return model;
+		}
 
 		public static bool Exists(string path) => Load(path) != null;
 
@@ -22,20 +35,59 @@ namespace GemTD
 			return asset;
 		}
 
-		static GameObject Make(string path, PrimitiveType fallback, float size, Transform parent)
+		/// <summary>A Transform of its own between the owner and the model, for squash and flash. The model under it is left to whoever animates it.</summary>
+		static Transform Look<T>(Transform parent, out T look) where T : ModelLook
+		{
+			GameObject pivot = new GameObject("Look");
+			pivot.transform.SetParent(parent, false);
+			look = pivot.AddComponent<T>();
+			return pivot.transform;
+		}
+
+		static GameObject Make(string path, PrimitiveType fallback, float size, Transform parent, Color colour, string role, ModelLook look = null)
 		{
 			GameObject asset = Load(path);
 			GameObject model;
-			if (asset != null) model = Object.Instantiate(asset);
+			if (asset != null)
+			{
+				model = Object.Instantiate(asset);
+				VisualAssets.Dress(model);
+			}
 			else
 			{
 				model = GameObject.CreatePrimitive(fallback);
 				Object.Destroy(model.GetComponent<Collider>());
 				model.transform.localScale = new Vector3(size, size, size);
+				Paint(model.GetComponent<Renderer>(), role, colour);
 			}
 			model.name = "Model";
 			model.transform.SetParent(parent, false);
+			look?.Measure();
 			return model;
+		}
+
+		static readonly Dictionary<(string, Color), Material> paints = new();
+
+		/// <summary>A primitive comes in Unity's default grey, which a build shows as pink. Its element's colour at least says what it is.</summary>
+		static void Paint(Renderer renderer, string role, Color colour)
+		{
+			if (!paints.TryGetValue((role, colour), out Material paint) || paint == null)
+			{
+				Material plain = VisualAssets.Role(role);
+				if (plain == null || renderer == null) return;
+				paint = new Material(plain);
+				paint.SetColor("_BaseColor", colour);
+				paints[(role, colour)] = paint;
+			}
+			renderer.sharedMaterial = paint;
+		}
+
+		/// <summary>Always the same colour for the same name, and never too dark or too pale to see.</summary>
+		static Color ColourFor(string name)
+		{
+			int hash = 17;
+			foreach (char letter in name) hash = hash * 31 + letter; // string.GetHashCode differs from run to run.
+			return Color.HSVToRGB((hash & 0xFF) / 255f, 0.45f, 0.75f);
 		}
 	}
 }
