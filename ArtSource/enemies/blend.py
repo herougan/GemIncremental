@@ -80,13 +80,14 @@ def mats():
         nt = m.node_tree
         b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
         a = nt.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'Col'
-        nt.links.new(a.outputs['Color'], b.inputs['Base Color'])
+        if not glow: nt.links.new(a.outputs['Color'], b.inputs['Base Color'])      # glow shows its own colour and nothing else
         b.inputs['Roughness'].default_value = rough
         b.inputs['Metallic'].default_value = metal
         b.inputs['Specular IOR Level'].default_value = .5 if metal else SPEC.get(role, .12)   # little sheen, so colours stay deep
         if glow:
             nt.links.new(a.outputs['Color'], b.inputs['Emission Color'])
             b.inputs['Emission Strength'].default_value = glow
+            b.inputs['Base Color'].default_value = (0, 0, 0, 1); b.inputs['Specular IOR Level'].default_value = 0
 
 
 def lin(c): return tuple(x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c)
@@ -175,6 +176,7 @@ def export(root, objs, path):
                              bake_space_transform=False, apply_scale_options='FBX_SCALE_ALL', use_mesh_modifiers=False,
                              mesh_smooth_type='OFF', colors_type='SRGB', bake_anim=False, add_leaf_bones=False, path_mode='STRIP')
     root['mean'] = mean
+    if 'Glow' in bpy.data.materials: next(n for n in bpy.data.materials['Glow'].node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color'].default_value = (0, 0, 0, 1)
 
 
 # ---------------------------------------------------------------- rendering

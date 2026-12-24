@@ -26,8 +26,6 @@ def main():
         B.bpy.context.scene.render.threads = 8     # the lock's holder may use the machine
         B.bpy.context.scene.cycles.adaptive_threshold = .05
         B.bpy.context.scene.cycles.max_bounces = 2
-        for r in B.ROLES:
-            if r in B.bpy.data.materials: next(n for n in B.bpy.data.materials[r].node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Specular IOR Level'].default_value = .5 if B.ROLES[r][1] else B.SPEC.get(r, .12)
         B.camera(B.verts({o.name: o for o in B.bpy.data.objects if o.type == 'MESH'}))
         B.shot(big); done += 1
         out = f"{M.ROOT}/Assets/Resources/Icons/Enemies/{e['id']}.png"
