@@ -32,6 +32,14 @@ namespace GemTD
 			return tower;
 		}
 
+		/// <summary>Moves the gem's Tower, if it has one.</summary>
+		public static void Move(GemInstance gem, Vector3 position)
+		{
+			Tower tower = TowerOf(gem);
+			Transform place = tower != null ? EntityManager.GetTransform(tower) : null;
+			if (place != null) place.position = position;
+		}
+
 		/// <summary>Takes the gem's Tower off the field; the gem itself is untouched.</summary>
 		public static void Remove(GemInstance gem)
 		{
