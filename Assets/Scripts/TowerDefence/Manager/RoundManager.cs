@@ -1,3 +1,4 @@
+using TowerDefence.Stages;
 using UnityEngine;
 
 namespace TowerDefence.Manager
@@ -23,6 +24,9 @@ namespace TowerDefence.Manager
 		bool waitingForWaveClear = true;
 		float countdown;
 
+		/// <summary>Seconds until the next wave sends itself, or 0 while one is still in progress - for the HUD.</summary>
+		public float SecondsToNextWave => waitingForWaveClear ? 0f : Mathf.Max(0f, countdown);
+
 		void Awake()
 		{
 			if (Instance == null) Instance = this;
@@ -34,16 +38,32 @@ namespace TowerDefence.Manager
 			Stages.EntityWaveManager waveManager = Stages.EntityWaveManager.Instance;
 			if (waveManager == null || GameManager.Instance == null) return;
 
+			// The first wave of a run is the player's to start (once they've placed something), and a
+			// finished run waits for a new one - everything after that runs itself.
+			RunState run = GameManager.Instance.Run;
+			if (!run.HasStarted || run.IsOver)
+			{
+				waitingForWaveClear = true;
+				return;
+			}
+
 			if (waitingForWaveClear)
 			{
 				if (waveManager.MonstersRemainingToSpawn > 0 || waveManager.MonstersAlive > 0) return;
 
-				// Wave's clear - decide which countdown to start. WorldProgress.Wave hasn't advanced yet
-				// (StartNextWave does that after spawning), so "was this the round's last wave" is just
-				// checking it against WavesPerRound - 1 directly.
-				bool wasLastWaveOfRound = GameManager.Instance.WorldProgress.Wave >= Stages.WorldProgress.WavesPerRound - 1;
+				// Wave's clear - decide which countdown to start. WorldProgress already points at the NEXT
+				// wave (StartNextWave advances it right after queueing this one's spawns), so having rolled
+				// over to 0 is what says the wave that just cleared was its round's last.
+				bool wasLastWaveOfRound = GameManager.Instance.WorldProgress.Wave == 0;
 				countdown = wasLastWaveOfRound ? SecondsRespiteBetweenRounds : SecondsBeforeNextWave;
 				waitingForWaveClear = false;
+				return;
+			}
+
+			// The player sent the next wave early - go back to waiting on it instead of stacking another.
+			if (waveManager.MonstersRemainingToSpawn > 0)
+			{
+				waitingForWaveClear = true;
 				return;
 			}
 

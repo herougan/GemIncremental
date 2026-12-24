@@ -70,7 +70,7 @@ namespace TowerDefence.Editor
 				"#S...#",
 				"#B.BB#",
 				"#B.BB#",
-				"#..BD#",
+				"#...D#",
 				"######",
 			});
 			MapGrid map = MapGenerator.LoadMap(raw);

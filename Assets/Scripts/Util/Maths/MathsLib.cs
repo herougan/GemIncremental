@@ -350,9 +350,7 @@ namespace Util.Maths
 		}
 		public ddouble(int value)
 		{
-			Exponent = math.log10(value);
-			Mantissa = value / math.pow(10, Exponent);
-			Precision = 10; // Default precision
+			this = (double)value;
 		}
 		// Implicit
 		public override string ToString()
@@ -361,19 +359,22 @@ namespace Util.Maths
 		}
 		public static implicit operator ddouble(double d)
 		{
-			double Exponent = math.log10(d);
-			return new ddouble(d / math.pow(10, Exponent), Exponent);
+			// Zero has no logarithm (log10(0) = -infinity, and 0/0 = NaN), and neither does a negative -
+			// so zero is its own case and the exponent always comes from the magnitude, with the sign
+			// left on the mantissa. Without this 0 and every negative number silently became NaN.
+			if (d == 0) return new ddouble(0, 0);
+			double exponent = math.log10(math.abs(d));
+			return new ddouble(d / math.pow(10, exponent), exponent);
 		}
 		public static implicit operator ddouble(int i)
 		{
-			double Exponent = math.log10(i);
-			return new ddouble(i / math.pow(10, Exponent), Exponent);
+			return (double)i;
 		}
 		public static implicit operator double(ddouble d)
 		{
-			double exponent = math.log10(d.Mantissa) + d.Exponent;
-			if (exponent < 0) return d.Mantissa * math.pow(10, exponent);
-			else return d.Mantissa * math.pow(10, exponent);
+			// Plain mantissa * 10^exponent. This used to fold log10(Mantissa) into the exponent as well,
+			// which counted the mantissa twice: 10 + 10 (mantissa 2) read back as 40.
+			return d.Mantissa * math.pow(10, d.Exponent);
 		}
 		public static implicit operator string(ddouble d)
 		{
@@ -381,8 +382,13 @@ namespace Util.Maths
 		}
 		public static bool operator ==(ddouble a, ddouble b)
 		{
-			return a.Exponent == b.Exponent
-			&& math.abs(a.Mantissa - b.Mantissa) < math.pow(0.1f, math.max(a.Precision, b.Precision));
+			// Compares values, not representations: mantissas aren't normalised after arithmetic, so 20 can
+			// be stored as (2, 1) or (1, 1.301). Magnitudes are compared as logs so this holds at any scale.
+			if (a.Mantissa == 0 || b.Mantissa == 0) return a.Mantissa == b.Mantissa;
+			if ((a.Mantissa < 0) != (b.Mantissa < 0)) return false;
+			double logA = math.log10(math.abs(a.Mantissa)) + a.Exponent;
+			double logB = math.log10(math.abs(b.Mantissa)) + b.Exponent;
+			return math.abs(logA - logB) < math.pow(0.1, math.max(a.Precision, b.Precision));
 		}
 		public static bool operator !=(ddouble a, ddouble b)
 		{

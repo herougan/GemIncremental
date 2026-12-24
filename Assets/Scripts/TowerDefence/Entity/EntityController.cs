@@ -1,3 +1,5 @@
+using TowerDefence.Context;
+using TowerDefence.Entity.Skills;
 using UnityEngine;
 
 namespace TowerDefence.Entity
@@ -25,7 +27,12 @@ namespace TowerDefence.Entity
 			Entity = entity;
 			entity.RegisterCallbacks();
 			EntityManager.RegisterTransform(entity, transform);
+			entity.SubscribeEvent(TriggerType.OnDeath, HandleDeath);
 		}
+
+		// Destroy is deferred to the end of the frame, so on-death Skills (e.g. SplitOnDeath) can still
+		// read this Transform and the Monster's path whichever handler happens to run first.
+		void HandleDeath(TriggerContext ctx) => Destroy(gameObject);
 
 		void OnDestroy()
 		{

@@ -44,6 +44,16 @@ namespace TowerDefence.Entity.Monster
 			if (path != null && path.Count > 0) transform.position = path[0].WorldPosition;
 		}
 
+		float moveDelay;
+
+		/// <summary>Picks up `other`'s route from wherever it had got to - how a split-off Monster keeps walking its parent's path. `delay` holds it in place that many seconds first, so siblings spawned on one spot spread out instead of walking as one.</summary>
+		public void ContinuePathOf(MonsterController other, float delay = 0f)
+		{
+			path = other.path;
+			nodeIndex = other.nodeIndex;
+			moveDelay = delay;
+		}
+
 		// Subscribed for exactly this GameObject's lifetime (OnEnable/OnDisable, not Init/OnDestroy) - a
 		// MonsterController with no Path yet (Init not called, or SetPath never called) just no-ops every
 		// tick in Move below, so subscribing early is harmless.
@@ -61,7 +71,12 @@ namespace TowerDefence.Entity.Monster
 		/// </summary>
 		void Move(float dt)
 		{
-			if (path == null || nodeIndex >= path.Count) return;
+			if (path == null || nodeIndex >= path.Count || monster.HasLeftField) return;
+			if (moveDelay > 0f)
+			{
+				moveDelay -= dt;
+				return;
+			}
 
 			float speed = (float)(double)monster.GetStat(StatType.Speed);
 			float remaining = speed * dt;
@@ -90,13 +105,12 @@ namespace TowerDefence.Entity.Monster
 
 		/// <summary>
 		/// TriggerType.OnReached, not OnDeath - reaching the Destination is a distinct outcome from being
-		/// killed (EntityWaveManager already decrements MonstersAlive on either). STUB: what actually
-		/// happens on a leak (player HP/lives cost, a currency penalty, ...) is undecided - nothing
-		/// currently listens for OnReached at all, this just fires it and cleans up the GameObject.
+		/// killed: no Gold, no on-death Skills. GameManager listens for this and takes Lives off the
+		/// current run (see RunState); EntityWaveManager stops counting it as alive on either.
 		/// </summary>
 		void ReachedDestination()
 		{
-			path = null;
+			if (!monster.LeaveField()) return;
 			monster.RaiseEvent(TriggerType.OnReached, new TriggerContext { Entity = monster });
 			Destroy(gameObject);
 		}

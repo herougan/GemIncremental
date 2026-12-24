@@ -262,13 +262,13 @@ namespace TowerDefence.Editor
 
 			// Written straight into WaveUtil.ENEMIETRIX, not a saved asset - it's a plain static
 			// Dictionary (the "designer-authored in-code path" per its own doc comment), so this only
-			// populates it for as long as this Editor session's domain stays loaded (re-run this command
-			// after any domain reload). WorldProgress.Biome defaults to StageType.Forest (enum value 0),
+			// lasts until the next domain reload - entering Play Mode included. MvpDemoSpawner fills it
+			// again on Start from the same WaveUtil.GenerateFirstStage. WorldProgress.Biome defaults to StageType.Forest (enum value 0),
 			// so GameManager.StartNextWave() reads this with no other setup once a WorldProgress exists.
 			// Formulaic pacing (quantity climbs with wave number, DireWolf joins from Round 3 on) - not
 			// hand-tuned design, just enough real content to actually playtest wave progression against
 			// the static TestMap with the two example Monsters above.
-			WaveUtil.ENEMIETRIX[StageType.Forest] = new List<BiomeStage> { GenerateFirstStage(slimey, direWolf) };
+			WaveUtil.ENEMIETRIX[StageType.Forest] = new List<BiomeStage> { WaveUtil.GenerateFirstStage(slimey, direWolf) };
 
 			// ===== Map =====
 
@@ -452,32 +452,6 @@ namespace TowerDefence.Editor
 			char[] chars = new char[count];
 			for (int i = 0; i < count; i++) chars[i] = c;
 			return chars;
-		}
-
-		/// <summary>
-		/// 20 Rounds of 20 Waves (WorldProgress.WavesPerRound/RoundsPerStage), formulaic: Slimey's
-		/// quantity climbs 1 every 8 waves, DireWolf joins from Round 3 onward and climbs slower - a
-		/// placeholder pacing curve, not tuned difficulty. Every SpawnChain shares the same two Monsters
-		/// (no new content authored here), so this only proves wave progression/scaling actually runs
-		/// end to end, not that it's fun yet.
-		/// </summary>
-		static BiomeStage GenerateFirstStage(MonsterPlan slimey, MonsterPlan direWolf)
-		{
-			BiomeStage stage = new BiomeStage();
-			for (int round = 0; round < WorldProgress.RoundsPerStage; round++)
-			{
-				WaveRound waveRound = new WaveRound();
-				for (int wave = 0; wave < WorldProgress.WavesPerRound; wave++)
-				{
-					int waveNumber = round * WorldProgress.WavesPerRound + wave; // 0..399
-					Wave w = new Wave();
-					w.Chains.Add(new SpawnChain { monster = slimey, quantity = 3 + waveNumber / 8, period = 1.5f, offset = 0f });
-					if (round >= 2) w.Chains.Add(new SpawnChain { monster = direWolf, quantity = 1 + waveNumber / 20, period = 3f, offset = 1f });
-					waveRound.Waves.Add(w);
-				}
-				stage.Rounds.Add(waveRound);
-			}
-			return stage;
 		}
 
 		// ===== Util =====

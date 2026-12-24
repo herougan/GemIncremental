@@ -23,6 +23,14 @@ namespace TowerDefence.Entity.Tower
 
 		// ===== Lineage =====
 		public List<Tower> Children { get; private set; }// Set on fusion
+
+		/// <summary>Remembers which placed Towers were consumed to make this one.</summary>
+		public void RecordFusion(List<Tower> consumed)
+		{
+			Children = consumed;
+			dateFused = DateTime.Now;
+		}
+
 		public DateTime DateCreated { get; private set; }
 
 

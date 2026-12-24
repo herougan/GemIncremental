@@ -1,8 +1,10 @@
 using TowerDefence.Context;
 using TowerDefence.Entity.Monster;
+using TowerDefence.Stages;
 using TowerDefence.Stats;
 using UnityEngine;
 using Util.Debug;
+using Util.Maths;
 // A separate alias for the Monster class itself, same reason as EntityManager.cs's own MonsterEntity
 // alias: this file's namespace (TowerDefence.Entity.Skills.Effects.Types.Spawn) has TowerDefence.Entity
 // as an enclosing namespace, which also has a *nested* namespace called Monster - enclosing-namespace
@@ -62,12 +64,9 @@ namespace TowerDefence.Entity.Skills.Effects.Types.Spawn
 				MonsterEntity spawned = EntityManager.SpawnMonster(plan);
 				spawned.SetCounter(CounterType.SplitDepth, depth);
 
-				if ((double)spawnAction.ScalePerDepth != 1)
-				{
-					EntityManager.ScaleStat(spawned, StatType.Health, spawnAction.ScalePerDepth);
-					EntityManager.ScaleStat(spawned, StatType.Attack, spawnAction.ScalePerDepth);
-					EntityManager.ScaleStat(spawned, StatType.Defence, spawnAction.ScalePerDepth);
-				}
+				ScaleFrom(Entity, spawned, StatType.Health, spawnAction);
+				ScaleFrom(Entity, spawned, StatType.Attack, spawnAction);
+				ScaleFrom(Entity, spawned, StatType.Defence, spawnAction);
 
 				if (plan.Prefab == null)
 				{
@@ -84,10 +83,27 @@ namespace TowerDefence.Entity.Skills.Effects.Types.Spawn
 					continue;
 				}
 				controller.Init(spawned);
-				// No Path assigned (see MonsterController.SetPath) - a spawned-in monster doesn't
-				// automatically inherit whatever route its spawner was following. STUB: revisit once
-				// there's a real "should on-death spawns keep walking the same path" design answer.
+
+				// On-death spawns keep walking the route their spawner was on, staggered so they don't
+				// overlap. Standing still would leave them on the field forever, and the wave with them.
+				Transform parentTransform = EntityManager.GetTransform(Entity);
+				MonsterController parent = parentTransform != null ? parentTransform.GetComponent<MonsterController>() : null;
+				if (parent != null) controller.ContinuePathOf(parent, i * SiblingDelay);
+
+				// Part of the wave only if whatever spawned it was.
+				if (EntityWaveManager.Instance != null && Entity is MonsterEntity parentMonster) EntityWaveManager.Instance.TrackSpawnOf(parentMonster, spawned);
 			}
+		}
+
+		const float SiblingDelay = 0.3f;
+
+		/// <summary>SpawnSelf copies scale off the parent's own numbers, so wave scaling carries over and ScalePerDepth compounds each generation (1, 1/2, 1/4). A fixed Monster just gets ScalePerDepth on top of its own Plan.</summary>
+		static void ScaleFrom(IEntity parent, MonsterEntity spawned, StatType type, SpawnAction action)
+		{
+			ddouble multiplier = action.ScalePerDepth;
+			ddouble planBase = spawned.StatBlock.GetBase(type);
+			if (action.SpawnSelf && (double)planBase > 0) multiplier *= parent.StatBlock.GetBase(type) / planBase;
+			if (multiplier != 1) EntityManager.ScaleStat(spawned, type, multiplier);
 		}
 	}
 }

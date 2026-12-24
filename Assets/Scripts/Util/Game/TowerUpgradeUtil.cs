@@ -80,11 +80,28 @@ namespace Util.Game
 			if (tower.PurchasedSkillUnlocks.Contains(unlock.Skill)) return false;
 			if (!player.Gold.Subtract(unlock.Cost)) return false;
 
-			Skill skill = new Skill(unlock.Skill, tower);
+			GrantUnlockedSkill(tower, unlock.Skill);
+			return true;
+		}
+
+		/// <summary>Moves everything bought on `from` onto `to`, free of charge - fusing a Tower keeps what was spent on it. Purchase counts add up too, so further upgrades on the result stay priced (and Skill thresholds counted) as if they'd been bought there.</summary>
+		public static void TransferUpgrades(Tower from, Tower to)
+		{
+			foreach (var purchase in from.UpgradePurchases)
+			{
+				if (!UpgradableStats.TryGetValue(purchase.Key, out var config)) continue;
+				to.RegisterStatMod(new StatMod(config.valuePerPurchase * (double)purchase.Value, purchase.Key, MathOperation.Add, new UpgradeSource(to)));
+				to.UpgradePurchases[purchase.Key] = (to.UpgradePurchases.TryGetValue(purchase.Key, out int n) ? n : 0) + purchase.Value;
+			}
+			foreach (SkillPlan skill in from.PurchasedSkillUnlocks) GrantUnlockedSkill(to, skill);
+		}
+
+		static void GrantUnlockedSkill(Tower tower, SkillPlan plan)
+		{
+			if (!tower.PurchasedSkillUnlocks.Add(plan)) return;
+			Skill skill = new Skill(plan, tower);
 			tower.Skills.Add(skill);
 			tower.RegisterSkill(skill);
-			tower.PurchasedSkillUnlocks.Add(unlock.Skill);
-			return true;
 		}
 
 		/// <summary>Attribution for Upgrade-Centre-bought StatMods ("who granted this permanent mod") - same spirit as WorldProgress/Player's own dummy Entity Casters, just pointing at the Tower itself rather than a separate dummy, since an upgrade is intrinsic to that one Tower, not granted by an external caster.</summary>

@@ -73,6 +73,7 @@ namespace TowerDefence.Manager
 
 		void DrawUpgradeCentre()
 		{
+			if (selectedTower != null && selectedTower.HasLeftField) selectedTower = null; // Fused away or cleared while the menu was open.
 			if (selectedTower == null)
 			{
 				GUILayout.Label("No Tower selected - click one on the field.");

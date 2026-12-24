@@ -4,6 +4,7 @@ using TowerDefence.Context;
 using TowerDefence.Entity;
 using TowerDefence.Entity.Monster;
 using TowerDefence.Entity.Skills;
+using TowerDefence.Map;
 using UnityEngine;
 using Util.Game;
 
@@ -55,15 +56,44 @@ namespace TowerDefence.Stages
 		/// <summary>How many of this wave's Monsters haven't been spawned yet - what RoundManager waits on before it's even possible for the wave to be "cleared."</summary>
 		public int MonstersRemainingToSpawn => pending.Sum(p => p.Remaining);
 
-		/// <summary>How many currently-spawned Monsters from this wave are still alive - decremented via the same EntityEventBus everything else listens to, not a per-monster callback this class has to wire by hand.</summary>
-		public int MonstersAlive { get; private set; }
+		// The Monsters themselves, not a bare counter: Monsters that were never part of a wave (a debug
+		// spawn, a hand-placed prefab) also raise OnDeath/OnReached, and used to drive the count negative.
+		readonly HashSet<Monster> alive = new();
+
+		/// <summary>How many currently-spawned Monsters from this wave are still alive - removed via the same EntityEventBus everything else listens to, not a per-monster callback this class has to wire by hand.</summary>
+		public int MonstersAlive => alive.Count;
+
+		/// <summary>Counts `spawned` toward the current wave if `parent` was part of it (split-on-death copies). OnDeath reaches the dying Monster's own Skills before the bus, so the wave never looks clear in between.</summary>
+		public void TrackSpawnOf(Monster parent, Monster spawned)
+		{
+			if (alive.Contains(parent)) alive.Add(spawned);
+		}
+
+		// Every walkable Source -> Destination route on the current map - see SetRoutes.
+		readonly List<List<Node>> routes = new();
+		int nextRoute;
+
+		/// <summary>Where wave Monsters enter and what they walk - call with MapGenerator.Paths whenever the map is (re)built. With several Sources, spawns take turns between them.</summary>
+		public void SetRoutes(IEnumerable<List<Node>> paths)
+		{
+			routes.Clear();
+			routes.AddRange(paths.Where(p => p.Count > 0));
+			nextRoute = 0;
+		}
+
+		/// <summary>Drops everything still queued or alive from the current wave's books - the run ended or restarted. Doesn't remove Monsters from the field; see GameManager.ClearMonsters.</summary>
+		public void ClearWave()
+		{
+			pending.Clear();
+			alive.Clear();
+		}
 
 		void OnMonsterLeftTheField(TriggerContext ctx)
 		{
 			// OnDeath (killed) and OnReached (walked to the Destination - see MonsterController.
 			// ReachedDestination) are both "no longer active on the field," so both decrement - this one
 			// handler is subscribed to both TriggerTypes above rather than checking ctx.TriggerType itself.
-			if (ctx.Entity is Monster) MonstersAlive--;
+			if (ctx.Entity is Monster monster) alive.Remove(monster);
 		}
 
 		/// <summary>
@@ -127,19 +157,44 @@ namespace TowerDefence.Stages
 				spawn.TimeUntilNext -= Time.deltaTime;
 				if (spawn.TimeUntilNext > 0) continue;
 
-				Monster monster = EntityManager.SpawnMonster(spawn.Chain.monster, spawn.World);
-				EntityManager.ApplyEnhancements(monster); // Foundry etc. - see EntityManager's Enhancement Systems region
-				MonstersAlive++;
-				if (spawn.Chain.tags != null)
-				{
-					foreach (Tag tag in spawn.Chain.tags) monster.AddTag(tag);
-				}
+				SpawnOne(spawn);
 
 				spawn.Remaining--;
 				spawn.TimeUntilNext = spawn.Chain.period;
 
 				if (spawn.Remaining <= 0) pending.RemoveAt(i);
 			}
+		}
+
+		/// <summary>Plain Entity first, GameObject wrapper second, then the route. A Monster that couldn't be shown or couldn't move would never leave the field, so those are refused up front rather than counted and waited on forever.</summary>
+		void SpawnOne(PendingSpawn spawn)
+		{
+			MonsterPlan plan = spawn.Chain.monster;
+			if (plan == null || plan.Prefab == null)
+			{
+				Debug.LogWarning($"EntityWaveManager: {(plan == null ? "a SpawnChain has no Monster" : $"{plan.Name} has no Prefab")} - skipping this spawn.");
+				return;
+			}
+			if (routes.Count == 0)
+			{
+				Debug.LogWarning("EntityWaveManager: no routes set (see SetRoutes) - skipping this spawn.");
+				return;
+			}
+
+			List<Node> route = routes[nextRoute];
+			nextRoute = (nextRoute + 1) % routes.Count;
+
+			Monster monster = EntityManager.SpawnMonster(plan, spawn.World);
+			EntityManager.ApplyEnhancements(monster); // Foundry etc. - see EntityManager's Enhancement Systems region
+			if (spawn.Chain.tags != null)
+			{
+				foreach (Tag tag in spawn.Chain.tags) monster.AddTag(tag);
+			}
+			alive.Add(monster);
+
+			MonsterController controller = Instantiate(plan.Prefab, route[0].WorldPosition, Quaternion.identity).GetComponent<MonsterController>();
+			controller.Init(monster);
+			controller.SetPath(route);
 		}
 	}
 }

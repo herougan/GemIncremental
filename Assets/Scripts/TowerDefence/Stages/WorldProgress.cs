@@ -51,6 +51,13 @@ namespace TowerDefence.Stages
 		/// </summary>
 		public void RegisterSkill(TowerDefence.Entity.Skills.ISkill skill) => WorldEntity.RegisterSkill(skill);
 
+		/// <summary>Back to the first Wave of the current Stage - what losing a run costs. World/Biome/Stage are kept.</summary>
+		public void RestartStage()
+		{
+			Round = 0;
+			Wave = 0;
+		}
+
 		/// <summary>
 		/// Moves to the next Wave, rolling into the next Round/Stage once the current one's Waves/Rounds
 		/// are exhausted. Does not roll Stage into the next Biome, nor Biome into the next World - STUB:

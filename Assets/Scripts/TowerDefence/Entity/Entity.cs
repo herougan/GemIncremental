@@ -119,6 +119,10 @@ namespace TowerDefence.Entity
 		public void Rest();
 		public void Tick(float t);
 		public void Die();
+		/// <summary>True once this Entity is out of play for any reason: killed, reached the Destination, consumed by a fusion, or cleared between runs.</summary>
+		public bool HasLeftField { get; }
+		/// <summary>Takes this Entity out of play without killing it (no OnDeath, so no reward). False if it had already left.</summary>
+		public bool LeaveField();
 		// damage is optional and purely informational here - Attack/GotHit still just raise the
 		// trigger; carrying the Damage that caused the hit onto TriggerContext.Damage lets a listener
 		// (e.g. ReflectActionHandler) see what actually happened without a separate lookup. The
@@ -498,8 +502,19 @@ namespace TowerDefence.Entity
 			foreach (IBuff buff in Buffs.ToList()) buff.Tick(t);
 		}
 
+		public bool HasLeftField { get; private set; }
+
+		public bool LeaveField()
+		{
+			if (HasLeftField) return false;
+			HasLeftField = true;
+			return true;
+		}
+
+		/// <summary>Fires OnDeath exactly once. GameObjects are only destroyed at the end of the frame, so a second hit in the same frame can still reach a dead Entity - LeaveField is what stops it paying out or splitting twice.</summary>
 		public void Die()
 		{
+			if (!LeaveField()) return;
 			RaiseEvent(TriggerType.OnDeath, new TriggerContext { Entity = this });
 		}
 
@@ -820,6 +835,8 @@ namespace TowerDefence.Entity
 
 		public void ApplyDamage(Damage damage)
 		{
+			if (HasLeftField) return;
+
 			// Runs the full modifier tree (Player/Map/Game/Boss - see DamageCalculator) fresh for this
 			// one hit before it touches Health. damage.Value itself is left untouched - Calculate reads
 			// it, never mutates it - so nothing here changes if this same Damage object is ever applied
@@ -849,6 +866,8 @@ namespace TowerDefence.Entity
 			// What actually got through, after every layer - see Damage.FinalValue for why this (not
 			// Value) is what a reflect/mirror effect should read.
 			damage.SetFinalValue(incoming);
+
+			if ((double)StatBlock.Health.Current <= 0) Die();
 		}
 
 		/// <summary>Depletes up to `incoming` from absorberType's Current, returning whatever's left over. Safe to call on a stat the entity has never touched - GetCurrent/Deplete both no-op rather than creating one.</summary>

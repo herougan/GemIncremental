@@ -50,13 +50,12 @@ namespace TowerDefence.Entity.Tower
 			this.tower = tower;
 			Initiate(tower);
 
-			float attackSpeed = (float)(double)tower.GetStat(StatType.AttackSpeed);
-			float interval = 1f / Mathf.Max(0.01f, attackSpeed);
-
-			attackTimer = new CountdownTimer(interval, true);
+			attackTimer = new CountdownTimer(AttackInterval(), true);
 			attackTimer.OnRing += OnRing;
 			attackTimer.Start();
 		}
+
+		float AttackInterval() => 1f / Mathf.Max(0.01f, (float)(double)tower.GetStat(StatType.AttackSpeed));
 
 		void Start()
 		{
@@ -95,6 +94,10 @@ namespace TowerDefence.Entity.Tower
 
 		void OnRing(CountdownTimer timer)
 		{
+			// Re-read every shot (the timer resets to this right after ringing) so AttackSpeed bought in the
+			// Upgrade Centre, or granted by a Buff, takes effect on a Tower that's already placed.
+			timer.countdownTime = AttackInterval();
+
 			IEntity target = FindTarget();
 			if (target == null) return; // shouldn't normally happen (Update pauses first) - defensive
 
@@ -108,7 +111,7 @@ namespace TowerDefence.Entity.Tower
 
 			var candidates = EntityManager.GetEntitiesInRange(transform.position, range)
 				.Where(e => e != (IEntity)tower)
-				.Where(e => e is Monster.Monster)
+				.Where(e => e is Monster.Monster && !e.HasLeftField)
 				.Where(e => plan.TargetingTags.Count == 0 || plan.TargetingTags.Any(e.HasTag))
 				.ToList();
 

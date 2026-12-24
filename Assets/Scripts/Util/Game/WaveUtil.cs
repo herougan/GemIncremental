@@ -34,6 +34,32 @@ namespace Util.Game
 			};
 		}
 
+		/// <summary>
+		/// 20 Rounds of 20 Waves (WorldProgress.WavesPerRound/RoundsPerStage), formulaic: Slimey's
+		/// quantity climbs 1 every 8 waves, DireWolf joins from Round 3 onward and climbs slower - a
+		/// placeholder pacing curve, not tuned difficulty. Every SpawnChain shares the same two Monsters
+		/// (no new content authored here), so this only proves wave progression/scaling actually runs
+		/// end to end, not that it's fun yet.
+		/// </summary>
+		public static BiomeStage GenerateFirstStage(MonsterPlan slimey, MonsterPlan direWolf)
+		{
+			BiomeStage stage = new BiomeStage();
+			for (int round = 0; round < WorldProgress.RoundsPerStage; round++)
+			{
+				WaveRound waveRound = new WaveRound();
+				for (int wave = 0; wave < WorldProgress.WavesPerRound; wave++)
+				{
+					int waveNumber = round * WorldProgress.WavesPerRound + wave; // 0..399
+					Wave w = new Wave();
+					w.Chains.Add(new SpawnChain { monster = slimey, quantity = 3 + waveNumber / 8, period = 1.5f, offset = 0f });
+					if (round >= 2 && direWolf != null) w.Chains.Add(new SpawnChain { monster = direWolf, quantity = 1 + waveNumber / 20, period = 3f, offset = 1f });
+					waveRound.Waves.Add(w);
+				}
+				stage.Rounds.Add(waveRound);
+			}
+			return stage;
+		}
+
 		#endregion Spawning
 
 		#region Mapping

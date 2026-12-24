@@ -98,6 +98,18 @@ namespace TowerDefence.Entity
 			return result;
 		}
 
+		/// <summary>Takes an Entity out of play without killing it: no OnDeath, no Gold, no on-death Skills. For fusion ingredients and clearing the field between runs.</summary>
+		public static void Despawn(IEntity entity)
+		{
+			if (!entity.LeaveField()) return;
+			foreach (ISkill skill in entity.Skills) entity.DeregisterSkill(skill);
+			foreach (ISkill buff in entity.Buffs) entity.DeregisterSkill(buff);
+
+			Transform entityTransform = GetTransform(entity);
+			UnregisterTransform(entity); // Now rather than on Destroy, so nothing targets or ticks it for the rest of this frame.
+			if (entityTransform != null) Destroy(entityTransform.gameObject);
+		}
+
 		#endregion Position Registry
 
 		#region Enhancement Systems
@@ -210,6 +222,9 @@ namespace TowerDefence.Entity
 		{
 			monster.StatBlock.SetBase(type, monster.StatBlock.GetBase(type) * multiplier);
 			monster.StatBlock.SetStat(type, monster.StatBlock.GetStat(type) * multiplier);
+			// Scaling only happens at spawn, so the Monster starts at its new maximum - raising Value alone
+			// left it at its unscaled Health (30/81 on the very first wave).
+			if (type == StatType.Health) monster.StatBlock.Health.Current = monster.StatBlock.Health.Value;
 		}
 
 		/// <summary>

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using TowerDefence.Entity;
 using TowerDefence.Entity.Tower;
 
 namespace Util.Game
@@ -26,10 +27,9 @@ namespace Util.Game
 	/// <summary>
 	/// Pure calculation, no game-knowledge (no GameManager/EntityManager singleton reaches, everything
 	/// comes in as parameters) - same spirit as EntityUtil, just Tower/fusion-shaped instead of
-	/// Entity/skill-shaped. Detection only: this never mutates hand or field, and never decides which
-	/// specific duplicate field Tower gets consumed for a hand+field match - that's a decision for
-	/// whoever actually commits a fusion (not built yet - this is the "highlight what's possible" half
-	/// only, per the design discussion).
+	/// Entity/skill-shaped. This never mutates hand or field, and never decides which
+	/// specific duplicate field Tower gets consumed for a hand+field match - whoever commits the fusion
+	/// says which Tower it lands on, and ChooseFieldTowers works out the rest from that.
 	/// </summary>
 	public static class FusionUtil
 	{
@@ -78,6 +78,36 @@ namespace Util.Game
 			}
 
 			return match;
+		}
+
+		/// <summary>Every placed Tower this match could consume - and so every Tower the result could be placed on.</summary>
+		public static List<Tower> FieldCandidates(FusionMatch match) => match.FromField.SelectMany(slot => slot).Distinct().ToList();
+
+		/// <summary>
+		/// Which field Towers a fusion landing on `anchor` consumes: `anchor` itself, then for every other
+		/// ingredient the least-upgraded Tower of that Plan, so the player's best duplicate is spent last.
+		/// anchor comes first in the result. Null if the match can't be completed that way any more (a
+		/// Tower it relied on has left the field, or anchor isn't one of its ingredients).
+		/// </summary>
+		public static List<Tower> ChooseFieldTowers(FusionMatch match, Tower anchor)
+		{
+			// Pooled per ingredient Plan rather than read slot by slot: with two identical ingredients the
+			// second slot's list leaves out the Tower reserved for the first, which the anchor may change.
+			List<Tower> candidates = FieldCandidates(match).Where(t => !t.HasLeftField).ToList();
+			List<IEntityPlan> needed = match.FromField.Select(slot => slot[0].Plan).ToList();
+			if (!candidates.Contains(anchor) || !needed.Remove(anchor.Plan)) return null;
+
+			List<Tower> chosen = new() { anchor };
+			foreach (IEntityPlan plan in needed)
+			{
+				Tower next = candidates
+					.Where(t => t.Plan == plan && !chosen.Contains(t))
+					.OrderBy(TowerUpgradeUtil.GetTotalPurchases)
+					.FirstOrDefault();
+				if (next == null) return null;
+				chosen.Add(next);
+			}
+			return chosen;
 		}
 
 		/// <summary>Convenience for "is THIS specific hand item part of any combinable recipe" (e.g. per-button highlighting in a mulligan UI) - just FindCombinables filtered down to matches that actually used it.</summary>

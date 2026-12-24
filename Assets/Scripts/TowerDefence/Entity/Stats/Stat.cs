@@ -622,6 +622,9 @@ namespace TowerDefence.Stats
 			{ StatType.Accuracy, 100 },
 		};
 
+		/// <summary>What an untouched stat reads as. GetStat/GetBase use this too, not only GetOrCreate - otherwise a Tower whose Plan never lists Accuracy reads 0 and misses every shot.</summary>
+		private static ddouble DefaultFor(StatType type) => StatDefaults.TryGetValue(type, out ddouble value) ? value : default(ddouble);
+
 		private static IStat CreateStat(StatType type, ddouble value)
 		{
 			StatMetaType kind = StatKinds.TryGetValue(type, out var k) ? k : StatMetaType.Basic;
@@ -765,6 +768,8 @@ namespace TowerDefence.Stats
 					// point for later IStatMod recomputes (see Entity.GetStat) to build on.
 					SetBase(entry.Type, entry.Value);
 					SetStat(entry.Type, entry.Value);
+					// Same reason, for Current: a Shield/Nullifier/Mana listed on a Plan starts full, not empty.
+					if (GetOrCreate(entry.Type) is DepletableStat depletable) depletable.Current = entry.Value;
 				}
 			}
 			if (statusEntries != null)
@@ -804,8 +809,7 @@ namespace TowerDefence.Stats
 			if (type == StatType.Health) return Health;
 			if (!StatMap.TryGetValue(type, out IStat stat))
 			{
-				ddouble defaultValue = StatDefaults.TryGetValue(type, out var d) ? d : default(ddouble);
-				stat = CreateStat(type, defaultValue);
+				stat = CreateStat(type, DefaultFor(type));
 				StatMap[type] = stat;
 				RegisterStatCallbacks(stat);
 				if (stat is IDepletable depletable) RegisterDepletableCallbacks(depletable);
@@ -940,12 +944,12 @@ namespace TowerDefence.Stats
 		}
 
 		/// <summary>
-		/// Returns the stat's current Value, or 0 if it was never created - never creates it.
+		/// Returns the stat's current Value, or its StatDefaults entry (0 if it has none) if it was never created - never creates it.
 		/// </summary>
 		public ddouble GetStat(StatType type)
 		{
 			if (type == StatType.Health) return Health.Value;
-			return StatMap.TryGetValue(type, out IStat stat) ? stat.Value : default(ddouble);
+			return StatMap.TryGetValue(type, out IStat stat) ? stat.Value : DefaultFor(type);
 		}
 
 		/// <summary>
@@ -955,7 +959,7 @@ namespace TowerDefence.Stats
 		public ddouble GetBase(StatType type)
 		{
 			if (type == StatType.Health) return Health.Base;
-			return StatMap.TryGetValue(type, out IStat stat) ? stat.Base : default(ddouble);
+			return StatMap.TryGetValue(type, out IStat stat) ? stat.Base : DefaultFor(type);
 		}
 
 		/// <summary>

@@ -3,6 +3,7 @@ using TowerDefence.Entity;
 using TowerDefence.Entity.Monster;
 using TowerDefence.Entity.Tower;
 using TowerDefence.Map;
+using TowerDefence.Stages;
 using UnityEngine;
 using Util.Game;
 
@@ -34,9 +35,9 @@ namespace TowerDefence.Manager
 	///  - A second panel (needs GameManager, and AvailableTowers assigned) drives Player.Mulligan: reroll
 	///    a hand from AvailableTowers, then click a hand item to enter place-mode for THAT TowerPlan
 	///    instead of the fixed one above. Hand items that complete a fusion recipe entirely from the hand
-	///    itself (see Util.Game.FusionUtil) get an extra "Fuse -> X" button; hand items that only complete
-	///    one together with a Tower already on the field are labelled but not auto-fused yet (STUB - see
-	///    FusionUtil's own doc comment for why field-consuming fusion isn't wired up).
+	///    itself (see Util.Game.FusionUtil) get an extra "Fuse -> X" button; ones that also need Towers
+	///    already on the field get a "Fuse -> X (uses N placed)" button, and the result lands on whichever
+	///    of those Towers you click (straight away if there's only one it could be).
 	/// Monster/TowerPosition (the Start-time auto-spawn above) are still placed by hand and given no path -
 	/// that spawn exists purely to give the Tower an immediate, stationary target to smoke-test firing on.
 	/// </summary>
@@ -56,6 +57,12 @@ namespace TowerDefence.Manager
 		public GameObject MapContainer;
 		public MapPlan MapPlan;
 		public Vector2Int RandomMapSize = new Vector2Int(13, 11);
+
+		[Header("Waves")]
+		// WaveUtil.ENEMIETRIX is a plain static that entering Play Mode wipes (domain reload), so Start
+		// fills in the example first Stage from these if nothing else has authored the Biome.
+		public MonsterPlan WaveMonster;
+		public MonsterPlan WaveElite; // Joins from Round 3. Optional.
 
 		[Header("Mulligan")]
 		// The reroll pool AND the full recipe list FusionUtil checks against - no runtime TowerPlan
@@ -84,11 +91,23 @@ namespace TowerDefence.Manager
 		// is that); just enough bookkeeping for this demo's own fusion-highlighting.
 		readonly List<Tower> placedTowers = new();
 
-		static readonly Rect PanelRect = new Rect(10, 10, 240, 130);
-		static readonly Rect MulliganPanelRect = new Rect(10, 150, 260, 220);
+		// A field fusion waiting for the player to click which Tower it should land on.
+		FusionMatch pendingFusion;
+
+		// Both start below MainMenu's 36px bar, which otherwise covers the first button.
+		static readonly Rect PanelRect = new Rect(10, 44, 240, 130);
+		static readonly Rect MulliganPanelRect = new Rect(10, 184, 260, 320);
 
 		void Start()
 		{
+			if (GameManager.Instance != null)
+			{
+				GameManager.Instance.OnRunStarted += ClearTowers;
+				StageType biome = GameManager.Instance.WorldProgress.Biome;
+				if (WaveMonster != null && !WaveUtil.ENEMIETRIX.ContainsKey(biome))
+					WaveUtil.ENEMIETRIX[biome] = new List<BiomeStage> { WaveUtil.GenerateFirstStage(WaveMonster, WaveElite) };
+			}
+
 			if (MapContainer != null && MapPlan != null)
 			{
 				generator = Instantiate(MapContainer).GetComponent<MapGenerator>();
@@ -105,11 +124,27 @@ namespace TowerDefence.Manager
 			}
 		}
 
+		void OnDestroy()
+		{
+			if (GameManager.Instance != null) GameManager.Instance.OnRunStarted -= ClearTowers;
+		}
+
+		void ClearTowers()
+		{
+			foreach (Tower tower in placedTowers) EntityManager.Despawn(tower);
+			placedTowers.Clear();
+			placingTower = false;
+			pendingPlan = null;
+			pendingFusion = null;
+			GameManager.Instance.Player.Mulligan.Choices.Clear();
+		}
+
 		void BuildMap(TowerDefence.Map.Map map)
 		{
 			currentMap = map;
 			generator.BuildGamespace(currentMap);
 			var paths = generator.BuildPaths(currentMap);
+			if (EntityWaveManager.Instance != null) EntityWaveManager.Instance.SetRoutes(paths.Values);
 			int reachable = 0;
 			foreach (var path in paths.Values)
 			{
@@ -154,7 +189,11 @@ namespace TowerDefence.Manager
 
 			GUILayout.BeginArea(MulliganPanelRect, GUI.skin.box);
 			GUILayout.Label("Mulligan");
-			if (GUILayout.Button("Reroll")) mulligan.Reroll(AvailableTowers);
+			if (GUILayout.Button("Reroll"))
+			{
+				mulligan.Reroll(AvailableTowers);
+				pendingFusion = null;
+			}
 
 			if (mulligan.Choices.Count == 0)
 			{
@@ -164,7 +203,8 @@ namespace TowerDefence.Manager
 
 			List<FusionMatch> matches = FusionUtil.FindCombinables(mulligan.Choices, placedTowers, AvailableTowers);
 
-			foreach (TowerPlan choice in mulligan.Choices)
+			// A copy - Pick empties Choices, which would otherwise throw mid-loop.
+			foreach (TowerPlan choice in mulligan.Choices.ToArray())
 			{
 				bool combinesWithField = matches.Exists(m => !m.IsHandOnly && m.FromHand.Contains(choice));
 				string label = choice.Name + (combinesWithField ? " (combines w/ field)" : "");
@@ -175,9 +215,13 @@ namespace TowerDefence.Manager
 			// the fused Recipe instead of any individual ingredient, and (like any pick) ends this hand.
 			foreach (FusionMatch match in matches)
 			{
-				if (!match.IsHandOnly) continue;
-				if (GUILayout.Button($"⚡ Fuse -> {match.Recipe.Name}")) Pick(match.Recipe);
+				if (match.IsHandOnly)
+				{
+					if (GUILayout.Button($"⚡ Fuse -> {match.Recipe.Name}")) Pick(match.Recipe);
+				}
+				else if (GUILayout.Button($"⚡ Fuse -> {match.Recipe.Name} (uses {match.FromField.Count} placed)")) BeginFieldFusion(match);
 			}
+			if (pendingFusion != null) GUILayout.Label($"Click the Tower that becomes {pendingFusion.Recipe.Name}");
 
 			GUILayout.EndArea();
 		}
@@ -189,31 +233,85 @@ namespace TowerDefence.Manager
 			BeginPlacing(plan);
 		}
 
+		/// <summary>Only asks where the result should land when there's an actual choice.</summary>
+		void BeginFieldFusion(FusionMatch match)
+		{
+			placingTower = false;
+			List<Tower> candidates = FusionUtil.FieldCandidates(match);
+			if (candidates.Count == 1) CommitFieldFusion(match, candidates[0]);
+			else pendingFusion = match;
+		}
+
+		/// <summary>Consumes the ingredients and puts the result on `anchor`'s spot, carrying over everything bought on the consumed Towers. Uses up the hand only if the recipe drew from it.</summary>
+		void CommitFieldFusion(FusionMatch match, Tower anchor)
+		{
+			pendingFusion = null;
+			List<Tower> consumed = FusionUtil.ChooseFieldTowers(match, anchor);
+			Transform anchorTransform = EntityManager.GetTransform(anchor);
+			if (consumed == null || anchorTransform == null)
+			{
+				Debug.LogWarning($"MvpDemoSpawner: {match.Recipe.Name} can't be fused any more - an ingredient has left the field.");
+				return;
+			}
+
+			Vector3 position = anchorTransform.position;
+			foreach (Tower ingredient in consumed)
+			{
+				placedTowers.Remove(ingredient);
+				EntityManager.Despawn(ingredient);
+			}
+
+			Tower fused = PlaceTower(match.Recipe, position);
+			foreach (Tower ingredient in consumed) TowerUpgradeUtil.TransferUpgrades(ingredient, fused);
+			fused.RecordFusion(consumed);
+
+			if (match.FromHand.Count > 0) GameManager.Instance.Player.Mulligan.Choices.Clear();
+		}
+
 		void BeginPlacing(TowerPlan plan)
 		{
 			pendingPlan = plan;
 			placingTower = true;
+			pendingFusion = null;
 		}
 
 		void Update()
 		{
+			placedTowers.RemoveAll(t => t.HasLeftField); // Killed ones - ClearTowers/CommitFieldFusion remove their own.
+
 			if (!Input.GetMouseButtonDown(0)) return;
+			if (GameManager.Instance != null && GameManager.Instance.Run.IsOver) return; // Only HudDisplay's New Run button is live.
 			// Screen Y is bottom-up, GUI/Rect space is top-down - flip before comparing against either panel.
 			Vector2 screenPoint = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
 			if (PanelRect.Contains(screenPoint) || MulliganPanelRect.Contains(screenPoint)) return; // Clicked a panel, not the map.
 
-			if (placingTower) TryPlaceTowerAtMouse();
+			if (pendingFusion != null) TryFuseAtMouse();
+			else if (placingTower) TryPlaceTowerAtMouse();
 			else TrySelectTowerAtMouse();
 		}
 
-		/// <summary>Nearest placedTowers entry to the click, in screen space - Towers have no colliders (see MapGenerator.BuildGamespace's own reasoning for tiles), so this is a distance check against each one's live Transform (EntityManager's Position Registry) rather than a real raycast. No-ops while UpgradeMenu is already open (treat it as modal) or with nothing assigned.</summary>
+		void TryFuseAtMouse()
+		{
+			Tower anchor = NearestTowerToMouse(FusionUtil.FieldCandidates(pendingFusion));
+			if (anchor != null) CommitFieldFusion(pendingFusion, anchor);
+		}
+
+		/// <summary>Opens the Upgrade Centre on the clicked Tower. No-ops while UpgradeMenu is already open (treat it as modal) or with nothing assigned.</summary>
 		void TrySelectTowerAtMouse()
 		{
-			if (UpgradeMenu == null || UpgradeMenu.IsOpen || Camera.main == null) return;
+			if (UpgradeMenu == null || UpgradeMenu.IsOpen) return;
+			Tower closest = NearestTowerToMouse(placedTowers);
+			if (closest != null) UpgradeMenu.Open(closest);
+		}
+
+		/// <summary>Nearest of `towers` to the click, in screen space, or null if none is close - Towers have no colliders (see MapGenerator.BuildGamespace's own reasoning for tiles), so this is a distance check against each one's live Transform (EntityManager's Position Registry) rather than a real raycast.</summary>
+		Tower NearestTowerToMouse(List<Tower> towers)
+		{
+			if (Camera.main == null) return null;
 
 			Tower closest = null;
 			float closestDistance = 40f; // pixels
-			foreach (Tower tower in placedTowers)
+			foreach (Tower tower in towers)
 			{
 				Transform towerTransform = EntityManager.GetTransform(tower);
 				if (towerTransform == null) continue;
@@ -229,7 +327,7 @@ namespace TowerDefence.Manager
 				}
 			}
 
-			if (closest != null) UpgradeMenu.Open(closest);
+			return closest;
 		}
 
 		void SpawnMonsterAtSource()
@@ -269,10 +367,19 @@ namespace TowerDefence.Manager
 			Vector2Int grid = new Vector2Int(Mathf.RoundToInt(worldPoint.x / generator.TileSize), Mathf.RoundToInt(worldPoint.z / generator.TileSize));
 			if (!currentMap.InBounds(grid) || currentMap.GetTile(grid).Type != TileType.Buildable) return;
 
-			PlaceTower(plan, generator.TileToWorld(grid));
+			Vector3 position = generator.TileToWorld(grid);
+			if (IsOccupied(position)) return;
+
+			PlaceTower(plan, position);
 			placingTower = false;
 			pendingPlan = null;
 		}
+
+		bool IsOccupied(Vector3 position) => placedTowers.Exists(t =>
+		{
+			Transform towerTransform = EntityManager.GetTransform(t);
+			return towerTransform != null && Vector3.Distance(towerTransform.position, position) < generator.TileSize * 0.5f;
+		});
 
 		void RandomizeMap()
 		{

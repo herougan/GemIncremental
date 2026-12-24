@@ -61,8 +61,8 @@ MonoBehaviour:
       data:
         Type: 0
         Value:
-          Mantissa: NaN
-          Exponent: NaN
+          Mantissa: -1
+          Exponent: 0.47712125471966244
           Precision: 10
         Tags: 
         Element: 0

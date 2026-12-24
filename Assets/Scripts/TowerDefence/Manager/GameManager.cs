@@ -31,6 +31,18 @@ namespace TowerDefence.Manager
 		// Same reasoning as Player - plain C# progression state, not a MonoBehaviour, owned here.
 		public WorldProgress WorldProgress { get; private set; }
 
+		[Header("Run")]
+		public int StartingLives = 20;
+		public int LeakCost = 1;
+		public int BossLeakCost = 5;
+
+		/// <summary>The current attempt - Lives, started/over. Replaced wholesale by StartNewRun.</summary>
+		public RunState Run { get; private set; }
+
+		public event Action OnGameOver = delegate { };
+		/// <summary>A fresh run has replaced the old one. Whoever placed Towers clears them here - GameManager doesn't know about placement.</summary>
+		public event Action OnRunStarted = delegate { };
+
 		// RoundManager is its own MonoBehaviour singleton (like EntityManager/EntityWaveManager - it
 		// needs its own Update()), not something GameManager constructs; this is just the convenient
 		// "GameManager has a RoundManager" access point the design discussion asked for. Fully qualified
@@ -53,6 +65,7 @@ namespace TowerDefence.Manager
 			bool firstInit = Player == null;
 			Player ??= new PlayerModel();
 			WorldProgress ??= new WorldProgress();
+			Run ??= new RunState(StartingLives);
 
 			// Foundry is the first IEnhancementSystem - future ones (Achievements, Compendium, Forge,
 			// Collection, Research Centre, ...) register here the same way as they're built.
@@ -69,9 +82,30 @@ namespace TowerDefence.Manager
 		/// </summary>
 		public void StartNextWave()
 		{
+			if (Run.IsOver) return;
+			Run.Start();
 			List<SpawnChain> wave = EntityWaveManager.Instance.LoadFromMatrix(WorldProgress);
 			EntityWaveManager.Instance.SpawnWave(wave, WorldProgress);
 			WorldProgress.AdvanceWave();
+		}
+
+		/// <summary>Starts over from the first wave of the current Stage with full Lives. Gold is kept - it lives on Player, which is persistent across runs.</summary>
+		public void StartNewRun()
+		{
+			ClearMonsters();
+			Run = new RunState(StartingLives);
+			WorldProgress.RestartStage();
+			BattleTracker.Reset();
+			OnRunStarted.Invoke();
+		}
+
+		void ClearMonsters()
+		{
+			if (EntityWaveManager.Instance != null) EntityWaveManager.Instance.ClearWave();
+			foreach (IEntity entity in EntityManager.GetAllEntities())
+			{
+				if (entity is Monster) EntityManager.Despawn(entity);
+			}
 		}
 
 		// Wiring (subscribing to other systems) happens in Start(), not Awake(): Awake is for a
@@ -82,11 +116,14 @@ namespace TowerDefence.Manager
 		void Start()
 		{
 			Util.Events.EntityEventBus.OnAnyEvent += HandleEntityEvent;
+			BattleTracker.Start(); // Nothing else ever did, so the DPS meter always read 0.
+			BattleTracker.Reset();
 		}
 
 		void OnDestroy()
 		{
 			Util.Events.EntityEventBus.OnAnyEvent -= HandleEntityEvent;
+			BattleTracker.Stop();
 		}
 
 		public GameContext GameContext { get; private set; }
@@ -139,6 +176,12 @@ namespace TowerDefence.Manager
 					break;
 				case TriggerType.OnReached when ctx.Entity is Monster:
 					OnMonsterReached.Invoke(ctx);
+					bool isBoss = ctx.Entity.Plan is MonsterPlan { IsBoss: true };
+					if (Run.LoseLives(isBoss ? BossLeakCost : LeakCost))
+					{
+						ClearMonsters();
+						OnGameOver.Invoke();
+					}
 					break;
 			}
 		}
