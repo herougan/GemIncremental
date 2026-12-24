@@ -152,7 +152,7 @@ namespace Player
 
 		/// <summary>Crit chance and crit damage are fractions already, so a bonus adds to them; anything else is a percentage of what the gem has.</summary>
 		protected static IStatMod Mod(StatType stat, double value) =>
-			stat == StatType.CritChance || stat == StatType.CritDamage || stat == StatType.AbilityPower
+			stat == StatType.CritChance || stat == StatType.CritDamage
 				? new StatMod(value, stat, MathOperation.Add)
 				: new StatMod(1 + value, stat, MathOperation.Multiply);
 

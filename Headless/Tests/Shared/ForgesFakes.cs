@@ -104,6 +104,7 @@ namespace ForgesTests
 				Add("carnelian", "Carnelian", 2, ElementType.Fire, ElementType.None, AttackShape.Volley, "ruby", "ruby");
 				Add("tanzanite", "Tanzanite", 2, ElementType.Fire, ElementType.Ice, AttackShape.Nova, "ruby", "sapphire");
 				Add("opal", "Opal", 3, ElementType.Light, ElementType.None, AttackShape.Support, "tanzanite", "emerald");
+				gems[^1].Auras.Add(new GemAura { Stat = StatType.Attack, Value = 0.2, Radius = 2.3 });
 				for (int tier = 4; tier <= 7; tier++) Add($"high{tier}", $"High {tier}", tier, ElementType.Dark, ElementType.Metal, AttackShape.Bolt, tier == 4 ? "opal" : $"high{tier - 1}");
 			}
 			foreach (string field in new[] { "all", "byId" })

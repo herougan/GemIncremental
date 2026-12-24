@@ -260,7 +260,7 @@ namespace GemTD
 		IReadOnlyList<ForgeNode> Find(string text = null, ElementType element = ElementType.None, int tier = 0);
 		bool IsPinned(string gemId);
 		void Pin(string gemId, bool pinned);
-		/// <summary>0 to 3: how many of the type's marks are earned. The first unlocks its extra skill.</summary>
+		/// <summary>0 to 3: how many of the type's marks are earned.</summary>
 		int Rank(string gemId);
 		/// <summary>What each mark gives this type, first to third, in player words.</summary>
 		IReadOnlyList<string> Marks(string gemId);

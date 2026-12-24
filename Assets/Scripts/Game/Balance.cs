@@ -62,7 +62,7 @@ namespace GemTD
 		public static double PowerPerTier = 2.2;
 
 		public static double GemAttackPerLevel = 1.10;
-		public static double GemLevelCostGrowth = 1.38;
+		public static double GemLevelCostGrowth = 1.355;
 		public static double GemLevelBaseCost = 5;
 
 		public static double GemBaseAttack = 6;

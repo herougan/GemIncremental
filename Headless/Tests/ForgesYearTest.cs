@@ -12,8 +12,10 @@ static class ForgesYearTest
 {
 	#region Assumptions about the rest of the game
 
-	const double RoundSeconds = 70, Speed = 1.5, Awake = 13; // two sessions a day, 13 h and 11 h apart
+	const double RoundSeconds = 70, Awake = 13; // two sessions a day, 13 h and 11 h apart
 	static double SessionMinutes = 20;
+	/// <summary>2x opens at round 10 and 3x at 30; a session isn't all fighting.</summary>
+	static double Speed(int g) => g < 10 ? 1 : 0.8 * (g < 30 ? 2 : 3);
 	/// <summary>Part of the money that goes on Core health, storage and plain misjudgement.</summary>
 	const double Wasted = 0.25;
 	/// <summary>Board power needed at round g, in starting boards (four tier-1 gems at level 1).</summary>
@@ -24,7 +26,7 @@ static class ForgesYearTest
 	/// <summary>All the Prisms earned by then: first clears, quests, streaks, achievements.</summary>
 	static double Prisms(double day, int best) => 4 + best / 10 + best / 100 * 5 + 0.8 * day + 5 * Math.Sqrt(day);
 	/// <summary>Elites' worth of Dust per round fought, and what share of that the offline trickle pays.</summary>
-	const double DustPerRound = 1.6, OfflineDust = 0.08;
+	const double DustPerRound = 1.6, OfflineDust = 0.05;
 
 	static double Between(double at, params (double x, double y)[] points)
 	{
@@ -109,7 +111,7 @@ static class ForgesYearTest
 				}
 				if (kind == CurrencyKind.Gold)
 				{
-					double cost = Slots * Balance.GemLevelBaseCost * Math.Pow(Balance.GemLevelCostGrowth, Level - 1);
+					double cost = Slots * Balance.GemLevelBaseCost * Math.Pow(Balance.GemLevelCostGrowth, Level - 1) * Math.Pow(Balance.PowerPerTier, T - 1);
 					Offer(cost, Math.Log2(Balance.GemAttackPerLevel), () => { B.Wallet.TrySpend(kind, cost); Level++; });
 				}
 				if (kind == CurrencyKind.Dust)
@@ -136,19 +138,21 @@ static class ForgesYearTest
 				case "boss_dust": case "prospecting": case "stage_purse": case "flawless": case "bounty": return cost < 0.03 * income ? 1 : 0;
 				case "lucky_kills": case "mint": return cost < 0.1 * income ? 1 : 0;
 				case "fine_tools": case "lineage": return cost < 0.2 * income ? 1 : 0;
-				case "slots": return 3 * Gain(node); case "sockets": return 0.6; case "rocks": case "storage": case "mulligan_choices": return 0.25;
+				case "slots": return 3 * Gain(node); case "sockets": return 0.6; case "rocks": case "storage": case "mulligan_choices": case "mulligan_rerolls": return 0.25;
 				case "core_health": case "core_regen": case "second_chance": case "thorn_pulse": return 0;
 				default: return null;
 			}
 		}
 
-		double Rate => (1 + F.Treasury.Value("gold_gain")) * (1 + F.Treasury.Value("lucky_kills") * (Treasury.LuckyPays - 1 + F.Treasury.Value("mint")));
+		double Rate => 1 + F.Treasury.Value("gold_gain");
+		/// <summary>What only play brings in: lucky kills and bounties, stage purses, flawless rounds. Time away earns by the plain rate.</summary>
+		double Playing => 1 + F.Treasury.Value("lucky_kills") * (Treasury.LuckyPays - 1 + F.Treasury.Value("mint")) + 0.25 * F.Treasury.Value("bounty") + (F.Treasury.Value("stage_purse") / 10 + 0.7 * F.Sanctum.Value("flawless")) / (RoundSeconds / 60);
 		double GoldPerRound => Balance.KillsPerRound * Balance.BaseGold * (double)Balance.GoldScale(Math.Max(0, G - 5)) * Rate;
 		double DustNow => (double)Balance.DustScale(G) * (DustPerRound * (1 + F.Treasury.Value("boss_dust")) + F.Treasury.Value("prospecting"));
 
-		void Earn(double rounds, double dustShare)
+		void Earn(double rounds, double dustShare, double extra = 1)
 		{
-			B.Wallet.Add(CurrencyKind.Gold, GoldPerRound * rounds * (1 - Wasted));
+			B.Wallet.Add(CurrencyKind.Gold, GoldPerRound * rounds * extra * (1 - Wasted));
 			B.Wallet.Add(CurrencyKind.Dust, DustNow * rounds * dustShare * (1 - Wasted));
 			double prisms = Prisms(Day, G); B.Wallet.Add(CurrencyKind.Prism, Math.Max(0, prisms - PrismsSeen)); PrismsSeen = Math.Max(prisms, PrismsSeen);
 		}
@@ -160,10 +164,10 @@ static class ForgesYearTest
 			double perDay = 24 * 3600 / RoundSeconds * 0.4;
 			for (int minute = 0; minute < SessionMinutes; minute++)
 			{
-				double rounds = 60 * Speed / RoundSeconds; progress += rounds;
+				double rounds = 60 * Speed(G) / RoundSeconds; progress += rounds;
 				while (progress >= 1) { progress--; if (Total >= Need(G)) G++; }
 				if (OnTarget) G = (int)TargetAt(sessions / 2.0 + (minute + 1) / SessionMinutes / 2);
-				B.Run.Best = G; Earn(rounds, 1);
+				B.Run.Best = G; Earn(rounds, 1, Playing);
 				if (minute % 5 == 0)
 				{
 					Craft();

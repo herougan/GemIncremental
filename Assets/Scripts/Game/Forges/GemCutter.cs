@@ -24,8 +24,8 @@ namespace GemTD
 		static NodeRow MasteryRow(GemDef gem) => new NodeRow
 		{
 			Id = gem.Id, Name = $"{gem.Name} Mastery", Icon = gem.Id, Currency = CurrencyKind.Dust,
-			Description = gem.Shape == AttackShape.Support ? $"Every {gem.Name} helps its neighbours more." : $"Every {gem.Name} hits harder.",
-			Text = gem.Shape == AttackShape.Support ? $"+{{0}} {gem.Name} aura strength" : $"+{{0}} {gem.Name} attack",
+			Description = IsSupport(gem) ? $"Every {gem.Name} helps its neighbours more." : $"Every {gem.Name} hits harder.",
+			Text = IsSupport(gem) ? $"+{{0}} {gem.Name} aura strength" : $"+{{0}} {gem.Name} attack",
 			Price = Price.Grow(8 * Math.Pow(1.6, gem.Tier - 1), 1.13), Curve = Curve.Growing(0.06, 10, 1.15),
 		};
 
@@ -38,7 +38,6 @@ namespace GemTD
 			[AttackShape.Beam] = (StatType.CritDamage, 0.50, "+50% critical damage"),
 			[AttackShape.Nova] = (StatType.Range, 0.12, "+12% range"),
 			[AttackShape.Volley] = (StatType.CritChance, 0.08, "+8% critical chance"),
-			[AttackShape.Support] = (StatType.AbilityPower, 0.25, "+25% aura strength"),
 		};
 
 		/// <summary>The second follows its element. Elements not listed get plain attack.</summary>
@@ -52,10 +51,10 @@ namespace GemTD
 			[ElementType.Water] = (StatType.Range, 0.12, "+12% range"),
 		};
 		static readonly (StatType stat, double value, string text) plainSecond = (StatType.Attack, 0.25, "+25% attack");
-		static readonly (StatType stat, double value, string text) supportSecond = (StatType.Range, 0.12, "+12% range");
-
 		static readonly (StatType stat, double value, string text) thirdMark = (StatType.Attack, 0.50, "+50% attack");
-		static readonly (StatType stat, double value, string text) supportThird = (StatType.AbilityPower, 0.50, "+50% aura strength");
+
+		/// <summary>A gem that never attacks has use for nothing but a stronger aura.</summary>
+		static readonly double[] supportMarks = { 0.25, 0.35, 0.50 };
 
 		static IEnumerable<NodeRow> Rows() => new[]
 		{
@@ -157,14 +156,15 @@ namespace GemTD
 			return MarkLevels.Count(mark => level >= mark);
 		}
 
+		static bool IsSupport(GemDef gem) => gem.Shape == AttackShape.Support;
+
 		static (StatType stat, double value, string text) Mark(GemDef gem, int index)
 		{
-			bool support = gem.Shape == AttackShape.Support;
 			switch (index)
 			{
 				case 0: return firstMark[gem.Shape];
-				case 1: return support ? supportSecond : secondMark.TryGetValue(gem.Element, out var mark) ? mark : plainSecond;
-				default: return support ? supportThird : thirdMark;
+				case 1: return secondMark.TryGetValue(gem.Element, out var mark) ? mark : plainSecond;
+				default: return thirdMark;
 			}
 		}
 
@@ -172,8 +172,7 @@ namespace GemTD
 		{
 			if (!GemLibrary.TryGet(gemId, out GemDef gem)) return Array.Empty<string>();
 			string[] marks = new string[MarkLevels.Length];
-			for (int i = 0; i < marks.Length; i++) marks[i] = Mark(gem, i).text;
-			if (!string.IsNullOrEmpty(gem.Special)) marks[0] += ", and its hidden skill";
+			for (int i = 0; i < marks.Length; i++) marks[i] = IsSupport(gem) ? $"+{Units.Show(Unit.Percent, supportMarks[i])} aura strength" : Mark(gem, i).text;
 			return marks;
 		}
 
@@ -196,13 +195,50 @@ namespace GemTD
 		{
 			foreach (IStatMod mod in base.GetMods(gem)) yield return mod;
 
-			double bonus = Bonus(gem.Def);
-			if (bonus > 0) yield return Mod(gem.Def.Shape == AttackShape.Support ? StatType.AbilityPower : StatType.Attack, bonus);
-			int rank = Rank(gem.DefId);
-			for (int i = 0; i < rank; i++)
+			if (!IsSupport(gem.Def))
 			{
-				var mark = Mark(gem.Def, i);
-				yield return Mod(mark.stat, mark.value);
+				double bonus = Bonus(gem.Def);
+				if (bonus > 0) yield return Mod(StatType.Attack, bonus);
+				int rank = Rank(gem.DefId);
+				for (int i = 0; i < rank; i++)
+				{
+					var mark = Mark(gem.Def, i);
+					yield return Mod(mark.stat, mark.value);
+				}
+			}
+			foreach (IStatMod mod in FromSupports(gem)) yield return mod;
+		}
+
+		/// <summary>How much stronger mastery makes a support gem's aura, as a fraction.</summary>
+		public double AuraBonus(GemDef gem)
+		{
+			double total = Bonus(gem);
+			for (int i = Rank(gem.Id) - 1; i >= 0; i--) total += supportMarks[i];
+			return total;
+		}
+
+		/// <summary>
+		/// Mastery of a support gem is felt by its neighbours: what it adds to each aura goes straight to the
+		/// gems that aura reaches. Like the auras themselves, two of the same type don't add up.
+		/// </summary>
+		IEnumerable<IStatMod> FromSupports(GemInstance gem)
+		{
+			if (!gem.OnBoard || Game.Inventory == null) yield break;
+			HashSet<string> counted = new();
+			foreach (GemInstance support in Game.Inventory.OnBoard)
+			{
+				if (support == gem || !IsSupport(support.Def)) continue;
+				double stronger = AuraBonus(support.Def);
+				if (stronger <= 0) continue;
+				double away = Math.Sqrt((support.X - gem.X) * (support.X - gem.X) + (support.Y - gem.Y) * (support.Y - gem.Y));
+				bool reached = false;
+				foreach (GemAura aura in support.Def.Auras)
+				{
+					if (away > aura.Radius || (aura.Element != ElementType.None && !Share.IsOf(gem.Def, aura.Element)) || counted.Contains(support.DefId)) continue;
+					reached = true;
+					yield return Mod(aura.Stat, aura.Value * stronger);
+				}
+				if (reached) counted.Add(support.DefId);
 			}
 		}
 

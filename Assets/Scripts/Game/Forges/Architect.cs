@@ -40,6 +40,12 @@ namespace GemTD
 			},
 			new NodeRow
 			{
+				Id = "mulligan_rerolls", Name = "Second Look", Description = "One more reroll of the gems on offer.", Currency = CurrencyKind.Prism, MaxLevel = 2, UnlockRound = 355,
+				Text = "+{0} rerolls", Unit = Unit.Count,
+				Price = Price.List(12, 30), Curve = Curve.Linear(1),
+			},
+			new NodeRow
+			{
 				Id = "cornerstone", Name = "Cornerstones", Description = "Gems standing beside a rock hit harder.", Currency = CurrencyKind.Prism, MaxLevel = 20, UnlockRound = 135,
 				Text = "+{0} attack beside a rock", Stat = StatType.Attack, Per = Share.BesideRock,
 				Price = Price.List(3, 4), Curve = Curve.Linear(0.05, 10, 0.25),

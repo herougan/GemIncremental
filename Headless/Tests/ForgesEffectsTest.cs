@@ -106,9 +106,15 @@ static class ForgesEffectsTest
 		T("a pinned type stays on the front page", cutter.IsPinned("opal") && cutter.Nodes.Any(n => n.Id == "opal"));
 		T("Game.NodeValue finds a listed type", Game.NodeValue(ForgeId.GemCutter, "ruby") == cutter.MasteryOf("ruby").Value);
 
-		// A support gem never attacks, so mastery has to go somewhere it's felt.
+		// A support gem never attacks, so its mastery has to be felt by the gems around it.
+		GemInstance opal = b.Gem("opal", 1, 3), far = b.Gem("sapphire", 9, 1); Tower out_ = b.Field(far); double near = Attack(tower), distant = Attack(out_);
 		cutter.Buy(cutter.MasteryOf("opal"), 4);
-		Near("a support gem's mastery is aura strength", (double)b.Field(b.Gem("opal")).GetStat(StatType.AbilityPower), cutter.MasteryOf("opal").Value);
+		T("a support gem's mastery strengthens what its aura gives its neighbours, and only them", Near(Attack(tower) / near, 1 + 0.2 * cutter.MasteryOf("opal").Value) && Attack(out_) == distant, $"{Attack(tower) / near}");
+		b.Gem("opal", 1, 2); Near("a second of the same type adds nothing", Attack(tower) / near, 1 + 0.2 * cutter.MasteryOf("opal").Value);
+		cutter.Buy(cutter.MasteryOf("opal"), 6);
+		T("its marks are aura strength too, and say so", Near(Attack(tower) / near, 1 + 0.2 * (cutter.MasteryOf("opal").Value + 0.25)) && cutter.Marks("opal").All(m => m.Contains("aura")), $"{Attack(tower) / near}");
+		foreach (GemInstance gem in b.Inventory.Gems.Where(g => g.DefId == "opal")) gem.OnBoard = false; b.Inventory.Touch();
+		Near("and it goes when they do", Attack(tower), near);
 
 		b.Run.Best = 5000;
 		double unsigned = Attack(other); b.Buy(cutter, "signature"); b.Buy(cutter, "grand_cut");
