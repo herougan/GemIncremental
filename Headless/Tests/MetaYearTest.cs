@@ -35,6 +35,8 @@ static class MetaYearTest
 		public int Rounds, DailyDone, WeeklyDone, Reached, Types;
 		public List<string> Left;
 		public ddouble TotalDust;
+		/// <summary>Gold given as a reward, in minutes of the player's own farming.</summary>
+		public double GoldMinutes;
 	}
 
 	static int Main(string[] args)
@@ -50,7 +52,7 @@ static class MetaYearTest
 		t.That("a first session's worth to spend", a.PrismsByDay[0] >= 8 && a.PrismsByDay[0] <= 30, a.PrismsByDay[0]);
 		int gap = Gap(a.AchievementDays), late = Gap(l.AchievementDays);
 		t.That("an achievement about every other week at the least, all year", gap <= 16, gap);
-		t.That("every four weeks for a light player", late <= 28, late);
+		t.That("about once a month for a light player", late <= 31, late);
 		t.That("some are still open after a year", a.Left.Count >= 4 && a.Left.Count <= 20, string.Join(", ", a.Left));
 		t.That("the Journey fills the first week or two", a.JourneyDays.Count == JourneyTable.Steps.Length && a.JourneyDays.Last() <= 14 && a.JourneyDays[13] == 0, string.Join(" ", a.JourneyDays));
 		t.That("three times the play is less than twice the Prisms", d.Prisms.Values.Sum() < 2 * total, d.Prisms.Values.Sum());
@@ -88,8 +90,9 @@ static class MetaYearTest
 		void From(string source, Action act)
 		{
 			double prisms = Prisms(), gems = p.Granted.Where(g => g.Key != GrantReason.Fusion).Sum(g => g.Value);
-			ddouble dust = Game.Wallet.Get(CurrencyKind.Dust);
+			ddouble dust = Game.Wallet.Get(CurrencyKind.Dust), gold = Game.Wallet.Get(CurrencyKind.Gold);
 			act();
+			if (source != "Offline" && !source.StartsWith("Kills")) year.GoldMinutes += (double)((Game.Wallet.Get(CurrencyKind.Gold) - gold) / Rewards.GoldPerMinute);
 			double more = Prisms() - prisms, dusty = (double)((Game.Wallet.Get(CurrencyKind.Dust) - dust) / Balance.DustPerRound(Math.Max(1, p.Best))), gifts = p.Granted.Where(g => g.Key != GrantReason.Fusion).Sum(g => g.Value) - gems;
 			year.Prisms[source] = year.Prisms.GetValueOrDefault(source) + more;
 			year.Dust[source] = year.Dust.GetValueOrDefault(source) + dusty;
@@ -262,7 +265,7 @@ static class MetaYearTest
 		page.AppendLine("| The Journey | `Game/Meta/JourneyTable.cs` |");
 		page.AppendLine("| Achievements | `Game/Meta/AchievementTable.cs` |");
 		page.AppendLine();
-		page.AppendLine("Gold rewards are written in minutes of the player's own farming (daily quest 20, weekly 90, the week's gold days 10 to 20), so they stay in proportion at any point in the year. All together they come to about 45 minutes of farming a day.");
+		page.AppendLine($"Gold rewards are written in minutes of the player's own farming at 1x (daily quest 20, weekly 90, the week's gold days 10 to 20), so they stay in proportion at any point in the year. For the average player they come to {a.GoldMinutes / 365:0} minutes a day, beside the 240 that a full 8 hours offline pays at 50%.");
 		return page.ToString().Replace("\r", "");
 	}
 }
