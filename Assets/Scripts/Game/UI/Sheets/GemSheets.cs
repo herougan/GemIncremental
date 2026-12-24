@@ -342,7 +342,7 @@ namespace GemTD.UI
 			if (have) spare[def.Id]--;
 			VisualElement row = Ui.Box("tree__row");
 			for (int i = 0; i < depth; i++) row.Add(Ui.Box("tree__arm"));
-			string say = have ? "You have one" : top && spare.TryGetValue(def.Id, out int own) && own > 0 ? $"You have {own}" : way.Length > 0 ? $"Fuse {way.Length} gems" : def.Source == GemSource.Trophy ? "A zone trophy" : "Daily gem, picks or goals";
+			string say = have ? "You have one" : top && spare.TryGetValue(def.Id, out int own) && own > 0 ? $"You have {own}" : way.Length > 0 ? $"Fuse {way.Length} gems" : def.Source == GemSource.Trophy ? "A zone trophy" : "From the daily gem or a pick";
 			row.Put(new GemWell("well--sm").Show(def).Missing(!have && !top), Ui.Box("row__text", Ui.Text(def.Name, "row__name"), Ui.Text(say, "row__sub")), have ? Ui.Icon("check") : null);
 			tree.Add(row);
 			if (have || depth >= 6) return;

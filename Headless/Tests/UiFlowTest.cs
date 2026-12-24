@@ -1,6 +1,6 @@
 // What the player does, and what the game is asked to do because of it.
 using System; using System.Collections.Generic; using System.Linq;
-using GemTD; using GemTD.UI; using Headless; using TowerDefence.Map; using TowerDefence.Stats; using UiFakes; using UnityEngine; using UnityEngine.UIElements;
+using GemTD; using GemTD.UI; using FakeWallet = UiFakes.Wallet; using FakeInventory = UiFakes.Inventory; using Headless; using TowerDefence.Map; using TowerDefence.Stats; using UiFakes; using UnityEngine; using UnityEngine.UIElements;
 
 static class UiFlowTest
 {
@@ -115,7 +115,7 @@ static class UiFlowTest
 		ui.Open(new FuseSheet(two)); T("a gem with two recipes offers both", Has("With a trophy") && Has(GemLibrary.Get(usual).Name, Tree())); Tap("With a trophy"); T("and shows the second", Has(GemLibrary.Get(only).Name, Tree()), UiSim.Texts(Tree()));
 		T("the trophy knows what it's used in", Recipes.UsesOf(only).Contains(two)); ui.Open(new GemSheet(Game.Inventory.Grant(only, GrantReason.Trophy))); T("on its own sheet too", Has(two.Name, UiSim.Everything(ui.Sheet.Root).First(e => e.ClassListContains("sheet__pad"))));
 		foreach (string id in two.AltRecipe.Skip(1)) Game.Inventory.Grant(id, GrantReason.Quest); foreach (GemInstance g in Game.Inventory.All) if (two.AltRecipe.Contains(g.DefId)) g.Locked = false;
-		T("one trophy short of it is one away", new Func<bool>(() => { GemInstance t = Game.Inventory.All.First(g => g.DefId == two.AltRecipe[0]); ((Inventory)Game.Inventory).Remove(t); bool ok = Recipes.OneAway().Any(m => m.Result == two && m.Missing.Id == two.AltRecipe[0]); Game.Inventory.Grant(two.AltRecipe[0], GrantReason.Trophy); return ok; })());
+		T("one trophy short of it is one away", new Func<bool>(() => { GemInstance t = Game.Inventory.All.First(g => g.DefId == two.AltRecipe[0]); ((FakeInventory)Game.Inventory).Remove(t); bool ok = Recipes.OneAway().Any(m => m.Result == two && m.Missing.Id == two.AltRecipe[0]); Game.Inventory.Grant(two.AltRecipe[0], GrantReason.Trophy); return ok; })());
 		foreach (string id in two.Recipe) Game.Inventory.Grant(id, GrantReason.Quest); T("ready both ways it's offered both ways", Game.Fusion.Available().Count(o => o.Result == two) == 2); ui.Open(new FuseSheet()); T("side by side", UiSim.Everything(ui.Sheet.Root).Count(e => e.ClassListContains("box") && UiSim.Everything(e).OfType<Label>().Any(l => l.ClassListContains("row__name") && l.text == two.Name)) == 2);
 		T("a gem says whom it shoots first", Look.Aim(two) != null || two.Shape == AttackShape.Support);
 	}
@@ -165,8 +165,8 @@ static class UiFlowTest
 		Boot(); ui.Open(ForgesSheet.For(ForgeId.Foundry)); NodeRow row = UiSim.Everything(ui.Sheet.Root).OfType<NodeRow>().First(); VisualElement gem = InTray("jade");
 		for (int i = 0; i < 500; i++) Fake.Wallet.Add(CurrencyKind.Gold, 1e7); T("money doesn't redraw by itself", Has("1.28B", ui.Hud.Root)); UiSim.Pass(ui.App, 100); T("but within a tenth of a second", Has("6.28B", ui.Hud.Root), UiSim.Texts(ui.Hud.Root)); T("and nothing was rebuilt for it", row.panel != null && InTray("jade") == gem);
 		// Systems replaced after the interface was made, as a boot in another order or a loaded save would.
-		Wallet other = new(); other.Have[CurrencyKind.Gold] = 777; Game.Wallet = other; UiSim.Pass(ui.App, 1100); T("a replaced system is picked up", Has("777", ui.Hud.Root)); other.Add(CurrencyKind.Gold, 1); UiSim.Pass(ui.App, 100); T("and listened to", Has("778", ui.Hud.Root));
-		GameEvents.Clear(); Game.Wallet = new Wallet(); UiSim.Pass(ui.App, 1100); GameEvents.RaiseZoneCleared(1); T("and events cleared by a reset are heard again", ui.Cards.Name == "zone1");
+		FakeWallet other = new(); other.Have[CurrencyKind.Gold] = 777; Game.Wallet = other; UiSim.Pass(ui.App, 1100); T("a replaced system is picked up", Has("777", ui.Hud.Root)); other.Add(CurrencyKind.Gold, 1); UiSim.Pass(ui.App, 100); T("and listened to", Has("778", ui.Hud.Root));
+		GameEvents.Clear(); Game.Wallet = new FakeWallet(); UiSim.Pass(ui.App, 1100); GameEvents.RaiseZoneCleared(1); T("and events cleared by a reset are heard again", ui.Cards.Name == "zone1");
 		for (int i = 0; i < 200; i++) GameEvents.RaiseHitLanded(null, null, 1000, i % 9 == 0, new Vector3(3, 0, 3)); T("damage numbers come from a pool", ui.Floaters.Showing == 24); UiSim.Pass(ui.App, 1500); T("and go", ui.Floaters.Showing == 0);
 		UiPrefs.Numbers = DamageNumbers.Off; GameEvents.RaiseHitLanded(null, null, 1000, true, default); T("or stay off", ui.Floaters.Showing == 0);
 		UiPrefs.Calm = true; ui.Floaters.Confetti(new Vector2(100, 100)); T("calm has no confetti", !UiSim.Everything(ui.Floaters.Layer).Any(e => e.ClassListContains("chipping") && UiSim.Shown(e))); UiPrefs.Calm = false;
