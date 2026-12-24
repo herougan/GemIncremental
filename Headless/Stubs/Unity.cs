@@ -9,7 +9,6 @@ namespace Unity.Mathematics { public static class math {
 namespace Unity.VisualScripting { class _X{} } namespace JetBrains.Annotations { class _X{} }
 namespace UnityEngine.Localization { [Serializable] public class LocalizedString { public IList<object> Arguments; public string GetLocalizedString()=>""; } }
 namespace UnityEngine.Serialization { [AttributeUsage(AttributeTargets.All,AllowMultiple=true)] public class FormerlySerializedAsAttribute:Attribute{ public FormerlySerializedAsAttribute(string s){} } }
-namespace UnityEngine.UIElements { public class VisualElement { public void Add(VisualElement e){} } }
 namespace UnityEditor.UIElements { public class PropertyField:UnityEngine.UIElements.VisualElement{ public PropertyField(UnityEditor.SerializedProperty p){} } }
 namespace UnityEngine {
  public class SerializeField:Attribute{} public class SerializeReference:Attribute{} public class ExecuteInEditMode:Attribute{} 

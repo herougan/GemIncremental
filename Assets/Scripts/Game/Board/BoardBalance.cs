@@ -12,9 +12,9 @@ namespace GemTD
 		/// </summary>
 		public static double WaveSeconds = 12;
 		/// <summary>With the field already clear the next wave comes early, but never sooner than this after the last kill.</summary>
-		public static double EarlyWaveSeconds = 1.5;
+		public static double EarlyWaveSeconds = 3;
 		/// <summary>Breather between rounds, and the longer one after a stage.</summary>
-		public static double RoundBreather = 3, StageBreather = 6;
+		public static double RoundBreather = 4, StageBreather = 6;
 		/// <summary>How long the cracked Core stays on screen before the stage starts over.</summary>
 		public static double DefeatPause = 4;
 		/// <summary>

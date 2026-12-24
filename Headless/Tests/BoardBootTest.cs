@@ -71,6 +71,7 @@ static class BoardBootTest
 		TowerDefence.Entity.EntityManager.Instance = null;
 		Run.Detach();
 		TheBoard.Detach();
+		RealTables();
 		Camera.main = null;
 		TickManager.Speed = 3;
 		TickManager.Frozen = true;
@@ -83,15 +84,28 @@ static class BoardBootTest
 		string missing = string.Join(", ", typeof(Game).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.FieldType.IsInterface && f.GetValue(null) == null).Select(f => f.Name));
 		Console.WriteLine($"  empty slots: {(missing == "" ? "none" : missing)}; forges: {Game.Forges.Count}");
 		T("every manager is up, at normal speed and thawed", TickManager.Instance != null && GameManager.Instance != null && !TickManager.Frozen && TickManager.Speed == 1);
-		T("the map is on screen", World.All.Any(g => g.name == "Map") && World.All.Count(g => g.name.StartsWith("floor")) == Game.Board.Map.AllTiles().Count(t => t.Type is TowerDefence.Map.TileType.Floor or TowerDefence.Map.TileType.Source or TowerDefence.Map.TileType.Destination)
-			&& World.All.Count(g => g.name == "core") == 1 && World.All.Count(g => g.name == "source") == 1);
-		Vector2Int spot = new Vector2Int(3, 3);
-		boot.Board.PlaceRock(spot);
-		T("a rock shows up, and goes again", World.All.Count(g => g.name == "rock") == 1 && boot.Board.RemoveRock(spot) && FrameThen(() => World.All.Count(g => g.name == "rock") == 0));
+		T("the map is on screen", OnScreen(boot.Board));
+		// A save from an earlier run may have brought any stage and any number of rocks, so nothing here counts on a new game.
+		while (boot.Board.RocksPlaced > 0) boot.Board.RemoveRock(boot.Board.Rocks[0]);
+		World.Frame();
+		Vector2Int spot = boot.Board.Map.GetTilesOfType(TowerDefence.Map.TileType.Floor).Select(t => t.Position).First(t => boot.Board.WhyNotRock(t) == null);
+		T("a rock shows up", boot.Board.PlaceRock(spot) && OnScreen(boot.Board));
+		string home = Board.MapKeyFor(boot.Run.GlobalStage);
+		boot.Run.Load("{\"Stage\":3,\"BestRound\":30,\"Core\":1}");
+		World.Frame();
+		T("another stage replaces the map, rocks and all", OnScreen(boot.Board));
+		boot.Run.Load("{\"Stage\":2,\"BestRound\":30,\"Core\":1}");
+		World.Frame();
+		T("coming back brings the rock back", (home != Board.MapKeyFor(2) || boot.Board.HasRock(spot)) && OnScreen(boot.Board));
+		while (boot.Board.RocksPlaced > 0) boot.Board.RemoveRock(boot.Board.Rocks[0]);
+		World.Frame();
+		T("and it goes again", OnScreen(boot.Board));
 
+		int started = 0;
+		GameEvents.RoundStarted += g => started++;
 		if (Game.Run.Phase == RunPhase.Idle) Game.Run.StartRun();
 		Frames(500);
-		T("and it plays", Game.Run.Phase != RunPhase.Idle && Game.Run.BestRound + Game.Run.EnemiesLeft > 0 && errors.Count == 0, string.Join("; ", errors.Take(2)));
+		T("and it plays", started == 1 && Game.Run.Phase == RunPhase.Fighting && errors.Count == 0, string.Join("; ", errors.Take(2)));
 
 		int ticks = 0;
 		boot.Run.Compose = (g, wave) => { ticks++; return new List<WaveSpawn>(); };
@@ -109,7 +123,15 @@ static class BoardBootTest
 		Debug.Listener = null;
 	}
 
-	static bool FrameThen(Func<bool> check) { World.Frame(); return check(); }
+	/// <summary>One piece for every tile, rock and way in, and a Core, whatever state the board is in.</summary>
+	static bool OnScreen(Board board)
+	{
+		int Pieces(string name) => World.All.Count(g => g.name == name || g.name.StartsWith(name + "_"));
+		int Of(params TowerDefence.Map.TileType[] types) => board.Map.AllTiles().Count(t => types.Contains(t.Type));
+		return Pieces("floor") == Of(TowerDefence.Map.TileType.Floor, TowerDefence.Map.TileType.Rock, TowerDefence.Map.TileType.Source, TowerDefence.Map.TileType.Destination)
+			&& Pieces("wall") == Of(TowerDefence.Map.TileType.Wall) && Pieces("buildable") == Of(TowerDefence.Map.TileType.Buildable)
+			&& Pieces("rock") == board.RocksPlaced && Pieces("source") == Of(TowerDefence.Map.TileType.Source) && World.All.Count(g => g.name == "core") == 1;
+	}
 
 	static void Fingers()
 	{

@@ -427,9 +427,39 @@ static class VisualTest
 		T("freezing shows", VisualDirector.Live.Wash.Frost == 1 && VisualDirector.Live.Marks.PathsShown > 0);
 		Game.Run.Frozen = false;
 		Frames(600);
+		RealFight();
 		T("it plays on without a complaint", errors.Count == 0);
 		foreach (string error in errors.Take(3)) Console.WriteLine("  " + error);
 		Debug.Listener = null;
+	}
+
+	/// <summary>Three gems of every way of attacking, and one for every status they leave, against a crowd from the real tables.</summary>
+	static void RealFight()
+	{
+		int hits = 0, lines = 0, areas = 0, on = 0, ticks = 0, tinted = 0, drawn = 0, most = 0;
+		GameEvents.HitLanded += (gem, def, amount, crit, at) => hits++;
+		GameEvents.LineFired += (element, from, to) => lines++;
+		GameEvents.AreaStruck += (element, centre, radius) => areas++;
+		GameEvents.StatusChanged += (entity, status, begins) => { if (begins) on++; };
+		GameEvents.StatusHurt += (gem, def, status, amount, at) => ticks++;
+		List<GemDef> gems = GemLibrary.All.GroupBy(g => g.Shape).SelectMany(g => g.Take(3))
+			.Concat(GemLibrary.All.Where(g => g.OnHits.Count > 0).GroupBy(g => g.OnHits[0].Status).Select(g => g.First())).Distinct().ToList();
+		List<Vector2Int> plots = Game.Board.Map.AllTiles().Where(t => t.Type == TowerDefence.Map.TileType.Buildable && Game.Board.GemAt(t.Position) == null).Select(t => t.Position).ToList();
+		for (int i = 0; i < gems.Count && i < plots.Count; i++)
+			GemFactory.Create(new GemInstance { DefId = gems[i].Id, OnBoard = true, X = plots[i].x, Y = plots[i].y }, Game.Board.TileToWorld(plots[i]));
+		EnemyDef[] crowd = EnemyLibrary.All.Where((def, i) => i % 9 == 0).ToArray();
+		GameBootstrap.Instance.Run.Compose = (round, wave) => crowd.Skip(wave * 4 % crowd.Length).Take(4).Select(def => new WaveSpawn { Enemy = def, Count = 3, Period = 0.5f }).ToList();
+		for (int i = 0; i < 160; i++)
+		{
+			Frames(15);
+			most = Math.Max(most, VisualDirector.Live.Particles.Alive);
+			drawn = Math.Max(drawn, VisualDirector.Live.Lines.Busy);
+			tinted = Math.Max(tinted, World.All.SelectMany(o => o.comps).OfType<EnemyLook>().Count(look => look.Showing != null));
+		}
+		Console.WriteLine($"  {gems.Count} gems, {crowd.Length} kinds of enemy: {hits} hits, {lines} lines, {areas} areas, {on} statuses, {ticks} ticks; at once {most} particles, {drawn} lines, {tinted} tinted");
+		T("hits, beams and areas from the real gems are drawn", hits > 0 && lines > 0 && areas > 0 && drawn > 0 && most > 0);
+		T("their statuses show on the enemies", on > 0 && tinted > 0);
+		T("the gems' stand-in streaks stay out of it", !World.All.Any(o => o.name.EndsWith(" flash")));
 	}
 
 	static int Main()

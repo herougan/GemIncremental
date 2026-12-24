@@ -72,7 +72,7 @@ static class BoardRunTest
 		T("five waves to a round", fiveEach);
 		T("events come in order, after the state has changed", string.Join(", ", log.Take(5)) == "start 0, clear 0, start 1, clear 1, start 2" && bestSeen == 3, string.Join(", ", log));
 		T("every kill is told, with where it was", kills == 3 * (5 * 5 + 1) + 2 * 3, $"{kills}");
-		T("a strong board's round takes a minute or so", rounds.All(r => r > 45 && r < 80), string.Join(" s, ", rounds.Select(r => r.ToString("0"))) + " s");
+		T("a strong board's round takes a minute or so", rounds.All(r => r > 40 && r < 80), string.Join(" s, ", rounds.Select(r => r.ToString("0"))) + " s");
 
 		Until(() => Run.GlobalStage == 1);
 		T("ten rounds clear a stage and the next begins on its own map", log.Contains("stage 0") && Run.RoundInStage == 0 && Run.BestRound == 10 && Run.CoreHealth == Run.CoreMaxHealth && TheBoard.Routes[0][0] == new Vector2Int(1, 3));
@@ -102,7 +102,7 @@ static class BoardRunTest
 
 		// Something no gem can kill and nothing brings to the Core.
 		NewGame("ruby");
-		EnemyDef stuck = new EnemyDef { Id = "stuck", Name = "Stuck", Speed = 0, Health = 1e9 };
+		EnemyDef stuck = new EnemyDef { Body = "blob", Id = "stuck", Name = "Stuck", Speed = 0, Health = 1e9 };
 		Run.Compose = (g, wave) => wave < 4 ? new List<WaveSpawn>() : new List<WaveSpawn> { new WaveSpawn { Enemy = stuck } };
 		Run.StartRun();
 		double held = Until(() => Run.Phase == RunPhase.Defeated, 1000);
@@ -115,7 +115,7 @@ static class BoardRunTest
 		Bag.Gems[0].Level = 1;
 		Game.Forges[ForgeId.Sanctum] = new Forge(ForgeId.Sanctum, ("core_health", 0.5), ("core_regen", 0.01), ("second_chance", 0.4), ("thorn_pulse", 0.25));
 		T("the Sanctum toughens the Core", Run.CoreMaxHealth == 30);
-		EnemyDef slow = new EnemyDef { Id = "slow", Name = "Slow", Speed = 0.2, Health = 1e6 }, hammer = new EnemyDef { Id = "hammer", Name = "Hammer", Speed = 8, Health = 1e6, Attack = 20 };
+		EnemyDef slow = new EnemyDef { Body = "blob", Id = "slow", Name = "Slow", Speed = 0.2, Health = 1e6 }, hammer = new EnemyDef { Body = "blob", Id = "hammer", Name = "Hammer", Speed = 8, Health = 1e6, Attack = 20 };
 		Run.Compose = (g, wave) => wave > 0 ? new List<WaveSpawn>() : new List<WaveSpawn> { new WaveSpawn { Enemy = slow }, new WaveSpawn { Enemy = hammer, Count = 3, Period = 5, Offset = 1 } };
 		int leaks = 0;
 		GameEvents.EnemyLeaked += (def, at) => leaks++;

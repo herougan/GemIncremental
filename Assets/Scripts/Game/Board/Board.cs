@@ -112,9 +112,8 @@ namespace GemTD
 
 			GemInstance other = GemAt(tile);
 			if (gem.OnBoard) return other == gem ? "It's already there." : null;
-			if (other == null) return GemsOnBoard().Count() < GemSlots ? null : $"All {GemSlots} gem slots are in use. Swap one out, or open a slot at the Architect's Table.";
-			// The gem coming off takes the place the new one leaves in storage. One from overflow leaves none.
-			return IsWaiting(gem) && StorageIsFull ? FullStorage : null;
+			// A swap leaves as many gems off the board as before, so it's fine even with storage overflowing.
+			return other != null || GemsOnBoard().Count() < GemSlots ? null : $"All {GemSlots} gem slots are in use. Swap one out, or open a slot at the Architect's Table.";
 		}
 
 		public bool Place(GemInstance gem, Vector2Int tile)
@@ -145,7 +144,6 @@ namespace GemTD
 		const string FullStorage = "Your storage is full. Fuse or scrap a gem to make room.";
 
 		static bool StorageIsFull => Game.Inventory != null && Game.Inventory.Stored.Count() >= Game.Inventory.StorageSlots;
-		static bool IsWaiting(GemInstance gem) => Game.Inventory != null && Game.Inventory.Overflow.Contains(gem);
 
 		public string WhyNotStore(GemInstance gem)
 		{

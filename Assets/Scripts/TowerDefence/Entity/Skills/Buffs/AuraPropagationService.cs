@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using TowerDefence.Entity;
 using TowerDefence.Manager;
 using UnityEngine;
@@ -55,33 +54,59 @@ namespace TowerDefence.Entity.Skills.Buffs
 			accumulator += dt;
 			if (accumulator < TickInterval) return;
 			accumulator = 0f;
+			PropagateNow();
+		}
 
+		// Reused between ticks, so a full board of auras makes no garbage.
+		static readonly List<IEntity> sources = new();
+		static readonly List<IAura> auras = new();
+		static readonly List<IEntity> candidates = new();
+		static readonly List<IEntity> inRange = new();
+
+		/// <summary>One round of propagation right away - for a change made while the game is frozen, when no tick is coming to pick it up.</summary>
+		public static void PropagateNow()
+		{
 			// Snapshot - a Propagate call below can cause an Aura to expire/Deregister mid-loop (Grant/
-			// Leave can fire OnExpired synchronously, same reentrancy concern Entity.Tick's own Buffs
-			// ToList() already guards against), which would otherwise mutate sourceCounts.Keys while
-			// still being enumerated.
-			foreach (IEntity source in sourceCounts.Keys.ToList())
-			{
-				PropagateFrom(source);
-			}
+			// Leave can fire OnExpired synchronously, same reentrancy concern Entity.Tick's own loops
+			// already guard against), which would otherwise mutate sourceCounts while it's enumerated.
+			sources.Clear();
+			sources.AddRange(sourceCounts.Keys);
+			foreach (IEntity source in sources) PropagateFrom(source);
 		}
 
 		static void PropagateFrom(IEntity source)
 		{
-			List<IAura> auras = source.Buffs.OfType<IAura>().Where(a => !a.IsInstance).ToList();
-			if (auras.Count == 0) return; // Every Aura this source had has since expired - Unregister just hasn't caught up (or the count is still >0 from a race); nothing to do either way.
+			auras.Clear();
+			float maxRange = 0;
+			foreach (IBuff buff in source.Buffs)
+			{
+				if (buff is not IAura { IsInstance: false } aura) continue;
+				auras.Add(aura);
+				maxRange = Mathf.Max(maxRange, aura.Range);
+			}
+
+			// A killed Monster never deregisters its Skills, so without this its Aura outlived it.
+			if (source.HasLeftField)
+			{
+				foreach (IAura aura in auras) aura.RevokeAll();
+				sourceCounts.Remove(source);
+				return;
+			}
+			if (auras.Count == 0) return; // Every Aura this source had has since expired - Unregister just hasn't caught up; nothing to do either way.
 
 			Transform sourceTransform = EntityManager.GetTransform(source);
-			if (sourceTransform == null) return; // No live Transform (not spawned as a real GameObject, or already destroyed) - can't do a spatial query.
+			if (sourceTransform == null) return; // No live Transform (not spawned as a real GameObject) - can't do a spatial query.
 
-			float maxRange = auras.Max(a => a.Range);
-			List<IEntity> candidates = EntityManager.GetEntitiesInRange(sourceTransform.position, maxRange)
-				.Where(e => e != source)
-				.ToList();
+			Vector3 centre = sourceTransform.position;
+			EntityManager.GetEntitiesInRange(centre, maxRange, candidates);
 
 			foreach (IAura aura in auras)
 			{
-				List<IEntity> inRange = candidates.Where(e => WithinRange(e, sourceTransform.position, aura.Range)).ToList();
+				inRange.Clear();
+				foreach (IEntity candidate in candidates)
+				{
+					if (candidate != source && WithinRange(candidate, centre, aura.Range)) inRange.Add(candidate);
+				}
 				aura.Propagate(source, inRange);
 			}
 		}

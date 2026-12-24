@@ -2,36 +2,24 @@ using System.Linq;
 using TowerDefence.Context;
 using TowerDefence.Entity.Skills.ActionHandler;
 using TowerDefence.Entity.Skills.Effects;
-using TowerDefence.Entity.Skills.Effects.Types.Attack;
+using TowerDefence.Manager;
 using TowerDefence.Stats;
 using UnityEngine;
-using Util.Maths;
 
 namespace TowerDefence.Entity.Tower
 {
 	/// <summary>
 	/// The Unity-side wrapper for a Tower (see EntityController) - AND its targeting/attack timing loop.
-	/// Previously split into TowerController (wiring/lifecycle) + a separate TowerAttackController
-	/// component; merged into one, since nothing ever reached into TowerAttackController independently
-	/// (`[RequireComponent]` already tied them 1:1, always-together, forever) and MonsterController
-	/// already sets the precedent of a Controller owning its own core per-frame behaviour directly
-	/// (movement, in that case) rather than splitting it into a second component.
 	///
-	/// The attack timer starts the moment Init runs (i.e. "the moment the Tower is spawned") and runs
-	/// continuously, with one deliberate exception: if it rings with no valid target in range, it doesn't
-	/// reset and keep counting down to the next scheduled tick - it pauses right there, so the instant a
-	/// target becomes available the Tower fires immediately rather than waiting out a full idle period.
-	/// This is genuinely different from the generic OnPeriodic/WrappedAction pipeline (which always ticks
-	/// on schedule regardless of targets), so this owns its own CountdownTimer rather than reusing that one.
+	/// An attack is charged up at AttackSpeed, on the simulation's steps (see CombatLoop). It's a charge
+	/// rather than a countdown so that a change of AttackSpeed counts from the moment it happens: an aura,
+	/// a slow or a level speeds up or slows down the attack already on its way, and never resets it. Once
+	/// charged with nothing in range it stays ready, so the next Monster to walk in is shot at once.
 	///
-	/// Firing calls EffectController.ApplyAction directly against the Tower's own first ProjectileAction
-	/// (found by walking its Skills), rather than going through a Trigger - there's no TriggerType that
-	/// means "the attack timer just rang and picked a target," and OnAttack is reserved for when a shot
-	/// actually *lands* (see ProjectileActionHandler's OnReach, which raises OnAttack/OnHit itself).
-	///
-	/// Targeting itself is O(every registered Entity) per Tower per frame (see
-	/// EntityManager.GetEntitiesInRange) - fine at small scale, a real spatial-partitioning pass is a
-	/// follow-up once there are enough simultaneous Towers/Monsters for it to matter.
+	/// How the attack is delivered is Tower.Weapon's business. A Tower without one (built from a plain
+	/// TowerPlan) uses the first ProjectileAction among its Skills, through EffectController directly:
+	/// there's no TriggerType that means "the attack timer just rang and picked a target," and OnAttack is
+	/// reserved for when a shot actually *lands* (see ProjectileActionHandler).
 	/// </summary>
 	public class TowerController : EntityController
 	{
@@ -41,21 +29,16 @@ namespace TowerDefence.Entity.Tower
 		[Header("Default (used only if Init isn't called first)")]
 		public TowerPlan DefaultPlan;
 
-		CountdownTimer attackTimer;
-		bool paused;
+		/// <summary>0 to 1: how close the next attack is.</summary>
+		public double Charge { get; private set; }
 
-		/// <summary>Sets the typed tower reference, runs the base EntityController wiring (Position Registry), and starts the attack timer - the three things a real Tower GameObject needs to actually target/fire, none of which anything wired up before either of these classes existed.</summary>
+		/// <summary>Sets the typed tower reference and runs the base EntityController wiring (Position Registry). The first attack takes a full charge, so picking a Tower up and putting it down again gains nothing.</summary>
 		public void Init(Tower tower)
 		{
 			this.tower = tower;
+			tower.Weapon ??= new SkillWeapon(tower);
 			Initiate(tower);
-
-			attackTimer = new CountdownTimer(AttackInterval(), true);
-			attackTimer.OnRing += OnRing;
-			attackTimer.Start();
 		}
-
-		float AttackInterval() => 1f / Mathf.Max(0.01f, (float)(double)tower.GetStat(StatType.AttackSpeed));
 
 		void Start()
 		{
@@ -67,134 +50,117 @@ namespace TowerDefence.Entity.Tower
 			}
 		}
 
-		// The simulation's own clock, not Update: that's what makes 3x the same fight as 1x, and frozen mean frozen.
-		void OnEnable() => TowerDefence.Manager.TickManager.OnTick += Step;
-		void OnDisable() => TowerDefence.Manager.TickManager.OnTick -= Step;
+		void OnEnable() => CombatLoop.Add(this);
+		void OnDisable() => CombatLoop.Remove(this);
 
-		void Step(float dt)
+		/// <summary>One simulation step - see CombatLoop.</summary>
+		public void Step(float dt)
 		{
-			if (attackTimer == null || tower.HasLeftField) return; // Init hasn't run yet, or it's gone and only waiting to be destroyed
+			if (tower == null || tower.HasLeftField || tower.Disabled) return;
+			tower.Weapon.Tick(dt);
 
-			IEntity target = FindTarget();
+			double speed = (double)tower.GetStat(StatType.AttackSpeed);
+			if (speed <= 0) return; // Stunned, or it never attacks
 
-			if (target == null)
+			Charge += speed * dt;
+			while (Charge >= 1)
 			{
-				if (!paused)
+				Battlefield.Walker target = FindTarget();
+				if (target == null)
 				{
-					attackTimer.Pause();
-					paused = true;
+					Charge = 1;
+					return;
 				}
-				return;
+				Charge -= 1;
+				tower.Weapon.Fire(target);
 			}
-
-			if (paused)
-			{
-				attackTimer.Resume();
-				paused = false;
-			}
-
-			attackTimer.Tick(dt);
 		}
 
-		void OnRing(CountdownTimer timer)
-		{
-			// Re-read every shot (the timer resets to this right after ringing) so AttackSpeed bought in the
-			// Upgrade Centre, or granted by a Buff, takes effect on a Tower that's already placed.
-			timer.countdownTime = AttackInterval();
-
-			IEntity target = FindTarget();
-			if (target == null) return; // shouldn't normally happen (Update pauses first) - defensive
-
-			Fire(target);
-		}
-
-		IEntity FindTarget()
+		/// <summary>Whom it would shoot right now, or null.</summary>
+		public Battlefield.Walker FindTarget()
 		{
 			TowerPlan plan = (TowerPlan)tower.Plan;
 			float range = (float)(double)tower.GetStat(StatType.Range);
+			float reach = range * range;
+			Vector3 here = transform.position;
 
-			var candidates = EntityManager.GetEntitiesInRange(transform.position, range)
-				.Where(e => e != (IEntity)tower)
-				.Where(e => e is Monster.Monster && !e.HasLeftField)
-				.Where(e => plan.TargetingTags.Count == 0 || plan.TargetingTags.Any(e.HasTag))
-				.ToList();
+			Battlefield.Walker best = null;
+			double bestScore = 0;
+			var walkers = Battlefield.Walkers;
+			for (int i = 0; i < walkers.Count; i++)
+			{
+				Battlefield.Walker walker = walkers[i];
+				float distance = Battlefield.SqrDistance(walker.Position, here);
+				if (distance > reach || !walker.CanBeHit || !MayTarget(plan, walker.Monster)) continue;
 
-			return Prioritise(candidates, plan.Targetting);
+				double score = Score(plan.Targetting, walker, distance);
+				if (best != null)
+				{
+					if (walker.Monster.TargetedLast != best.Monster.TargetedLast)
+					{
+						if (walker.Monster.TargetedLast) continue;
+					}
+					else if (score > bestScore || (score == bestScore && walker.Left >= best.Left)) continue;
+				}
+				best = walker;
+				bestScore = score;
+			}
+			return best;
 		}
 
-		IEntity Prioritise(System.Collections.Generic.List<IEntity> candidates, Tower.Targetting targetting)
+		static bool MayTarget(TowerPlan plan, Monster.Monster monster)
 		{
-			if (candidates.Count == 0) return null;
+			if (plan.TargetingTags.Count == 0) return true;
+			foreach (Tag tag in plan.TargetingTags) if (monster.HasTag(tag)) return true;
+			return false;
+		}
 
+		/// <summary>Lowest wins; whoever is closest to the Core breaks a tie.</summary>
+		double Score(Tower.Targetting targetting, Battlefield.Walker walker, float sqrDistance)
+		{
+			DepletableStat health = walker.Monster.StatBlock.Health;
 			switch (targetting)
 			{
-				case Tower.Targetting.health:
-					return candidates.OrderBy(e => (double)e.GetStat(StatType.Health)).First();
-
-				case Tower.Targetting.percentageHealth:
-					return candidates.OrderBy(e => PercentHealth(e)).First();
-
-				case Tower.Targetting.debuffed:
-					return candidates.FirstOrDefault(e => e.Buffs.Any(b => !b.IsPositive)) ?? candidates.First();
-
-				case Tower.Targetting.distance:
-					// "Closest to the end [of its path]" per the design discussion - real now that
-					// MonsterController tracks its own path progress (see RemainingNodes).
-					return candidates.OrderBy(RemainingNodes).First();
-
-				case Tower.Targetting.proximity:
-				default:
-					return candidates.OrderBy(e => Vector3.Distance(EntityManager.GetTransform(e).position, transform.position)).First();
+				// As logs, which order the same and can't overflow.
+				case Tower.Targetting.health: return LogHealth(health);
+				case Tower.Targetting.strongest: return -LogHealth(health);
+				case Tower.Targetting.percentageHealth: return Util.Maths.ddouble.Ratio(health.Current, health.Value);
+				case Tower.Targetting.debuffed: return walker.Monster.Statuses.Count > 0 || HasDebuff(walker.Monster) ? 0 : 1;
+				case Tower.Targetting.fresh: return walker.Monster.HasStatusFrom(tower) ? 1 : 0;
+				case Tower.Targetting.proximity: return sqrDistance;
+				default: return walker.Left;
 			}
 		}
 
-		double PercentHealth(IEntity entity)
+		static double LogHealth(DepletableStat health) =>
+			health.Current.Mantissa <= 0 ? double.MinValue : System.Math.Log10(health.Current.Mantissa) + health.Current.Exponent;
+
+		static bool HasDebuff(Monster.Monster monster)
 		{
-			double max = (double)entity.GetStat(StatType.Health);
-			if (max <= 0) return 0;
-			return (double)entity.StatBlock.GetCurrent(StatType.Health) / max;
+			foreach (var buff in monster.Buffs) if (!buff.IsPositive) return true;
+			return false;
 		}
 
-		/// <summary>Nodes left on entity's own path (MonsterController.RemainingNodes) - int.MaxValue (sorts last) if it has no MonsterController/Transform/path, so a malformed candidate never wins "closest to the end" by default.</summary>
-		int RemainingNodes(IEntity entity)
+		/// <summary>The attack of a Tower that has only Skills to go by - STUB: with several attack Skills there's no way to pick "the" basic attack yet, this just grabs whichever comes first.</summary>
+		class SkillWeapon : IWeapon
 		{
-			Transform entityTransform = EntityManager.GetTransform(entity);
-			Monster.MonsterController controller = entityTransform != null ? entityTransform.GetComponent<Monster.MonsterController>() : null;
-			return controller != null ? controller.RemainingNodes : int.MaxValue;
-		}
+			readonly Tower tower;
+			public SkillWeapon(Tower tower) => this.tower = tower;
 
-		void Fire(IEntity target)
-		{
-			IAction attackAction = FindAttackAction();
-			if (attackAction == null) return;
+			public void Tick(float dt) { }
 
-			Vector3 sourcePosition = transform.position;
-			Vector3 targetPosition = EntityManager.GetTransform(target)?.position ?? sourcePosition;
-
-			TriggerContext ctx = new TriggerContext
+			public void Fire(Battlefield.Walker target)
 			{
-				Entity = tower,
-				Target = target,
-				SourcePosition = sourcePosition,
-				TargetPosition = targetPosition,
-			};
-			EffectController.ApplyAction(ctx, tower, attackAction);
-		}
-
-		/// <summary>First ProjectileAction found across every Skill this Tower knows - STUB: a Tower with multiple attack skills has no way to pick "the" basic attack yet, this just grabs whichever comes first.</summary>
-		IAction FindAttackAction()
-		{
-			foreach (Skills.ISkill skill in tower.Skills)
-			{
-				foreach (IEffect effect in skill.Plan.Effects)
+				IAction attack = tower.Skills.SelectMany(skill => skill.Plan.Effects).SelectMany(effect => effect.Actions).FirstOrDefault(action => action.ActionType == ActionType.Projectile);
+				if (attack == null) return;
+				EffectController.ApplyAction(new TriggerContext
 				{
-					foreach (IAction action in effect.Actions)
-					{
-						if (action.ActionType == ActionType.Projectile) return action;
-					}
-				}
+					Entity = tower,
+					Target = target.Monster,
+					SourcePosition = EntityManager.GetTransform(tower)?.position ?? target.Position,
+					TargetPosition = target.Position,
+				}, tower, attack);
 			}
-			return null;
 		}
 	}
 }

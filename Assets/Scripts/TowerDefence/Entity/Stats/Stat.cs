@@ -935,6 +935,8 @@ namespace TowerDefence.Stats
 			GetOrCreateStatus(type).AddStatus(amount);
 		}
 
+		public void SetStatusResist(StatusType type, ddouble resist) => GetOrCreateStatus(type).Resist = resist;
+
 		public void AddRegenerable(StatType type, ddouble value = default(ddouble))
 		{
 			IStat stat = GetOrCreate(type);

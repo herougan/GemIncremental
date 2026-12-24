@@ -4,7 +4,6 @@ using System; using System.Collections.Generic; using System.Linq;
 namespace UnityEngine {
  public enum RuntimeInitializeLoadType{ AfterSceneLoad, BeforeSceneLoad, AfterAssembliesLoaded, BeforeSplashScreen, SubsystemRegistration }
  [AttributeUsage(AttributeTargets.Method)] public class RuntimeInitializeOnLoadMethodAttribute:Attribute{ public RuntimeInitializeOnLoadMethodAttribute(){} public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType t){} }
- public static class PlayerPrefs{ public static Dictionary<string,int> Ints=new(); public static int GetInt(string k,int d=0)=>Ints.TryGetValue(k,out var v)?v:d; public static void SetInt(string k,int v)=>Ints[k]=v; public static void Save(){} }
 
  public struct Vector4{ public float x,y,z,w; public Vector4(float a,float b,float c,float d){x=a;y=b;z=c;w=d;} }
  public struct Color32{ public byte r,g,b,a; public static implicit operator Color32(Color c)=>new(){r=B(c.r),g=B(c.g),b=B(c.b),a=B(c.a)}; static byte B(float f)=>(byte)Math.Round(Math.Clamp(f,0,1)*255); }

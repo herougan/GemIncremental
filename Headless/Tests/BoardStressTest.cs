@@ -73,7 +73,7 @@ static class BoardStressTest
 	static int owned;
 
 	/// <summary>The same enemy with first-round Health in any round, so new gems can kill some of them on every map.</summary>
-	static EnemyDef Tame(EnemyDef def, int g) => new EnemyDef { Id = def.Id, Name = def.Name, Speed = def.Speed, Flying = def.Flying, Health = def.Health * 2 / (double)Balance.HealthScale(g) };
+	static EnemyDef Tame(EnemyDef def, int g) => new EnemyDef { Body = "blob", Id = def.Id, Name = def.Name, Speed = def.Speed, Flying = def.Flying, Health = def.Health * 2 / (double)Balance.HealthScale(g) };
 
 	static void Did(string what) { last = what; tally[what] = tally.GetValueOrDefault(what) + 1; }
 

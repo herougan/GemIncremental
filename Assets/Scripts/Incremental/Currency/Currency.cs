@@ -17,6 +17,9 @@ namespace Incremental.Currency
 		public string Symbol { get; private set; }
 		public ddouble Amount { get; private set; }
 
+		/// <summary>Whatever changed it: the wallet, the old Upgrade Menu, a load. GemTD.Wallet passes it on, so the UI hears about gold however it moved.</summary>
+		public event Action Changed;
+
 		public Currency(string name, string symbol, ddouble amount = default(ddouble))
 		{
 			if (string.IsNullOrEmpty(name))
@@ -27,7 +30,7 @@ namespace Incremental.Currency
 			{
 				throw new ArgumentException("Currency symbol cannot be null or empty", nameof(symbol));
 			}
-			if ((double)amount < 0)
+			if (amount < 0)
 			{
 				throw new ArgumentOutOfRangeException(nameof(amount), "Amount cannot be negative");
 			}
@@ -38,25 +41,33 @@ namespace Incremental.Currency
 
 		public void Add(ddouble amount)
 		{
-			if ((double)amount < 0)
+			if (amount < 0)
 			{
 				throw new ArgumentOutOfRangeException(nameof(amount), "Amount to add cannot be negative");
 			}
-			Amount += amount;
+			Set(Amount + amount);
 		}
 
 		public bool Subtract(ddouble amount)
 		{
-			if ((double)amount < 0)
+			if (amount < 0)
 			{
 				throw new ArgumentOutOfRangeException(nameof(amount), "Amount to subtract cannot be negative");
 			}
-			if ((double)Amount >= (double)amount)
-			{
-				Amount -= amount;
-				return true;
-			}
-			return false; // Not enough currency
+			// == forgives the last digits, < doesn't: 50 has to buy something that costs 50, however each came about.
+			bool all = Amount == amount;
+			if (Amount < amount && !all) return false; // Not enough currency
+			Set(all ? 0 : Amount - amount);
+			return true;
+		}
+
+		/// <summary>Replaces the amount outright: loading a save, not playing.</summary>
+		public void Set(ddouble amount)
+		{
+			// One NaN would poison every later sum and then the save file, so it stops here.
+			if (!amount.IsFinite || amount < 0) throw new ArgumentOutOfRangeException(nameof(amount), $"{Name} cannot be {amount.Mantissa}e{amount.Exponent}");
+			Amount = amount;
+			Changed?.Invoke();
 		}
 
 		/// <summary>Human-facing display - see ddouble.PrettyPrint (plain+commas below a million, K/M/B/T/... above).</summary>

@@ -67,9 +67,9 @@ namespace TowerDefence.Manager
 			WorldProgress ??= new WorldProgress();
 			Run ??= new RunState(StartingLives);
 
-			// Foundry is the first IEnhancementSystem - future ones (Achievements, Compendium, Forge,
-			// Collection, Research Centre, ...) register here the same way as they're built.
-			if (firstInit) EntityManager.RegisterEnhancementSystem(Player.Foundry);
+			// The forges are IEnhancementSystems - future ones (Achievements, Compendium, Collection, ...)
+			// register here the same way as they're built.
+			if (firstInit) Player.Forges.Install();
 		}
 
 		/// <summary>

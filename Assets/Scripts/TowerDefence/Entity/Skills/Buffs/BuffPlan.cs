@@ -14,6 +14,9 @@ namespace TowerDefence.Entity.Skills.Buffs
 {
 	#region Class and Enums
 
+	/// <summary>Which side an Aura reaches.</summary>
+	public enum AuraTargets { Everyone, Towers, Monsters }
+
 	[CreateAssetMenu(fileName = "Skill", menuName = "TowerDefence/Skills/Buff")]
 	public class BuffPlan : SkillPlan
 	{
@@ -30,6 +33,7 @@ namespace TowerDefence.Entity.Skills.Buffs
 		[field: SerializeField] public bool AuraAffectSelf { get; set; }
 		[field: SerializeField] public bool AuraAffectOthers { get; set; } = true;
 		[field: SerializeField] public bool AuraSpreading { get; set; }
+		[field: SerializeField] public AuraTargets AuraTargets { get; set; }
 		// 0 = removed the instant an entity leaves Range; >0 = they keep it as a normal expiring Buff
 		// for this many more seconds after leaving (see Aura.Leave/IBuff.SetDuration).
 		[field: SerializeField] public float AuraLingerDuration { get; set; }
