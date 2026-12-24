@@ -8,8 +8,8 @@ namespace GemTD
 	public enum EnemyPose { None, Buried, Faded, Heap, Curled, Casting }
 
 	/// <summary>
-	/// Makes one model move like what it is: hop, waddle, slither, flap. All from code, since the models have
-	/// no bones, and all from the distance walked and the simulation's own clock, so it freezes and speeds up
+	/// Makes one model move like what it is: hop, waddle, slither, flap. This moves the whole of it and
+	/// EnemyLimbs its legs, wings and wheels. All from code, since the models have no bones, and all from the distance walked and the simulation's own clock, so it freezes and speeds up
 	/// with the fight without knowing about either. Only ever touches the model under the enemy, never the
 	/// enemy: nothing here can change a rule.
 	/// </summary>
@@ -51,6 +51,7 @@ namespace GemTD
 		readonly List<Renderer> skins = new();
 		readonly List<Color> colours = new();
 		Gait gait;
+		EnemyLimbs limbs;
 		float size, targetSize, yaw, offbeat, flying;
 		bool flashing;
 
@@ -69,6 +70,7 @@ namespace GemTD
 			flying = gait.Hover;
 			offbeat = (unit.Seed & 0xFFFF) * 0.618034f % 1f;
 			Collect(pivot);
+			limbs = new EnemyLimbs(pivot, unit.Def);
 			Face(1f);
 			Place();
 		}
@@ -159,6 +161,7 @@ namespace GemTD
 			pivot.position = new Vector3(at.x, at.y + height * size, at.z);
 			pivot.rotation = Quaternion.Euler(gait.Pitch * swing, yaw + gait.Yaw * swing + spin, gait.Roll * swing);
 			pivot.localScale = new Vector3(wide * size, tall * size, wide * size);
+			limbs.Swing(walker.Walked * gait.Stride + offbeat, walker.Walked, unit.Age + offbeat, gait.DriftSpeed);
 		}
 
 		void Paint()
