@@ -43,8 +43,8 @@ static class MetaYearTest
 	{
 		Player average = new() { Name = "Average" }, light = new() { Name = "Light", Pace = 0.69, Minutes = 10, Attendance = 0.85, Effort = 0.3 }, dedicated = new() { Name = "Dedicated", Pace = 1.5, Minutes = 180, Effort = 1 };
 		Year a = Live(average);
-		if (args.Contains("--when")) { Console.WriteLine(string.Join("\n", a.When)); return 0; }
 		Year l = Live(light), d = Live(dedicated);
+		if (args.Contains("--when")) foreach ((string name, Year year) in new[] { ("Average", a), ("Light", l), ("Dedicated", d) }) Console.WriteLine($"{name}\n" + string.Join("\n", year.When));
 
 		double total = a.Prisms.Values.Sum();
 		t.That("Prisms for the average player: 1,300 to 1,700 a year", total >= 1300 && total <= 1700, total);

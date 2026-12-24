@@ -142,7 +142,7 @@ namespace GemTD
 			rows.AddRange(Family("streak", "streak", "Reach a daily streak of {0}", "streak",
 				(3, "Third Time Round", 1, 0), (7, "A Whole Week", 2, 2), (14, "Fortnight's Notice", 3, 0), (30, "Part of the Furniture", 5, 4), (100, "Triple Digits", 10, 5), (200, "Long Haul", 14, 6), (355, "Another Trip Round the Sun", 25, 7)));
 			rows.AddRange(Family("errands", "goals:day", "Finish {0} daily quests", "quest",
-				(10, "Helpful", 1, 0), (240, "Reliable", 5, 0), (700, "Employee of the Year", 14, 6)));
+				(10, "Helpful", 1, 0), (240, "Reliable", 4, 0), (500, "Never Says No", 7, 0), (800, "Employee of the Year", 12, 6)));
 			rows.AddRange(Family("weeklies", "goals:week", "Finish {0} weekly quests", "quest",
 				(5, "Week In, Week Out", 2, 0), (75, "Standing Appointment", 10, 5)));
 			rows.Add(One("offline.1", "offline", 250, "Money for Nothing", "Collect offline earnings 250 times", "offline", 8));
