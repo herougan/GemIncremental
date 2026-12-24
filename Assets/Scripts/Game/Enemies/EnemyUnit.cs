@@ -287,12 +287,6 @@ namespace GemTD
 			double multiplier = WeaknessTo(damage.Element);
 			if (multiplier <= 0) return Nothing(damage);
 
-			for (int i = 0; i < behaviours.Count; i++)
-			{
-				incoming = behaviours[i].Alter(damage, incoming, isHit);
-				if (damage.Evaded) return 0;
-			}
-
 			// Every hit adds its share, and a full meter dodges: 30% is three hits in ten, never a lucky
 			// streak, and the same fight every time.
 			if (dodge > 0f && isHit && !Monster.ContainStatus(StatusType.Blind) && (dodgeMeter += dodge) >= 1f)
@@ -300,7 +294,16 @@ namespace GemTD
 				dodgeMeter -= 1f;
 				return Nothing(damage);
 			}
-			return incoming * (multiplier * DamageTaken.Total);
+
+			// Tricks come last and see the hit at its full strength: one that caps a hit has to cap what a
+			// weakness makes of it, and a hit that was dodged mustn't use up a shield or a block.
+			incoming *= multiplier * DamageTaken.Total;
+			for (int i = 0; i < behaviours.Count; i++)
+			{
+				incoming = behaviours[i].Alter(damage, incoming, isHit);
+				if (damage.Evaded) return 0;
+			}
+			return incoming;
 		}
 
 		static ddouble Nothing(Damage damage)

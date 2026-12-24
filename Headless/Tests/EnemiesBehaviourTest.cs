@@ -246,6 +246,14 @@ static class EnemiesBehaviourTest
 			Took(centipede, 50);
 			return centipede.HasLeft;
 		});
+		Test("An element it's weak to doesn't get round a cap, and a dodged hit costs no layer", () =>
+		{
+			EnemyUnit centipede = Spawn("royal_centipede"), octo = Spawn("octo_brawler", affixes: "elusive");
+			for (int i = 0; i < 4; i++) if (!Near(Took(centipede, 50, ElementType.Fire), 0.2, 1e-6)) return false;
+			int landed = 0;
+			for (int i = 0; i < 10; i++) if (!Hit(octo, 1).Evaded) landed++;
+			return landed == 8 && octo.HealthFraction == 1 && octo.ShieldFraction == 0;
+		});
 		Test("Riot Shield: stops seven tenths from the front, nothing from behind", () =>
 		{
 			EnemyUnit riot = Spawn("riot_shield", ahead: 5);
