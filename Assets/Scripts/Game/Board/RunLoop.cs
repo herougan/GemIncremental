@@ -318,38 +318,28 @@ namespace GemTD
 
 		#region Kills and leaks
 
-		// Dropped from the factory's books at the end of the step, so every listener to the same event can still look them up.
-		readonly List<IEntity> gone = new();
+		// EntityWaveManager tells the rest of the game about both (GameEvents.EnemyKilled, EnemyLeaked). It hears
+		// of them after this does, being made later, so by then the Core has already taken the hit.
 
 		void OnDeath(TriggerContext context)
 		{
 			if (context.Entity is not Monster monster || Phase == RunPhase.Idle) return;
-			EnemyDef def = EnemyFactory.DefOf(monster);
 			gone.Add(monster);
-
 			// Bounties pays it out; this only measures. Same bonus, so the rate is what lands in the wallet.
 			recentGold += monster.GetStat(StatType.Reward) * (ddouble)(1 + Game.NodeValue(ForgeId.Treasury, "gold_gain"));
-			if (def != null) GameEvents.RaiseEnemyKilled(def, PositionOf(monster));
 		}
 
 		void OnReached(TriggerContext context)
 		{
 			if (context.Entity is not Monster monster || Phase != RunPhase.Fighting) return;
-			EnemyDef def = EnemyFactory.DefOf(monster);
 			gone.Add(monster);
-
-			Vector3 at = PositionOf(monster);
 			HurtCore((double)monster.GetStat(StatType.Attack));
-			if (def != null) GameEvents.RaiseEnemyLeaked(def, at);
 			ThornPulse();
 			Changed?.Invoke();
 		}
 
-		static Vector3 PositionOf(IEntity entity)
-		{
-			Transform place = EntityManager.GetTransform(entity);
-			return place != null ? place.position : Vector3.zero;
-		}
+		// Dropped from the factory's books at the end of the step, so every listener to the same event can still look them up.
+		readonly List<IEntity> gone = new();
 
 		#endregion Kills and leaks
 

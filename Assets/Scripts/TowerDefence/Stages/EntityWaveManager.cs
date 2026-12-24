@@ -96,7 +96,15 @@ namespace TowerDefence.Stages
 			// OnDeath (killed) and OnReached (walked to the Destination - see MonsterController.
 			// ReachedDestination) are both "no longer active on the field," so both decrement - this one
 			// handler is subscribed to both TriggerTypes above rather than checking ctx.TriggerType itself.
-			if (ctx.Entity is Monster monster) alive.Remove(monster);
+			if (ctx.Entity is not Monster monster) return;
+			alive.Remove(monster);
+
+			GemTD.EnemyDef def = GemTD.EnemyFactory.DefOf(monster);
+			if (def == null) return;
+			Transform place = EntityManager.GetTransform(monster);
+			Vector3 at = place != null ? place.position : Vector3.zero;
+			if (ctx.TriggerType == TriggerType.OnDeath) GemTD.GameEvents.RaiseEnemyKilled(def, at);
+			else GemTD.GameEvents.RaiseEnemyLeaked(def, at);
 		}
 
 		/// <summary>

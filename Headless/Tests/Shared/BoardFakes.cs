@@ -126,7 +126,6 @@ static class BoardFakes
 		managers.AddComponent<EntityManager>();
 		managers.AddComponent<TickManager>();
 		managers.AddComponent<GameManager>();
-		managers.AddComponent<EntityWaveManager>();
 
 		Game.Inventory = Bag = new Inventory();
 		foreach (string gem in gems) Bag.Grant(gem, GrantReason.Starter);
@@ -134,6 +133,7 @@ static class BoardFakes
 		Game.Run = Run = new RunLoop(TheBoard) { Compose = Waves };
 		TheBoard.Attach();
 		Run.Attach();
+		managers.AddComponent<EntityWaveManager>();
 	}
 
 	/// <summary>Plain waves: a growing crowd, runners from the third round, a brute to finish each round.</summary>

@@ -85,9 +85,11 @@ static class BoardRunTest
 		Bag.Gems[0].Level = 20;
 		int defeats = 0, leaks = 0;
 		GameEvents.Defeated += () => defeats++;
-		GameEvents.EnemyLeaked += (def, at) => leaks++;
+		double coreSeen = 0;
+		GameEvents.EnemyLeaked += (def, at) => { leaks++; coreSeen = Run.CoreHealth; };
 		Run.StartRun();
 		Until(() => leaks > 0);
+		T("whoever hears of a leak finds the Core already hit", coreSeen < Run.CoreMaxHealth);
 		T("a leak costs the enemy's Attack", Math.Abs(Run.CoreMaxHealth - Run.CoreHealth - (double)Balance.AttackScale(2)) < 0.01, $"{Run.CoreHealth:0.###} of {Run.CoreMaxHealth}");
 		Until(() => Run.Phase == RunPhase.Defeated);
 		T("an empty Core is a defeat, told once, and clears the field", defeats == 1 && Run.CoreHealth == 0 && !Enemies().Any() && Run.EnemiesLeft == 0 && Run.GlobalRound == 2);

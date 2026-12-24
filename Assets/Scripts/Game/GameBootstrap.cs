@@ -60,7 +60,6 @@ namespace GemTD
 
 			Manager<EntityManager>();
 			Manager<TickManager>();
-			Manager<EntityWaveManager>();
 			Manager<GameManager>(); // Makes Player, which owns the gold and the forges.
 
 			Call("GemTD.MetaSystems", "Install");
@@ -74,6 +73,7 @@ namespace GemTD
 			foreach (ISaveable part in new ISaveable[] { Board, Run, Mulligan }) Game.Save?.Register(part);
 			Board.Attach();
 			Run.Attach();
+			Manager<EntityWaveManager>(); // After Run has its ear to the ground: see RunLoop.OnReached.
 			Mulligan.Attach();
 			Call(typeof(Player.Player).GetProperty("Forges")?.GetValue(GameManager.Instance.Player), "Install"); // Again, now that there's a save to join.
 
