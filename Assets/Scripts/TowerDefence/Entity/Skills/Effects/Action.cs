@@ -5,9 +5,11 @@ using TowerDefence.Entity.Skills.ActionHandler;
 using TowerDefence.Entity.Skills.Buffs;
 using TowerDefence.Entity.Skills.Keywords;
 using TowerDefence.Stats;
+#if UNITY_EDITOR
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine.UIElements;
+#endif
 using Util.Maths;
 
 namespace TowerDefence.Entity.Skills.Effects
@@ -99,6 +101,7 @@ namespace TowerDefence.Entity.Skills.Effects
 	}
 
 
+#if UNITY_EDITOR
 	[CustomPropertyDrawer(typeof(Action))]
 	public class EffectDrawer : PropertyDrawer
 	{
@@ -118,5 +121,6 @@ namespace TowerDefence.Entity.Skills.Effects
 			return container;
 		}
 	}
+#endif
 
 }

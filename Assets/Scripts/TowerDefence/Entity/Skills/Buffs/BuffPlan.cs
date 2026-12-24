@@ -4,7 +4,9 @@ using TowerDefence.Entity.Resources;
 using TowerDefence.Entity.Skills.Effects;
 using TowerDefence.Entity.Skills.Passives;
 using TowerDefence.Stats;
+#if UNITY_EDITOR
 using UnityEditor;
+#endif
 using UnityEngine;
 using Util.Serialisation;
 
@@ -49,6 +51,7 @@ namespace TowerDefence.Entity.Skills.Buffs
 	}
 
 
+#if UNITY_EDITOR
 #if UNITY_EDITOR
 	[CustomEditor(typeof(BuffPlan))]
 	public class BuffPlanEditor : Editor
@@ -143,6 +146,7 @@ namespace TowerDefence.Entity.Skills.Buffs
 			}
 		}
 	}
+#endif
 
 
 #endif

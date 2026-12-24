@@ -1,0 +1,492 @@
+using System;
+using System.Collections.Generic;
+using TowerDefence.Stats;
+using UnityEngine;
+using Util.Maths;
+
+namespace GemTD
+{
+	// What the UI, quests, save and tests may call. Each interface has one implementer, registered on
+	// Game at boot. The UI only ever talks to these, so it can be built and tested against fakes.
+
+	#region Money
+
+	public enum CurrencyKind { Gold, Dust, Prism }
+
+	public interface IWallet
+	{
+		ddouble Get(CurrencyKind kind);
+		bool CanAfford(CurrencyKind kind, ddouble amount);
+		void Add(CurrencyKind kind, ddouble amount);
+		/// <summary>False, and nothing spent, if there isn't enough.</summary>
+		bool TrySpend(CurrencyKind kind, ddouble amount);
+		event Action<CurrencyKind> Changed;
+	}
+
+	#endregion Money
+
+	#region Gems
+
+	/// <summary>One gem the player owns. It outlives a lost run; the Tower on the field is built from it.</summary>
+	[Serializable]
+	public class GemInstance
+	{
+		public string Uid = Guid.NewGuid().ToString("N");
+		public string DefId;
+		public int Level = 1;
+		public bool OnBoard;
+		/// <summary>Tile, only meaningful while OnBoard.</summary>
+		public int X, Y;
+		/// <summary>Uids of socketed runes.</summary>
+		public List<string> Runes = new();
+		/// <summary>Never offered for fusing or scrapping while set.</summary>
+		public bool Locked;
+		public bool IsNew = true;
+
+		public GemDef Def => GemLibrary.Get(DefId);
+		public Vector2Int Tile => new Vector2Int(X, Y);
+	}
+
+	public enum GrantReason { Starter, Daily, Mulligan, Quest, Achievement, Trophy, Fusion, Other }
+
+	public interface IInventory
+	{
+		IReadOnlyList<GemInstance> All { get; }
+		IEnumerable<GemInstance> OnBoard { get; }
+		IEnumerable<GemInstance> Stored { get; }
+		int BoardSlots { get; }
+		int StorageSlots { get; }
+		/// <summary>Always succeeds: with storage full the gem waits in Overflow until there's room, never lost.</summary>
+		GemInstance Grant(string defId, GrantReason reason, int level = 1);
+		IReadOnlyList<GemInstance> Overflow { get; }
+		bool HasDiscovered(string defId);
+		int DiscoveredCount { get; }
+		ddouble ScrapValue(GemInstance gem);
+		/// <summary>Turns a stored, unlocked gem into Dust.</summary>
+		bool Scrap(GemInstance gem);
+		event Action Changed;
+	}
+
+	public interface IGemLevels
+	{
+		int MaxLevel(GemInstance gem);
+		ddouble Cost(GemInstance gem, int levels = 1);
+		/// <summary>How many levels the player can afford right now, up to the cap.</summary>
+		int Affordable(GemInstance gem);
+		bool LevelUp(GemInstance gem, int levels = 1);
+		/// <summary>Effective values with every bonus in, for display: Attack, AttackSpeed, Range, CritChance, CritDamage.</summary>
+		ddouble Stat(GemInstance gem, StatType stat);
+		ddouble DamagePerSecond(GemInstance gem);
+	}
+
+	public class FusionOption
+	{
+		public GemDef Result;
+		/// <summary>One entry per ingredient slot: every owned gem that could fill it.</summary>
+		public List<List<GemInstance>> Slots = new();
+	}
+
+	public interface IFusion
+	{
+		/// <summary>Everything that can be fused right now from board, storage and overflow.</summary>
+		IReadOnlyList<FusionOption> Available();
+		/// <summary>Recipes that use this gem type, whether or not they can be made yet.</summary>
+		IReadOnlyList<GemDef> UsesOf(string defId);
+		/// <summary>The ingredients that would be consumed: the anchor if given, then the least valuable for each other slot. Null if it can't be made.</summary>
+		List<GemInstance> Preview(FusionOption option, GemInstance anchor = null);
+		int ResultLevel(FusionOption option, GemInstance anchor = null);
+		/// <summary>Consumes and creates. Lands on the anchor's tile if it's on the board, else in storage.</summary>
+		GemInstance Fuse(FusionOption option, GemInstance anchor = null);
+	}
+
+	#endregion Gems
+
+	#region Board and run
+
+	public interface IBoard
+	{
+		TowerDefence.Map.Map Map { get; }
+		Vector3 TileToWorld(Vector2Int tile);
+		Vector2Int WorldToTile(Vector3 world);
+
+		GemInstance GemAt(Vector2Int tile);
+		/// <summary>Null if allowed, else the reason in player words.</summary>
+		string WhyNotPlace(GemInstance gem, Vector2Int tile);
+		/// <summary>From storage or overflow, or a move if it's already on the board. Dropping onto another gem swaps the two.</summary>
+		bool Place(GemInstance gem, Vector2Int tile);
+		string WhyNotStore(GemInstance gem);
+		bool Store(GemInstance gem);
+
+		int RocksPlaced { get; }
+		int RockLimit { get; }
+		bool HasRock(Vector2Int tile);
+		/// <summary>Null if allowed. A rock may never leave a source, or a living walker, without a route to the Core.</summary>
+		string WhyNotRock(Vector2Int tile);
+		bool PlaceRock(Vector2Int tile);
+		bool RemoveRock(Vector2Int tile);
+
+		/// <summary>The route ground enemies walk from each source, for the path preview.</summary>
+		IReadOnlyList<IReadOnlyList<Vector2Int>> Routes { get; }
+		/// <summary>The routes if a rock went here, or null if it's refused.</summary>
+		IReadOnlyList<IReadOnlyList<Vector2Int>> RoutesWithRock(Vector2Int tile);
+
+		event Action Changed;
+	}
+
+	public enum RunPhase { Idle, Fighting, Between, Defeated }
+
+	public interface IRunLoop
+	{
+		/// <summary>0-based global round being fought.</summary>
+		int GlobalRound { get; }
+		int World { get; }
+		ZoneDef Zone { get; }
+		int StageInZone { get; }
+		int RoundInStage { get; }
+		int WaveInRound { get; }
+		/// <summary>Furthest round ever cleared, plus one: the pacing number everything is balanced on.</summary>
+		int BestRound { get; }
+		RunPhase Phase { get; }
+		int EnemiesLeft { get; }
+
+		double CoreHealth { get; }
+		double CoreMaxHealth { get; }
+
+		/// <summary>Stops the simulation while every board, fusion and shop action keeps working.</summary>
+		bool Frozen { get; set; }
+		/// <summary>1, 2 or 3.</summary>
+		int Speed { get; set; }
+		int MaxSpeed { get; }
+		/// <summary>Repeat the best cleared stage instead of pushing on.</summary>
+		bool Farming { get; set; }
+
+		void StartRun();
+		/// <summary>Jump to the start of any stage already reached.</summary>
+		bool GoToStage(int globalStage);
+		ddouble GoldPerMinute { get; }
+		event Action Changed;
+	}
+
+	/// <summary>Pick one of a few random gems after a stage clear.</summary>
+	public interface IMulligan
+	{
+		IReadOnlyList<GemDef> Choices { get; }
+		int PendingPicks { get; }
+		int RerollsLeft { get; }
+		bool Reroll();
+		GemInstance Pick(int index);
+		event Action Changed;
+	}
+
+	#endregion Board and run
+
+	#region Forges
+
+	public enum ForgeId { Foundry, Attunement, Architect, GemCutter, Treasury, Runeforge, Research, Sanctum }
+
+	/// <summary>One upgradable line in a forge.</summary>
+	public class ForgeNode
+	{
+		public string Id;
+		public string Name;
+		/// <summary>What it does, in player words, without numbers.</summary>
+		public string Description;
+		public string Icon;
+		public CurrencyKind Currency;
+		public int Level;
+		/// <summary>0 means no cap.</summary>
+		public int MaxLevel;
+		public Func<int, ddouble> CostAt;
+		/// <summary>The total effect at a level as display text, e.g. "+12% attack".</summary>
+		public Func<int, string> EffectAt;
+		/// <summary>Total effect at a level as a number, e.g. 0.12.</summary>
+		public Func<int, double> ValueAt;
+		/// <summary>Furthest round needed before it shows as buyable.</summary>
+		public int UnlockRound;
+		public double Value => ValueAt(Level);
+		public bool IsMaxed => MaxLevel > 0 && Level >= MaxLevel;
+	}
+
+	public interface IForge
+	{
+		ForgeId Id { get; }
+		string Name { get; }
+		string Tagline { get; }
+		IReadOnlyList<ForgeNode> Nodes { get; }
+		bool IsUnlocked(ForgeNode node);
+		ddouble Cost(ForgeNode node, int levels = 1);
+		int Affordable(ForgeNode node);
+		bool Buy(ForgeNode node, int levels = 1);
+		event Action Changed;
+	}
+
+	[Serializable]
+	public class Rune
+	{
+		public string Uid = Guid.NewGuid().ToString("N");
+		/// <summary>0 common to 4 legendary.</summary>
+		public int Rarity;
+		public int Power;
+		public List<RuneAffix> Affixes = new();
+		public bool Locked;
+		public string Name;
+	}
+
+	[Serializable]
+	public class RuneAffix
+	{
+		public StatType Stat;
+		public double Value;
+		/// <summary>None applies to any gem.</summary>
+		public ElementType Element = ElementType.None;
+		public string Text;
+	}
+
+	public interface IRuneforge : IForge
+	{
+		IReadOnlyList<Rune> Runes { get; }
+		int RuneCapacity { get; }
+		ddouble CraftCost { get; }
+		Rune Craft();
+		ddouble RerollCost(Rune rune);
+		bool Reroll(Rune rune);
+		ddouble MeltValue(Rune rune);
+		bool Melt(Rune rune);
+		int SocketsOf(GemInstance gem);
+		bool Socket(GemInstance gem, Rune rune);
+		bool Unsocket(GemInstance gem, Rune rune);
+		GemInstance WornBy(Rune rune);
+	}
+
+	public class ResearchProject
+	{
+		public ForgeNode Node;
+		public DateTime StartedUtc;
+		public DateTime DoneUtc;
+	}
+
+	public interface IResearchLab : IForge
+	{
+		int QueueSlots { get; }
+		IReadOnlyList<ResearchProject> Running { get; }
+		TimeSpan Duration(ForgeNode node);
+		bool Start(ForgeNode node);
+		TimeSpan TimeLeft(ResearchProject project);
+	}
+
+	#endregion Forges
+
+	#region Meta
+
+	/// <summary>Shared by quests and achievements.</summary>
+	public class Goal
+	{
+		public string Id;
+		public string Title;
+		public string Description;
+		public string Icon;
+		public double Target;
+		public double Progress;
+		public bool Claimed;
+		public List<Reward> Rewards = new();
+		public bool IsDone => Progress >= Target;
+	}
+
+	public class Reward
+	{
+		public CurrencyKind? Currency;
+		public ddouble Amount;
+		public string GemId;
+		/// <summary>A random gem of up to this tier, when GemId is empty.</summary>
+		public int RandomGemTier;
+		public string Text;
+	}
+
+	public interface IQuests
+	{
+		IReadOnlyList<Goal> Daily { get; }
+		IReadOnlyList<Goal> Weekly { get; }
+		/// <summary>The guided chain that teaches the game, one at a time.</summary>
+		Goal Journey { get; }
+		DateTime DailyResetUtc { get; }
+		DateTime WeeklyResetUtc { get; }
+		bool Claim(Goal goal);
+		event Action Changed;
+	}
+
+	public interface IAchievements
+	{
+		IReadOnlyList<Goal> All { get; }
+		bool Claim(Goal goal);
+		int Unclaimed { get; }
+		event Action Changed;
+	}
+
+	public interface IDailyGem
+	{
+		bool IsReady { get; }
+		TimeSpan TimeLeft { get; }
+		int Streak { get; }
+		/// <summary>The next seven days, today first: what each will hold, as far as it can be shown.</summary>
+		IReadOnlyList<Reward> Calendar { get; }
+		GemInstance Claim();
+		event Action Changed;
+	}
+
+	public class OfflineReport
+	{
+		public TimeSpan Away;
+		public TimeSpan Counted;
+		public ddouble Gold;
+		public ddouble Dust;
+	}
+
+	public interface IOffline
+	{
+		/// <summary>Null if there's nothing to collect.</summary>
+		OfflineReport Pending { get; }
+		void Collect();
+	}
+
+	public interface ICompendium
+	{
+		long Kills(string enemyId);
+		int Level(string enemyId);
+		double DamageBonus(string enemyId);
+		bool IsSeen(string enemyId);
+		event Action Changed;
+	}
+
+	/// <summary>Anything with state to keep. Save returns plain JSON; Load gets it back, or null on a new game.</summary>
+	public interface ISaveable
+	{
+		string SaveKey { get; }
+		string Save();
+		void Load(string json);
+	}
+
+	public interface ISaveSystem
+	{
+		void Register(ISaveable part);
+		void SaveNow();
+		/// <summary>False if there was no save, or it couldn't be read (the bad file is kept aside, never overwritten).</summary>
+		bool Load();
+		void Wipe();
+		string Export();
+		bool Import(string text);
+	}
+
+	public interface IAudio
+	{
+		void Music(string name);
+		void Sfx(string name, float volume = 1f);
+		float MusicVolume { get; set; }
+		float SfxVolume { get; set; }
+	}
+
+	#endregion Meta
+
+	/// <summary>The one place systems find each other. Filled by GameBootstrap, or by a test.</summary>
+	public static class Game
+	{
+		public static IWallet Wallet;
+		public static IInventory Inventory;
+		public static IGemLevels Levels;
+		public static IFusion Fusion;
+		public static IBoard Board;
+		public static IRunLoop Run;
+		public static IMulligan Mulligan;
+		public static readonly Dictionary<ForgeId, IForge> Forges = new();
+		public static IRuneforge Runeforge;
+		public static IResearchLab Research;
+		public static IQuests Quests;
+		public static IAchievements Achievements;
+		public static IDailyGem Daily;
+		public static IOffline Offline;
+		public static ICompendium Compendium;
+		public static ISaveSystem Save;
+		public static IAudio Audio;
+
+		/// <summary>A node's total effect by id, or 0 if that forge or node isn't there: the safe way for one system to read another's upgrade.</summary>
+		public static double NodeValue(ForgeId forge, string nodeId)
+		{
+			if (!Forges.TryGetValue(forge, out IForge f)) return 0;
+			foreach (ForgeNode node in f.Nodes)
+			{
+				if (node.Id == nodeId) return node.Value;
+			}
+			return 0;
+		}
+
+		public static void Reset()
+		{
+			Wallet = null; Inventory = null; Levels = null; Fusion = null; Board = null; Run = null; Mulligan = null;
+			Forges.Clear(); Runeforge = null; Research = null; Quests = null; Achievements = null; Daily = null;
+			Offline = null; Compendium = null; Save = null; Audio = null;
+			GameEvents.Clear();
+		}
+	}
+
+	/// <summary>Things that happened, for quests, achievements, audio, effects and the UI. Raise after the state has changed.</summary>
+	public static class GameEvents
+	{
+		public static event Action<int> RoundStarted, RoundCleared, StageCleared, ZoneCleared;
+		public static event Action<EnemyDef, Vector3> EnemyKilled, EnemyLeaked;
+		public static event Action<GemInstance, GrantReason> GemGained;
+		public static event Action<GemInstance> GemFused, GemLevelled, GemPlaced, GemScrapped;
+		public static event Action<string> GemDiscovered;
+		public static event Action<IForge, ForgeNode> ForgeBought;
+		public static event Action<Rune> RuneCrafted;
+		public static event Action<Vector2Int> RockPlaced;
+		public static event Action<bool> FrozenChanged;
+		public static event Action Defeated;
+		public static event Action<Goal> GoalDone, GoalClaimed;
+		/// <summary>Attacker's gem, victim, amount, crit, world position: damage numbers and hit effects.</summary>
+		public static event Action<GemInstance, EnemyDef, ddouble, bool, Vector3> HitLanded;
+
+		public static void RaiseRoundStarted(int g) => RoundStarted?.Invoke(g);
+		public static void RaiseRoundCleared(int g) => RoundCleared?.Invoke(g);
+		public static void RaiseStageCleared(int globalStage) => StageCleared?.Invoke(globalStage);
+		public static void RaiseZoneCleared(int globalZone) => ZoneCleared?.Invoke(globalZone);
+		public static void RaiseEnemyKilled(EnemyDef def, Vector3 at) => EnemyKilled?.Invoke(def, at);
+		public static void RaiseEnemyLeaked(EnemyDef def, Vector3 at) => EnemyLeaked?.Invoke(def, at);
+		public static void RaiseGemGained(GemInstance gem, GrantReason reason) => GemGained?.Invoke(gem, reason);
+		public static void RaiseGemFused(GemInstance gem) => GemFused?.Invoke(gem);
+		public static void RaiseGemLevelled(GemInstance gem) => GemLevelled?.Invoke(gem);
+		public static void RaiseGemPlaced(GemInstance gem) => GemPlaced?.Invoke(gem);
+		public static void RaiseGemScrapped(GemInstance gem) => GemScrapped?.Invoke(gem);
+		public static void RaiseGemDiscovered(string defId) => GemDiscovered?.Invoke(defId);
+		public static void RaiseForgeBought(IForge forge, ForgeNode node) => ForgeBought?.Invoke(forge, node);
+		public static void RaiseRuneCrafted(Rune rune) => RuneCrafted?.Invoke(rune);
+		public static void RaiseRockPlaced(Vector2Int tile) => RockPlaced?.Invoke(tile);
+		public static void RaiseFrozenChanged(bool frozen) => FrozenChanged?.Invoke(frozen);
+		public static void RaiseDefeated() => Defeated?.Invoke();
+		public static void RaiseGoalDone(Goal goal) => GoalDone?.Invoke(goal);
+		public static void RaiseGoalClaimed(Goal goal) => GoalClaimed?.Invoke(goal);
+		public static void RaiseHitLanded(GemInstance gem, EnemyDef def, ddouble amount, bool crit, Vector3 at) => HitLanded?.Invoke(gem, def, amount, crit, at);
+
+		/// <summary>Static events survive a scene reload (and a test), so a fresh boot drops the old listeners.</summary>
+		public static void Clear()
+		{
+			RoundStarted = RoundCleared = StageCleared = ZoneCleared = null;
+			EnemyKilled = EnemyLeaked = null;
+			GemGained = null;
+			GemFused = GemLevelled = GemPlaced = GemScrapped = null;
+			GemDiscovered = null;
+			ForgeBought = null;
+			RuneCrafted = null;
+			RockPlaced = null;
+			FrozenChanged = null;
+			Defeated = null;
+			GoalDone = GoalClaimed = null;
+			HitLanded = null;
+		}
+	}
+
+	/// <summary>Real time, replaceable in tests. Daily gems, research and offline earnings read this, never DateTime directly.</summary>
+	public static class Clock
+	{
+		public static Func<DateTime> Source = () => DateTime.UtcNow;
+		public static DateTime UtcNow => Source();
+	}
+}

@@ -29,7 +29,8 @@ namespace TowerDefence.Projectile
 		public bool Homing;
 
 		[Header("Damage")]
-		public ddouble Damage;
+		public ddouble Damage; // flat, on top of the shooter's Attack
+		public float AttackRatio = 1f; // share of the shooter's Attack stat this shot carries - what makes every +Attack source (upgrades, auras, forges) matter
 
 		[Header("VFX")]
 		public GameObject ReleaseEffect; // spawned at the source's position when the projectile launches

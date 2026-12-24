@@ -1,0 +1,942 @@
+{
+ "zones": [
+  {
+   "index": 0,
+   "id": "forest",
+   "name": "Mystic Forest",
+   "mood": "mossy green, shafts of light, jungle temple ruins"
+  },
+  {
+   "index": 1,
+   "id": "orchard",
+   "name": "Orchard Uprising",
+   "mood": "sunny farm, everything edible is angry"
+  },
+  {
+   "index": 2,
+   "id": "desert",
+   "name": "Sunken Desert",
+   "mood": "ochre dunes, tombs, heat shimmer"
+  },
+  {
+   "index": 3,
+   "id": "hive",
+   "name": "The Hive",
+   "mood": "amber wax, honeycomb, buzzing dark"
+  },
+  {
+   "index": 4,
+   "id": "ocean",
+   "name": "Atlantic Deep",
+   "mood": "blue-green caustics, wrecks, coral"
+  },
+  {
+   "index": 5,
+   "id": "marble",
+   "name": "Marble and Gold",
+   "mood": "white marble halls, gold leaf, echoes"
+  },
+  {
+   "index": 6,
+   "id": "ice",
+   "name": "Frozen Reach",
+   "mood": "pale blue, aurora, snowfall"
+  },
+  {
+   "index": 7,
+   "id": "haunted",
+   "name": "The Haunted Attic",
+   "mood": "near-black, candlelight, dust"
+  },
+  {
+   "index": 8,
+   "id": "security",
+   "name": "Security Zone",
+   "mood": "concrete, red alarms, searchlights"
+  },
+  {
+   "index": 9,
+   "id": "techno",
+   "name": "Mad Laboratory",
+   "mood": "neon, coils, conveyor belts"
+  },
+  {
+   "index": 10,
+   "id": "false_beings",
+   "name": "False Beings",
+   "mood": "flesh-pink void, unfinished shapes"
+  },
+  {
+   "index": 11,
+   "id": "hell",
+   "name": "The Last Fire",
+   "mood": "lava, basalt, ash, red sky"
+  }
+ ],
+ "enemies": [
+  {
+   "id": "slimey",
+   "name": "Slimey",
+   "zone": "forest",
+   "role": "common",
+   "body": "blob",
+   "idea": "splits in two on death"
+  },
+  {
+   "id": "dire_wolf",
+   "name": "Dire Wolf",
+   "zone": "forest",
+   "role": "common",
+   "body": "quadruped",
+   "idea": "fast pack hunter"
+  },
+  {
+   "id": "thornling",
+   "name": "Thornling",
+   "zone": "forest",
+   "role": "common",
+   "body": "plant",
+   "idea": "walking bramble, reflects a little"
+  },
+  {
+   "id": "gloom_bat",
+   "name": "Gloom Bat",
+   "zone": "forest",
+   "role": "common",
+   "body": "flyer",
+   "idea": "ignores rocks"
+  },
+  {
+   "id": "jungle_spearman",
+   "name": "Jungle Spearman",
+   "zone": "forest",
+   "role": "common",
+   "body": "biped",
+   "idea": "plain, comes in lines"
+  },
+  {
+   "id": "mushroom_hopper",
+   "name": "Mushroom Hopper",
+   "zone": "forest",
+   "role": "special",
+   "body": "biped",
+   "idea": "hops; spore cloud shortens tower range when it dies"
+  },
+  {
+   "id": "weird_shaman",
+   "name": "Weird Shaman",
+   "zone": "forest",
+   "role": "special",
+   "body": "biped",
+   "idea": "stops now and then to heal the others"
+  },
+  {
+   "id": "temple_guardian",
+   "name": "Temple Guardian",
+   "zone": "forest",
+   "role": "elite",
+   "body": "golem",
+   "idea": "stone elite, heavy armour"
+  },
+  {
+   "id": "elder_treant",
+   "name": "Elder Treant",
+   "zone": "forest",
+   "role": "boss",
+   "body": "plant",
+   "idea": "boss; its corpse regenerates monsters standing near it"
+  },
+  {
+   "id": "tomato_trooper",
+   "name": "Tomato Trooper",
+   "zone": "orchard",
+   "role": "common",
+   "body": "blob",
+   "idea": "splats, leaves nothing"
+  },
+  {
+   "id": "carrot_charger",
+   "name": "Carrot Charger",
+   "zone": "orchard",
+   "role": "common",
+   "body": "biped",
+   "idea": "sprints at the start"
+  },
+  {
+   "id": "grape_cluster",
+   "name": "Grape Cluster",
+   "zone": "orchard",
+   "role": "common",
+   "body": "blob",
+   "idea": "bursts into five grapes"
+  },
+  {
+   "id": "petal_sprite",
+   "name": "Petal Sprite",
+   "zone": "orchard",
+   "role": "common",
+   "body": "flyer",
+   "idea": "petals reduce tower range while it lives"
+  },
+  {
+   "id": "onion_weeper",
+   "name": "Onion Weeper",
+   "zone": "orchard",
+   "role": "common",
+   "body": "blob",
+   "idea": "several layers of shield"
+  },
+  {
+   "id": "pea_podder",
+   "name": "Pea Podder",
+   "zone": "orchard",
+   "role": "special",
+   "body": "plant",
+   "idea": "drops peas as it walks"
+  },
+  {
+   "id": "corn_cannoneer",
+   "name": "Corn Cannoneer",
+   "zone": "orchard",
+   "role": "special",
+   "body": "biped",
+   "idea": "pops: speeds up everything near on death"
+  },
+  {
+   "id": "pumpkin_knight",
+   "name": "Pumpkin Knight",
+   "zone": "orchard",
+   "role": "elite",
+   "body": "biped",
+   "idea": "elite in rind armour"
+  },
+  {
+   "id": "melon_king",
+   "name": "Melon King",
+   "zone": "orchard",
+   "role": "boss",
+   "body": "blob",
+   "idea": "boss; loses rind stages and gets faster"
+  },
+  {
+   "id": "sand_scarab",
+   "name": "Sand Scarab",
+   "zone": "desert",
+   "role": "common",
+   "body": "insect",
+   "idea": "swarms"
+  },
+  {
+   "id": "dune_viper",
+   "name": "Dune Viper",
+   "zone": "desert",
+   "role": "common",
+   "body": "serpent",
+   "idea": "burrows: untargetable for short spells"
+  },
+  {
+   "id": "cactus_walker",
+   "name": "Cactus Walker",
+   "zone": "desert",
+   "role": "common",
+   "body": "plant",
+   "idea": "reflects damage"
+  },
+  {
+   "id": "vulture",
+   "name": "Vulture",
+   "zone": "desert",
+   "role": "common",
+   "body": "flyer",
+   "idea": "fast flyer"
+  },
+  {
+   "id": "mummy",
+   "name": "Mummy",
+   "zone": "desert",
+   "role": "common",
+   "body": "biped",
+   "idea": "regenerates"
+  },
+  {
+   "id": "dust_djinn",
+   "name": "Dust Djinn",
+   "zone": "desert",
+   "role": "special",
+   "body": "floater",
+   "idea": "dodges"
+  },
+  {
+   "id": "tomb_raider",
+   "name": "Tomb Raider",
+   "zone": "desert",
+   "role": "special",
+   "body": "biped",
+   "idea": "steals gold if it leaks"
+  },
+  {
+   "id": "sand_golem",
+   "name": "Sand Golem",
+   "zone": "desert",
+   "role": "elite",
+   "body": "golem",
+   "idea": "elite, reforms once"
+  },
+  {
+   "id": "sunken_pharaoh",
+   "name": "Sunken Pharaoh",
+   "zone": "desert",
+   "role": "boss",
+   "body": "biped",
+   "idea": "boss; raises mummies"
+  },
+  {
+   "id": "worker_ant",
+   "name": "Worker Ant",
+   "zone": "hive",
+   "role": "common",
+   "body": "insect",
+   "idea": "huge numbers"
+  },
+  {
+   "id": "buzz_fly",
+   "name": "Buzz Fly",
+   "zone": "hive",
+   "role": "common",
+   "body": "flyer",
+   "idea": "zigzags"
+  },
+  {
+   "id": "stag_beetle",
+   "name": "Stag Beetle",
+   "zone": "hive",
+   "role": "common",
+   "body": "insect",
+   "idea": "very high armour, slow"
+  },
+  {
+   "id": "glow_moth",
+   "name": "Glow Moth",
+   "zone": "hive",
+   "role": "common",
+   "body": "flyer",
+   "idea": "heals nearby"
+  },
+  {
+   "id": "spitter_mantis",
+   "name": "Spitter Mantis",
+   "zone": "hive",
+   "role": "common",
+   "body": "insect",
+   "idea": "slows the tower that hits it"
+  },
+  {
+   "id": "bombardier_bug",
+   "name": "Bombardier Bug",
+   "zone": "hive",
+   "role": "special",
+   "body": "insect",
+   "idea": "explodes into bugs"
+  },
+  {
+   "id": "royal_centipede",
+   "name": "Royal Centipede",
+   "zone": "hive",
+   "role": "special",
+   "body": "serpent",
+   "idea": "long, segmented, tough"
+  },
+  {
+   "id": "hive_guard",
+   "name": "Hive Guard",
+   "zone": "hive",
+   "role": "elite",
+   "body": "insect",
+   "idea": "elite, shields the swarm"
+  },
+  {
+   "id": "hive_queen",
+   "name": "Hive Queen",
+   "zone": "hive",
+   "role": "boss",
+   "body": "insect",
+   "idea": "boss; lays eggs constantly"
+  },
+  {
+   "id": "puffer",
+   "name": "Puffer",
+   "zone": "ocean",
+   "role": "common",
+   "body": "fish",
+   "idea": "inflates: tougher when hurt"
+  },
+  {
+   "id": "reef_crab",
+   "name": "Reef Crab",
+   "zone": "ocean",
+   "role": "common",
+   "body": "insect",
+   "idea": "armoured, sidesteps"
+  },
+  {
+   "id": "jelly_drifter",
+   "name": "Jelly Drifter",
+   "zone": "ocean",
+   "role": "common",
+   "body": "floater",
+   "idea": "electric immune"
+  },
+  {
+   "id": "moray_eel",
+   "name": "Moray Eel",
+   "zone": "ocean",
+   "role": "common",
+   "body": "serpent",
+   "idea": "long and very fast in bursts"
+  },
+  {
+   "id": "siren",
+   "name": "Siren",
+   "zone": "ocean",
+   "role": "common",
+   "body": "biped",
+   "idea": "charms: towers near it fire slower"
+  },
+  {
+   "id": "drowned_sailor",
+   "name": "Drowned Sailor",
+   "zone": "ocean",
+   "role": "special",
+   "body": "biped",
+   "idea": "gets up once"
+  },
+  {
+   "id": "octo_brawler",
+   "name": "Octo Brawler",
+   "zone": "ocean",
+   "role": "special",
+   "body": "mollusc",
+   "idea": "eight small shields"
+  },
+  {
+   "id": "hammer_shark",
+   "name": "Hammer Shark",
+   "zone": "ocean",
+   "role": "elite",
+   "body": "fish",
+   "idea": "elite charger"
+  },
+  {
+   "id": "atlantic_leviathan",
+   "name": "Atlantic Leviathan",
+   "zone": "ocean",
+   "role": "boss",
+   "body": "serpent",
+   "idea": "boss; dives between phases"
+  },
+  {
+   "id": "gilded_statue",
+   "name": "Gilded Statue",
+   "zone": "marble",
+   "role": "common",
+   "body": "biped",
+   "idea": "stone: resists physical"
+  },
+  {
+   "id": "coin_mimic",
+   "name": "Coin Mimic",
+   "zone": "marble",
+   "role": "common",
+   "body": "blob",
+   "idea": "drops extra gold, runs"
+  },
+  {
+   "id": "marble_hound",
+   "name": "Marble Hound",
+   "zone": "marble",
+   "role": "common",
+   "body": "quadruped",
+   "idea": "fast, armoured"
+  },
+  {
+   "id": "cherub",
+   "name": "Cherub",
+   "zone": "marble",
+   "role": "common",
+   "body": "flyer",
+   "idea": "blesses others with shield"
+  },
+  {
+   "id": "bust_roller",
+   "name": "Bust Roller",
+   "zone": "marble",
+   "role": "common",
+   "body": "blob",
+   "idea": "rolls faster and faster"
+  },
+  {
+   "id": "column_crawler",
+   "name": "Column Crawler",
+   "zone": "marble",
+   "role": "special",
+   "body": "insect",
+   "idea": "shots bounce off at times"
+  },
+  {
+   "id": "midas_priest",
+   "name": "Midas Priest",
+   "zone": "marble",
+   "role": "special",
+   "body": "biped",
+   "idea": "turns hits into armour"
+  },
+  {
+   "id": "gold_centurion",
+   "name": "Gold Centurion",
+   "zone": "marble",
+   "role": "elite",
+   "body": "biped",
+   "idea": "elite, blocks"
+  },
+  {
+   "id": "colossus_of_aurum",
+   "name": "Colossus Of Aurum",
+   "zone": "marble",
+   "role": "boss",
+   "body": "golem",
+   "idea": "boss; sheds gold plates"
+  },
+  {
+   "id": "frostling",
+   "name": "Frostling",
+   "zone": "ice",
+   "role": "common",
+   "body": "blob",
+   "idea": "freeze immune"
+  },
+  {
+   "id": "snow_hare",
+   "name": "Snow Hare",
+   "zone": "ice",
+   "role": "common",
+   "body": "quadruped",
+   "idea": "very fast, fragile"
+  },
+  {
+   "id": "frost_owl",
+   "name": "Frost Owl",
+   "zone": "ice",
+   "role": "common",
+   "body": "flyer",
+   "idea": "silent: seen only up close"
+  },
+  {
+   "id": "yeti_cub",
+   "name": "Yeti Cub",
+   "zone": "ice",
+   "role": "common",
+   "body": "biped",
+   "idea": "enrages when a cub dies"
+  },
+  {
+   "id": "icicle_lancer",
+   "name": "Icicle Lancer",
+   "zone": "ice",
+   "role": "common",
+   "body": "biped",
+   "idea": "pierces: extra core damage"
+  },
+  {
+   "id": "glacial_snail",
+   "name": "Glacial Snail",
+   "zone": "ice",
+   "role": "special",
+   "body": "mollusc",
+   "idea": "enormous health, crawls"
+  },
+  {
+   "id": "aurora_wisp",
+   "name": "Aurora Wisp",
+   "zone": "ice",
+   "role": "special",
+   "body": "floater",
+   "idea": "swaps its weakness"
+  },
+  {
+   "id": "woolly_mammoth",
+   "name": "Woolly Mammoth",
+   "zone": "ice",
+   "role": "elite",
+   "body": "quadruped",
+   "idea": "elite, unstoppable"
+  },
+  {
+   "id": "frost_wyrm",
+   "name": "Frost Wyrm",
+   "zone": "ice",
+   "role": "boss",
+   "body": "serpent",
+   "idea": "boss; freezes a tower now and then"
+  },
+  {
+   "id": "attic_rat",
+   "name": "Attic Rat",
+   "zone": "haunted",
+   "role": "common",
+   "body": "quadruped",
+   "idea": "scurries, gnaws the core"
+  },
+  {
+   "id": "dust_bunny",
+   "name": "Dust Bunny",
+   "zone": "haunted",
+   "role": "common",
+   "body": "blob",
+   "idea": "merges into bigger ones"
+  },
+  {
+   "id": "creepy_doll",
+   "name": "Creepy Doll",
+   "zone": "haunted",
+   "role": "common",
+   "body": "biped",
+   "idea": "moves only when not being shot"
+  },
+  {
+   "id": "sheet_ghost",
+   "name": "Sheet Ghost",
+   "zone": "haunted",
+   "role": "common",
+   "body": "ghost",
+   "idea": "phases: evades"
+  },
+  {
+   "id": "candle_wisp",
+   "name": "Candle Wisp",
+   "zone": "haunted",
+   "role": "common",
+   "body": "floater",
+   "idea": "darkens when it dies"
+  },
+  {
+   "id": "jack_in_box",
+   "name": "Jack In Box",
+   "zone": "haunted",
+   "role": "special",
+   "body": "biped",
+   "idea": "leaps forward once"
+  },
+  {
+   "id": "closet_monster",
+   "name": "Closet Monster",
+   "zone": "haunted",
+   "role": "special",
+   "body": "blob",
+   "idea": "hides others behind it"
+  },
+  {
+   "id": "headless_butler",
+   "name": "Headless Butler",
+   "zone": "haunted",
+   "role": "elite",
+   "body": "biped",
+   "idea": "elite, serves shields"
+  },
+  {
+   "id": "the_landlord",
+   "name": "The Landlord",
+   "zone": "haunted",
+   "role": "boss",
+   "body": "biped",
+   "idea": "boss; doors open and more come out"
+  },
+  {
+   "id": "guard_dog",
+   "name": "Guard Dog",
+   "zone": "security",
+   "role": "common",
+   "body": "quadruped",
+   "idea": "fast opener"
+  },
+  {
+   "id": "security_guard",
+   "name": "Security Guard",
+   "zone": "security",
+   "role": "common",
+   "body": "biped",
+   "idea": "plain, disciplined"
+  },
+  {
+   "id": "riot_shield",
+   "name": "Riot Shield",
+   "zone": "security",
+   "role": "common",
+   "body": "biped",
+   "idea": "front shield absorbs"
+  },
+  {
+   "id": "smoke_bomber",
+   "name": "Smoke Bomber",
+   "zone": "security",
+   "role": "common",
+   "body": "biped",
+   "idea": "smoke hides the group"
+  },
+  {
+   "id": "flash_grenadier",
+   "name": "Flash Grenadier",
+   "zone": "security",
+   "role": "common",
+   "body": "biped",
+   "idea": "blinds a tower, sometimes himself"
+  },
+  {
+   "id": "sniper",
+   "name": "Sniper",
+   "zone": "security",
+   "role": "special",
+   "body": "biped",
+   "idea": "disables a tower from afar"
+  },
+  {
+   "id": "the_vip",
+   "name": "The Vip",
+   "zone": "security",
+   "role": "special",
+   "body": "biped",
+   "idea": "bodyguards take his damage"
+  },
+  {
+   "id": "apc",
+   "name": "Apc",
+   "zone": "security",
+   "role": "elite",
+   "body": "vehicle",
+   "idea": "elite, unloads guards when destroyed"
+  },
+  {
+   "id": "siege_tank",
+   "name": "Siege Tank",
+   "zone": "security",
+   "role": "boss",
+   "body": "vehicle",
+   "idea": "boss; shells towers"
+  },
+  {
+   "id": "robot_walker",
+   "name": "Robot Walker",
+   "zone": "techno",
+   "role": "common",
+   "body": "robot",
+   "idea": "steady, armoured"
+  },
+  {
+   "id": "scout_drone",
+   "name": "Scout Drone",
+   "zone": "techno",
+   "role": "common",
+   "body": "flyer",
+   "idea": "flying, dodgy"
+  },
+  {
+   "id": "nano_swarm",
+   "name": "Nano Swarm",
+   "zone": "techno",
+   "role": "common",
+   "body": "floater",
+   "idea": "rebuilds itself"
+  },
+  {
+   "id": "saw_roller",
+   "name": "Saw Roller",
+   "zone": "techno",
+   "role": "common",
+   "body": "robot",
+   "idea": "fast, damages rocks"
+  },
+  {
+   "id": "mineral_miner",
+   "name": "Mineral Miner",
+   "zone": "techno",
+   "role": "common",
+   "body": "robot",
+   "idea": "powers up all others while alive"
+  },
+  {
+   "id": "missile_bush",
+   "name": "Missile Bush",
+   "zone": "techno",
+   "role": "special",
+   "body": "plant",
+   "idea": "hides, then disables a tower"
+  },
+  {
+   "id": "shield_projector",
+   "name": "Shield Projector",
+   "zone": "techno",
+   "role": "special",
+   "body": "robot",
+   "idea": "bubble over the group"
+  },
+  {
+   "id": "big_mech",
+   "name": "Big Mech",
+   "zone": "techno",
+   "role": "elite",
+   "body": "robot",
+   "idea": "elite; a small pilot sprints out"
+  },
+  {
+   "id": "mad_scientist",
+   "name": "Mad Scientist",
+   "zone": "techno",
+   "role": "boss",
+   "body": "vehicle",
+   "idea": "boss; three machines, then him"
+  },
+  {
+   "id": "homunculus",
+   "name": "Homunculus",
+   "zone": "false_beings",
+   "role": "common",
+   "body": "biped",
+   "idea": "imperfect copy, comes in pairs"
+  },
+  {
+   "id": "amorph",
+   "name": "Amorph",
+   "zone": "false_beings",
+   "role": "common",
+   "body": "blob",
+   "idea": "changes resistances"
+  },
+  {
+   "id": "amalgamate",
+   "name": "Amalgamate",
+   "zone": "false_beings",
+   "role": "common",
+   "body": "blob",
+   "idea": "absorbs fallen allies"
+  },
+  {
+   "id": "mirror_self",
+   "name": "Mirror Self",
+   "zone": "false_beings",
+   "role": "common",
+   "body": "biped",
+   "idea": "copies the element that hit it"
+  },
+  {
+   "id": "clay_double",
+   "name": "Clay Double",
+   "zone": "false_beings",
+   "role": "common",
+   "body": "golem",
+   "idea": "two bodies, one health bar"
+  },
+  {
+   "id": "faceless",
+   "name": "Faceless",
+   "zone": "false_beings",
+   "role": "special",
+   "body": "ghost",
+   "idea": "cannot be targeted first"
+  },
+  {
+   "id": "stitched_angel",
+   "name": "Stitched Angel",
+   "zone": "false_beings",
+   "role": "special",
+   "body": "flyer",
+   "idea": "revives one ally"
+  },
+  {
+   "id": "chimera",
+   "name": "Chimera",
+   "zone": "false_beings",
+   "role": "elite",
+   "body": "quadruped",
+   "idea": "elite, three heads, three resistances"
+  },
+  {
+   "id": "the_first_draft",
+   "name": "The First Draft",
+   "zone": "false_beings",
+   "role": "boss",
+   "body": "blob",
+   "idea": "boss; rewrites its own abilities"
+  },
+  {
+   "id": "imp",
+   "name": "Imp",
+   "zone": "hell",
+   "role": "common",
+   "body": "flyer",
+   "idea": "teleports short hops"
+  },
+  {
+   "id": "lava_slug",
+   "name": "Lava Slug",
+   "zone": "hell",
+   "role": "common",
+   "body": "mollusc",
+   "idea": "heals on fire"
+  },
+  {
+   "id": "hellhound",
+   "name": "Hellhound",
+   "zone": "hell",
+   "role": "common",
+   "body": "quadruped",
+   "idea": "packs, burns the core"
+  },
+  {
+   "id": "damned_soul",
+   "name": "Damned Soul",
+   "zone": "hell",
+   "role": "common",
+   "body": "ghost",
+   "idea": "ignores the first hit of each tower"
+  },
+  {
+   "id": "brute_demon",
+   "name": "Brute Demon",
+   "zone": "hell",
+   "role": "common",
+   "body": "biped",
+   "idea": "stacks rage as it is hit"
+  },
+  {
+   "id": "ember_witch",
+   "name": "Ember Witch",
+   "zone": "hell",
+   "role": "special",
+   "body": "biped",
+   "idea": "gives allies lifesteal"
+  },
+  {
+   "id": "bone_serpent",
+   "name": "Bone Serpent",
+   "zone": "hell",
+   "role": "special",
+   "body": "serpent",
+   "idea": "segments detach as skeletons"
+  },
+  {
+   "id": "pit_lord",
+   "name": "Pit Lord",
+   "zone": "hell",
+   "role": "elite",
+   "body": "biped",
+   "idea": "elite, raises lava"
+  },
+  {
+   "id": "archfiend",
+   "name": "Archfiend",
+   "zone": "hell",
+   "role": "boss",
+   "body": "biped",
+   "idea": "final boss; calls every earlier boss as a shade"
+  }
+ ]
+}

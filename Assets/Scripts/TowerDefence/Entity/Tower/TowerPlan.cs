@@ -6,7 +6,9 @@ using TowerDefence.Entity.Skills;
 using TowerDefence.Entity.Skills.Buffs;
 using TowerDefence.Entity.Token;
 using TowerDefence.Stats;
+#if UNITY_EDITOR
 using UnityEditor;
+#endif
 using UnityEngine;
 using UnityEngine.Serialization;
 using Util.Maths;
@@ -187,6 +189,7 @@ namespace TowerDefence.Entity.Tower
 		#endregion Util
 	}
 
+#if UNITY_EDITOR
 	[CustomEditor(typeof(TowerPlan))]
 	public class TowerDataEditor : Editor
 	{
@@ -201,4 +204,5 @@ namespace TowerDefence.Entity.Tower
 			// }
 		}
 	}
+#endif
 }

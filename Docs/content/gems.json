@@ -1,0 +1,1055 @@
+[
+ {
+  "id": "ruby",
+  "name": "Ruby",
+  "tier": 1,
+  "element": "Fire",
+  "secondary": null,
+  "source": "basic",
+  "look": "classic red oval cut"
+ },
+ {
+  "id": "sapphire",
+  "name": "Sapphire",
+  "tier": 1,
+  "element": "Ice",
+  "secondary": null,
+  "source": "basic",
+  "look": "deep blue cushion cut"
+ },
+ {
+  "id": "emerald",
+  "name": "Emerald",
+  "tier": 1,
+  "element": "Nature",
+  "secondary": null,
+  "source": "basic",
+  "look": "green step cut"
+ },
+ {
+  "id": "topaz",
+  "name": "Topaz",
+  "tier": 1,
+  "element": "Electric",
+  "secondary": null,
+  "source": "basic",
+  "look": "yellow marquise"
+ },
+ {
+  "id": "amethyst",
+  "name": "Amethyst",
+  "tier": 1,
+  "element": "Dark",
+  "secondary": null,
+  "source": "basic",
+  "look": "violet hexagon point"
+ },
+ {
+  "id": "carnelian",
+  "name": "Carnelian",
+  "tier": 2,
+  "element": "Fire",
+  "secondary": null,
+  "source": "fusion",
+  "look": "two fused orange-red beads"
+ },
+ {
+  "id": "aquamarine",
+  "name": "Aquamarine",
+  "tier": 2,
+  "element": "Ice",
+  "secondary": null,
+  "source": "fusion",
+  "look": "pale sea-blue prism"
+ },
+ {
+  "id": "peridot",
+  "name": "Peridot",
+  "tier": 2,
+  "element": "Nature",
+  "secondary": null,
+  "source": "fusion",
+  "look": "lime olive cut"
+ },
+ {
+  "id": "citrine",
+  "name": "Citrine",
+  "tier": 2,
+  "element": "Electric",
+  "secondary": null,
+  "source": "fusion",
+  "look": "golden briolette"
+ },
+ {
+  "id": "onyx",
+  "name": "Onyx",
+  "tier": 2,
+  "element": "Dark",
+  "secondary": null,
+  "source": "fusion",
+  "look": "black polished dome"
+ },
+ {
+  "id": "tanzanite",
+  "name": "Tanzanite",
+  "tier": 2,
+  "element": "Fire",
+  "secondary": "Ice",
+  "source": "fusion",
+  "look": "blue-violet trillion"
+ },
+ {
+  "id": "alexandrite",
+  "name": "Alexandrite",
+  "tier": 2,
+  "element": "Fire",
+  "secondary": "Nature",
+  "source": "fusion",
+  "look": "half red, half green"
+ },
+ {
+  "id": "sunstone",
+  "name": "Sunstone",
+  "tier": 2,
+  "element": "Fire",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "glittering orange"
+ },
+ {
+  "id": "rhodolite",
+  "name": "Rhodolite",
+  "tier": 2,
+  "element": "Fire",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "raspberry round"
+ },
+ {
+  "id": "turquoise",
+  "name": "Turquoise",
+  "tier": 2,
+  "element": "Ice",
+  "secondary": "Nature",
+  "source": "fusion",
+  "look": "matrix-veined cabochon"
+ },
+ {
+  "id": "zircon",
+  "name": "Zircon",
+  "tier": 2,
+  "element": "Ice",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "icy brilliant"
+ },
+ {
+  "id": "iolite",
+  "name": "Iolite",
+  "tier": 2,
+  "element": "Ice",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "indigo square"
+ },
+ {
+  "id": "chrysoberyl",
+  "name": "Chrysoberyl",
+  "tier": 2,
+  "element": "Nature",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "yellow-green cat's eye"
+ },
+ {
+  "id": "malachite",
+  "name": "Malachite",
+  "tier": 2,
+  "element": "Nature",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "banded green"
+ },
+ {
+  "id": "ametrine",
+  "name": "Ametrine",
+  "tier": 2,
+  "element": "Electric",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "two-tone purple and gold"
+ },
+ {
+  "id": "opal",
+  "name": "Opal",
+  "tier": 3,
+  "element": "Fire",
+  "secondary": "Ice",
+  "source": "fusion",
+  "look": "milky, every colour inside"
+ },
+ {
+  "id": "garnet",
+  "name": "Garnet",
+  "tier": 3,
+  "element": "Fire",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "dark red dodecahedron"
+ },
+ {
+  "id": "moonstone",
+  "name": "Moonstone",
+  "tier": 3,
+  "element": "Ice",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "glowing white-blue dome"
+ },
+ {
+  "id": "lapis",
+  "name": "Lapis",
+  "tier": 3,
+  "element": "Ice",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "blue with gold flecks"
+ },
+ {
+  "id": "jasper",
+  "name": "Jasper",
+  "tier": 3,
+  "element": "Fire",
+  "secondary": "Nature",
+  "source": "fusion",
+  "look": "layered red-brown"
+ },
+ {
+  "id": "bloodstone",
+  "name": "Bloodstone",
+  "tier": 3,
+  "element": "Nature",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "green with red spots"
+ },
+ {
+  "id": "jade",
+  "name": "Jade",
+  "tier": 3,
+  "element": "Nature",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "carved smooth green"
+ },
+ {
+  "id": "labradorite",
+  "name": "Labradorite",
+  "tier": 3,
+  "element": "Ice",
+  "secondary": "Nature",
+  "source": "fusion",
+  "look": "grey with blue flash"
+ },
+ {
+  "id": "fluorite",
+  "name": "Fluorite",
+  "tier": 3,
+  "element": "Electric",
+  "secondary": "Ice",
+  "source": "fusion",
+  "look": "stacked octahedra"
+ },
+ {
+  "id": "tourmaline",
+  "name": "Tourmaline",
+  "tier": 3,
+  "element": "Nature",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "watermelon slice prism"
+ },
+ {
+  "id": "beryl",
+  "name": "Beryl",
+  "tier": 3,
+  "element": "Ice",
+  "secondary": null,
+  "source": "fusion",
+  "look": "tall hexagonal column"
+ },
+ {
+  "id": "morganite",
+  "name": "Morganite",
+  "tier": 3,
+  "element": "Fire",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "soft pink"
+ },
+ {
+  "id": "kunzite",
+  "name": "Kunzite",
+  "tier": 3,
+  "element": "Light",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "lilac blade"
+ },
+ {
+  "id": "agate",
+  "name": "Agate",
+  "tier": 3,
+  "element": "Earth",
+  "secondary": "Nature",
+  "source": "fusion",
+  "look": "concentric rings"
+ },
+ {
+  "id": "obsidian",
+  "name": "Obsidian",
+  "tier": 3,
+  "element": "Dark",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "volcanic black shards"
+ },
+ {
+  "id": "amber",
+  "name": "Amber",
+  "tier": 3,
+  "element": "Nature",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "honey with an insect inside"
+ },
+ {
+  "id": "pyrite",
+  "name": "Pyrite",
+  "tier": 3,
+  "element": "Metal",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "interlocked brass cubes"
+ },
+ {
+  "id": "hematite",
+  "name": "Hematite",
+  "tier": 3,
+  "element": "Metal",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "steel-grey mirror"
+ },
+ {
+  "id": "azurite",
+  "name": "Azurite",
+  "tier": 3,
+  "element": "Water",
+  "secondary": "Ice",
+  "source": "fusion",
+  "look": "deep blue cluster"
+ },
+ {
+  "id": "celestine",
+  "name": "Celestine",
+  "tier": 3,
+  "element": "Water",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "sky-blue geode"
+ },
+ {
+  "id": "heliodor",
+  "name": "Heliodor",
+  "tier": 3,
+  "element": "Light",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "sun-yellow column"
+ },
+ {
+  "id": "serpentine",
+  "name": "Serpentine",
+  "tier": 3,
+  "element": "Poison",
+  "secondary": "Nature",
+  "source": "fusion",
+  "look": "coiled green"
+ },
+ {
+  "id": "sodalite",
+  "name": "Sodalite",
+  "tier": 3,
+  "element": "Water",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "navy and white"
+ },
+ {
+  "id": "rhodochrosite",
+  "name": "Rhodochrosite",
+  "tier": 3,
+  "element": "Fire",
+  "secondary": "Earth",
+  "source": "fusion",
+  "look": "pink banded"
+ },
+ {
+  "id": "howlite",
+  "name": "Howlite",
+  "tier": 3,
+  "element": "Earth",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "white with black veins"
+ },
+ {
+  "id": "diamond",
+  "name": "Diamond",
+  "tier": 4,
+  "element": "Light",
+  "secondary": "Ice",
+  "source": "fusion",
+  "look": "flawless brilliant"
+ },
+ {
+  "id": "mozanite",
+  "name": "Mozanite",
+  "tier": 4,
+  "element": "Light",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "moissanite with rainbow fire"
+ },
+ {
+  "id": "sea_glass",
+  "name": "Sea Glass",
+  "tier": 4,
+  "element": "Water",
+  "secondary": "Ice",
+  "source": "fusion",
+  "look": "frosted, wave-worn"
+ },
+ {
+  "id": "amberina",
+  "name": "Amberina",
+  "tier": 4,
+  "element": "Fire",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "red-to-amber glass vase shard"
+ },
+ {
+  "id": "urite",
+  "name": "Urite",
+  "tier": 4,
+  "element": "Poison",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "glowing uranium-green"
+ },
+ {
+  "id": "glass",
+  "name": "Glass",
+  "tier": 4,
+  "element": "Light",
+  "secondary": null,
+  "source": "fusion",
+  "look": "hollow blown sphere"
+ },
+ {
+  "id": "star_sapphire",
+  "name": "Star Sapphire",
+  "tier": 4,
+  "element": "Ice",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "six-ray star"
+ },
+ {
+  "id": "pigeon_ruby",
+  "name": "Pigeon Ruby",
+  "tier": 4,
+  "element": "Fire",
+  "secondary": null,
+  "source": "fusion",
+  "look": "vivid blood red"
+ },
+ {
+  "id": "muzo_emerald",
+  "name": "Muzo Emerald",
+  "tier": 4,
+  "element": "Nature",
+  "secondary": null,
+  "source": "fusion",
+  "look": "rich green trapiche wheel"
+ },
+ {
+  "id": "imperial_topaz",
+  "name": "Imperial Topaz",
+  "tier": 4,
+  "element": "Electric",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "peach-gold crown"
+ },
+ {
+  "id": "siberian_amethyst",
+  "name": "Siberian Amethyst",
+  "tier": 4,
+  "element": "Dark",
+  "secondary": null,
+  "source": "fusion",
+  "look": "royal purple with red flash"
+ },
+ {
+  "id": "black_opal",
+  "name": "Black Opal",
+  "tier": 4,
+  "element": "Dark",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "black with galaxies"
+ },
+ {
+  "id": "padparadscha",
+  "name": "Padparadscha",
+  "tier": 4,
+  "element": "Fire",
+  "secondary": "Water",
+  "source": "fusion",
+  "look": "lotus pink-orange"
+ },
+ {
+  "id": "paraiba",
+  "name": "Paraiba",
+  "tier": 4,
+  "element": "Water",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "neon teal"
+ },
+ {
+  "id": "demantoid",
+  "name": "Demantoid",
+  "tier": 4,
+  "element": "Nature",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "green with horsetail fire"
+ },
+ {
+  "id": "tsavorite",
+  "name": "Tsavorite",
+  "tier": 4,
+  "element": "Nature",
+  "secondary": "Earth",
+  "source": "fusion",
+  "look": "sharp vivid green"
+ },
+ {
+  "id": "benitoite",
+  "name": "Benitoite",
+  "tier": 4,
+  "element": "Ice",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "blue triangle, glows"
+ },
+ {
+  "id": "red_beryl",
+  "name": "Red Beryl",
+  "tier": 4,
+  "element": "Fire",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "raspberry hexagon"
+ },
+ {
+  "id": "grandidierite",
+  "name": "Grandidierite",
+  "tier": 4,
+  "element": "Water",
+  "secondary": "Nature",
+  "source": "fusion",
+  "look": "teal plates"
+ },
+ {
+  "id": "painite",
+  "name": "Painite",
+  "tier": 4,
+  "element": "Earth",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "brown-red rare crystal"
+ },
+ {
+  "id": "taaffeite",
+  "name": "Taaffeite",
+  "tier": 4,
+  "element": "Dark",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "mauve"
+ },
+ {
+  "id": "musgravite",
+  "name": "Musgravite",
+  "tier": 4,
+  "element": "Metal",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "grey-violet"
+ },
+ {
+  "id": "jeremejevite",
+  "name": "Jeremejevite",
+  "tier": 4,
+  "element": "Ice",
+  "secondary": "Water",
+  "source": "fusion",
+  "look": "cornflower needle"
+ },
+ {
+  "id": "ammolite",
+  "name": "Ammolite",
+  "tier": 4,
+  "element": "Earth",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "iridescent fossil shell"
+ },
+ {
+  "id": "chrysocolla",
+  "name": "Chrysocolla",
+  "tier": 4,
+  "element": "Water",
+  "secondary": "Earth",
+  "source": "fusion",
+  "look": "blue-green swirl"
+ },
+ {
+  "id": "frostfire",
+  "name": "Frostfire",
+  "tier": 5,
+  "element": "Fire",
+  "secondary": "Ice",
+  "source": "fusion",
+  "look": "flame frozen in ice"
+ },
+ {
+  "id": "stormglass",
+  "name": "Stormglass",
+  "tier": 5,
+  "element": "Electric",
+  "secondary": "Water",
+  "source": "fusion",
+  "look": "bottled lightning storm"
+ },
+ {
+  "id": "tempest_agate",
+  "name": "Tempest Agate",
+  "tier": 5,
+  "element": "Electric",
+  "secondary": "Earth",
+  "source": "fusion",
+  "look": "swirling cloud rings"
+ },
+ {
+  "id": "venomheart",
+  "name": "Venomheart",
+  "tier": 5,
+  "element": "Poison",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "beating toxic heart"
+ },
+ {
+  "id": "eclipse_pearl",
+  "name": "Eclipse Pearl",
+  "tier": 5,
+  "element": "Dark",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "black sun pearl with corona"
+ },
+ {
+  "id": "moldavite",
+  "name": "Moldavite",
+  "tier": 5,
+  "element": "Nature",
+  "secondary": "Earth",
+  "source": "fusion",
+  "look": "meteoric green glass"
+ },
+ {
+  "id": "sunforged_amber",
+  "name": "Sunforged Amber",
+  "tier": 5,
+  "element": "Fire",
+  "secondary": "Gold",
+  "source": "fusion",
+  "look": "molten gold drip"
+ },
+ {
+  "id": "permafrost_diamond",
+  "name": "Permafrost Diamond",
+  "tier": 5,
+  "element": "Ice",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "diamond in a snowflake cage"
+ },
+ {
+  "id": "thundereye",
+  "name": "Thundereye",
+  "tier": 5,
+  "element": "Electric",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "tiger's eye with a bolt pupil"
+ },
+ {
+  "id": "worldroot_jade",
+  "name": "Worldroot Jade",
+  "tier": 5,
+  "element": "Nature",
+  "secondary": "Earth",
+  "source": "fusion",
+  "look": "jade held in roots"
+ },
+ {
+  "id": "abyssal_onyx",
+  "name": "Abyssal Onyx",
+  "tier": 5,
+  "element": "Dark",
+  "secondary": "Water",
+  "source": "fusion",
+  "look": "deep-sea black with lights"
+ },
+ {
+  "id": "prism",
+  "name": "Prism",
+  "tier": 5,
+  "element": "Light",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "triangular, splits light"
+ },
+ {
+  "id": "magma_core",
+  "name": "Magma Core",
+  "tier": 5,
+  "element": "Fire",
+  "secondary": "Earth",
+  "source": "fusion",
+  "look": "cracked rock, lava inside"
+ },
+ {
+  "id": "glacier_heart",
+  "name": "Glacier Heart",
+  "tier": 5,
+  "element": "Ice",
+  "secondary": "Water",
+  "source": "fusion",
+  "look": "heart-shaped iceberg"
+ },
+ {
+  "id": "lightning_quartz",
+  "name": "Lightning Quartz",
+  "tier": 5,
+  "element": "Electric",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "fulgurite branches"
+ },
+ {
+  "id": "nightshade_opal",
+  "name": "Nightshade Opal",
+  "tier": 5,
+  "element": "Poison",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "purple flower gem"
+ },
+ {
+  "id": "coral_crown",
+  "name": "Coral Crown",
+  "tier": 5,
+  "element": "Water",
+  "secondary": "Nature",
+  "source": "fusion",
+  "look": "coral growing on gems"
+ },
+ {
+  "id": "desert_rose",
+  "name": "Desert Rose",
+  "tier": 5,
+  "element": "Earth",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "sand crystal petals"
+ },
+ {
+  "id": "phantom_quartz",
+  "name": "Phantom Quartz",
+  "tier": 5,
+  "element": "Light",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "ghost crystal inside crystal"
+ },
+ {
+  "id": "star_garnet",
+  "name": "Star Garnet",
+  "tier": 5,
+  "element": "Fire",
+  "secondary": "Metal",
+  "source": "fusion",
+  "look": "garnet with a steel star"
+ },
+ {
+  "id": "electrum",
+  "name": "Electrum",
+  "tier": 6,
+  "element": "Gold",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "liquid gold-silver orb, arcs"
+ },
+ {
+  "id": "void_diamond",
+  "name": "Void Diamond",
+  "tier": 6,
+  "element": "Dark",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "inverted black diamond"
+ },
+ {
+  "id": "phoenix_ruby",
+  "name": "Phoenix Ruby",
+  "tier": 6,
+  "element": "Fire",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "winged ruby"
+ },
+ {
+  "id": "leviathan_sapphire",
+  "name": "Leviathan Sapphire",
+  "tier": 6,
+  "element": "Water",
+  "secondary": "Ice",
+  "source": "fusion",
+  "look": "sea-serpent coil round a sapphire"
+ },
+ {
+  "id": "gaia_emerald",
+  "name": "Gaia Emerald",
+  "tier": 6,
+  "element": "Nature",
+  "secondary": "Earth",
+  "source": "fusion",
+  "look": "floating green island"
+ },
+ {
+  "id": "stormlord_topaz",
+  "name": "Stormlord Topaz",
+  "tier": 6,
+  "element": "Electric",
+  "secondary": "Water",
+  "source": "fusion",
+  "look": "crown of bolts"
+ },
+ {
+  "id": "reaper_amethyst",
+  "name": "Reaper Amethyst",
+  "tier": 6,
+  "element": "Dark",
+  "secondary": "Poison",
+  "source": "fusion",
+  "look": "scythe-shaped shard"
+ },
+ {
+  "id": "aurora_opal",
+  "name": "Aurora Opal",
+  "tier": 6,
+  "element": "Ice",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "ribbons of aurora"
+ },
+ {
+  "id": "chronolite",
+  "name": "Chronolite",
+  "tier": 6,
+  "element": "Metal",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "clockwork crystal"
+ },
+ {
+  "id": "singularity",
+  "name": "Singularity",
+  "tier": 6,
+  "element": "Dark",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "black hole with an accretion ring"
+ },
+ {
+  "id": "oricahclum",
+  "name": "Oricahclum",
+  "tier": 7,
+  "element": "Gold",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "ancient bronze-gold sun disc"
+ },
+ {
+  "id": "socerorium",
+  "name": "Socerorium",
+  "tier": 7,
+  "element": "Dark",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "arcane purple tesseract"
+ },
+ {
+  "id": "philosophine",
+  "name": "Philosophine",
+  "tier": 7,
+  "element": "Nature",
+  "secondary": "Gold",
+  "source": "fusion",
+  "look": "the philosopher's stone, red-gold"
+ },
+ {
+  "id": "seraphium",
+  "name": "Seraphium",
+  "tier": 7,
+  "element": "Light",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "six-winged white crystal"
+ },
+ {
+  "id": "dark_crystallum",
+  "name": "Dark Crystallum",
+  "tier": 7,
+  "element": "Dark",
+  "secondary": "Ice",
+  "source": "fusion",
+  "look": "towering black crystal throne"
+ },
+ {
+  "id": "acorn_amber",
+  "name": "Acorn Amber",
+  "tier": 4,
+  "element": "Nature",
+  "secondary": "Earth",
+  "source": "trophy",
+  "look": "amber acorn (Forest trophy)"
+ },
+ {
+  "id": "candied_quartz",
+  "name": "Candied Quartz",
+  "tier": 4,
+  "element": "Fire",
+  "secondary": "Nature",
+  "source": "trophy",
+  "look": "striped candy crystal (Orchard trophy)"
+ },
+ {
+  "id": "mirage_topaz",
+  "name": "Mirage Topaz",
+  "tier": 4,
+  "element": "Electric",
+  "secondary": "Earth",
+  "source": "trophy",
+  "look": "shimmering, doubled outline (Desert trophy)"
+ },
+ {
+  "id": "royal_honeycomb",
+  "name": "Royal Honeycomb",
+  "tier": 4,
+  "element": "Gold",
+  "secondary": "Nature",
+  "source": "trophy",
+  "look": "honeycomb hexagons (Hive trophy)"
+ },
+ {
+  "id": "atlantis_pearl",
+  "name": "Atlantis Pearl",
+  "tier": 4,
+  "element": "Water",
+  "secondary": "Light",
+  "source": "trophy",
+  "look": "pearl in a gold shell (Ocean trophy)"
+ },
+ {
+  "id": "gilded_marble",
+  "name": "Gilded Marble",
+  "tier": 4,
+  "element": "Gold",
+  "secondary": "Light",
+  "source": "trophy",
+  "look": "gold-veined marble (Marble trophy)"
+ },
+ {
+  "id": "everfrost",
+  "name": "Everfrost",
+  "tier": 4,
+  "element": "Ice",
+  "secondary": null,
+  "source": "trophy",
+  "look": "never-melting snow crystal (Ice trophy)"
+ },
+ {
+  "id": "haunted_jet",
+  "name": "Haunted Jet",
+  "tier": 4,
+  "element": "Dark",
+  "secondary": "Fire",
+  "source": "trophy",
+  "look": "jet brooch with a flickering eye (Haunted trophy)"
+ },
+ {
+  "id": "ballistic_glass",
+  "name": "Ballistic Glass",
+  "tier": 4,
+  "element": "Metal",
+  "secondary": "Light",
+  "source": "trophy",
+  "look": "cracked armoured pane (Security trophy)"
+ },
+ {
+  "id": "reactor_crystal",
+  "name": "Reactor Crystal",
+  "tier": 4,
+  "element": "Poison",
+  "secondary": "Electric",
+  "source": "trophy",
+  "look": "glowing rod in a cage (Techno trophy)"
+ },
+ {
+  "id": "homunculus_stone",
+  "name": "Homunculus Stone",
+  "tier": 4,
+  "element": "Earth",
+  "secondary": "Dark",
+  "source": "trophy",
+  "look": "stone with a face (False Beings trophy)"
+ },
+ {
+  "id": "brimstone",
+  "name": "Brimstone",
+  "tier": 4,
+  "element": "Fire",
+  "secondary": "Dark",
+  "source": "trophy",
+  "look": "smoking sulphur-red horned stone (Hell trophy)"
+ }
+]

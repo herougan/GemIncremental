@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+#if UNITY_EDITOR
 using UnityEditor;
+#endif
 using UnityEngine;
 using TowerDefence.Stats;
 using Util.Maths;
@@ -116,6 +118,7 @@ namespace TowerDefence.Entity.Monster
 		#endregion Inits
 	}
 
+#if UNITY_EDITOR
 	[CustomEditor(typeof(MonsterPlan))]
 	public class MonsterDataEditor : Editor
 	{
@@ -130,4 +133,5 @@ namespace TowerDefence.Entity.Monster
 			// }
 		}
 	}
+#endif
 }

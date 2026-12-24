@@ -3,6 +3,7 @@ using TowerDefence.Entity.Attack.Damage;
 using TowerDefence.Projectile;
 using TowerDefence.Stats;
 using Util.Debug;
+using Util.Maths;
 using UnityEngine;
 
 namespace TowerDefence.Entity.Skills.Effects.Types.Attack
@@ -68,7 +69,7 @@ namespace TowerDefence.Entity.Skills.Effects.Types.Attack
 			ISource attackSource = trigger?.Source;
 			controller.OnReach += (proj, hitEntity) =>
 			{
-				Damage damage = new Damage(StatType.Health, plan.Damage, source);
+				Damage damage = new Damage(StatType.Health, plan.Damage + source.GetStat(StatType.Attack) * (ddouble)plan.AttackRatio, source);
 				damage.SetTarget(hitEntity);
 				damage.SetSource(attackSource);
 				damage.SetElement(projectileAction.Element);
