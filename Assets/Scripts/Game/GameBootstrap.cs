@@ -171,23 +171,30 @@ namespace GemTD
 			}
 		}
 
-		/// <summary>Any slot on Game still empty gets the one class that fits it, if there is one that needs nothing to be made.</summary>
+		/// <summary>Any slot on Game still empty gets the one class that fits it, if it asks for nothing that isn't on Game already.</summary>
 		static void FillGaps()
 		{
 			// The board's own three are made in Boot; sound and saving have a lifetime of their own.
 			HashSet<Type> notHere = new() { typeof(IBoard), typeof(IRunLoop), typeof(IMulligan), typeof(IAudio), typeof(ISaveSystem) };
-			foreach (FieldInfo slot in typeof(Game).GetFields(BindingFlags.Public | BindingFlags.Static))
+			FieldInfo[] slots = typeof(Game).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.FieldType.IsInterface).ToArray();
+			foreach (FieldInfo slot in slots)
 			{
-				if (!slot.FieldType.IsInterface || slot.GetValue(null) != null || notHere.Contains(slot.FieldType)) continue;
-				Type fits = typeof(GameBootstrap).Assembly.GetTypes().FirstOrDefault(t => slot.FieldType.IsAssignableFrom(t) && t.IsClass && !t.IsAbstract
-					&& !typeof(MonoBehaviour).IsAssignableFrom(t) && t.GetConstructor(Type.EmptyTypes) != null);
-				if (fits == null) continue;
-				Try(fits.Name, () =>
+				if (slot.GetValue(null) != null || notHere.Contains(slot.FieldType)) continue;
+				// Slots are filled in the order they're declared, so the inventory is there for whatever is made from it.
+				object[] here = slots.Select(f => f.GetValue(null)).Where(v => v != null).ToArray();
+				foreach (Type type in typeof(GameBootstrap).Assembly.GetTypes())
 				{
-					object system = Activator.CreateInstance(fits);
-					slot.SetValue(null, system);
-					if (system is ISaveable part) Game.Save?.Register(part);
-				});
+					if (!type.IsClass || type.IsAbstract || !slot.FieldType.IsAssignableFrom(type) || typeof(MonoBehaviour).IsAssignableFrom(type)) continue;
+					ConstructorInfo constructor = type.GetConstructors().FirstOrDefault(c => c.GetParameters().All(p => here.Any(p.ParameterType.IsInstanceOfType)));
+					if (constructor == null) continue;
+					bool made = Try(type.Name, () =>
+					{
+						object system = constructor.Invoke(constructor.GetParameters().Select(p => here.First(p.ParameterType.IsInstanceOfType)).ToArray());
+						slot.SetValue(null, system);
+						if (system is ISaveable part) Game.Save?.Register(part);
+					});
+					if (made) break;
+				}
 			}
 		}
 
