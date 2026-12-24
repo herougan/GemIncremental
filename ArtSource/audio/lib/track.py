@@ -253,11 +253,11 @@ def write_ogg(path, x, quality=4.5, loop=True):
     if not loop: return _encode(path, x, quality)
     best = None
     trial = os.path.join(tempfile.gettempdir(), f'{os.getpid()}_{os.path.basename(path)}')
-    for i in range(7):
+    for i in range(10):
         _encode(trial, x, quality + .02 * i)
         with sf.SoundFile(trial) as f:
             head = f.read(8, dtype='float32'); f.seek(len(x) - 8); tail = f.read(8, dtype='float32')
         kink = float(np.max(np.abs(np.diff(np.concatenate([tail, head]), 2, axis=0))[4:10]))
         if best is None or kink < best: best = kink; shutil.copyfile(trial, path)
-        if best < .003: break
+        if best < .0019: break
     os.remove(trial)

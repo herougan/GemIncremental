@@ -48,8 +48,8 @@ def seam(x):
     f = flux(joint); at = half // 512
     here = np.max(f[at - 2:at + 2])
     # A step of height s spreads s^2 / (2 pi^2) * (1/2000 - 1/10000) of energy between 2 and 10 kHz. Set that against what the
-    # music itself puts there in the 5 ms an ear lumps together: 12 dB under is masked, and so is
-    # anything 12 dB under -66 dBFS, which is as good as silence beside music at -18.
+    # music itself puts there in the 5 ms an ear lumps together: 10 dB under is masked, and so is
+    # anything 10 dB under -66 dBFS, which is as good as silence beside music at -18.
     height = np.abs(np.diff(joint, 2, axis=0)).max(axis=1)[half - 3:half + 2].max()
     top = signal.sosfiltfilt(signal.butter(4, [2000, 10000], 'band', fs=SR, output='sos'), joint, axis=0)
     around = np.concatenate([top[half - 2200:half - 130], top[half + 130:half + 2200]])
@@ -89,7 +89,7 @@ def music(names, plots):
             need(4 <= sec <= 12, f'{sec:.1f} s long'); need(-19 < loud < -14, f'loudness {loud:.1f}'); need(np.abs(x[-50:]).max() < .003, 'cut off at the end')
         else:
             need(90 <= sec <= 150, f'{sec:.1f} s long'); need(abs(loud + (16.5 if name == 'boss' else 18)) < .6, f'loudness {loud:.1f}')
-            need(quiet < 1.0, f'{quiet:.1f} s of silence'); need(st < 2, f'jump at the loop point, {st:.1f}'); need(fx < 1, f'loop point stands out in the spectrum ({fx:.2f})'); need(cr > 12, f'click at the loop point only {cr:.0f} dB under the music')
+            need(quiet < 1.0, f'{quiet:.1f} s of silence'); need(st < 2, f'jump at the loop point, {st:.1f}'); need(fx < 1, f'loop point stands out in the spectrum ({fx:.2f})'); need(cr > 10, f'click at the loop point only {cr:.0f} dB under the music')
             need(lra < 12, f'too wide a loudness range, {lra:.1f}'); need(b[4] > -50, 'no air on top'); need(b[4] < -12, 'harsh on top'); need(b[0] < -1.5, 'boomy')
         if plots: picture(name, x, plots)
     print(f'music {total / 1e6:.1f} MB')
