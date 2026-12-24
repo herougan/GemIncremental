@@ -177,7 +177,8 @@ namespace GemTD.UI
 				Add(Volume("music", "Music", () => Game.Audio.MusicVolume, v => Game.Audio.MusicVolume = v));
 				Add(Volume("sound", "Sounds", () => Game.Audio.SfxVolume, v => Game.Audio.SfxVolume = v));
 			}
-			Add(Choice("Motion", "Calm keeps short fades and drops everything else.", new[] { "Full", "Calm" }, UiPrefs.Calm ? 1 : 0, i => UiPrefs.Calm = i == 1));
+			Add(Choice("Motion", "Calm keeps short fades and drops everything else.", new[] { "Full", "Calm" }, UiPrefs.Calm ? 1 : 0, i => UiPrefs.Calm = VisualSettings.ReducedMotion = i == 1));
+			Add(Choice("Picture", "Lower is lighter on the battery.", new[] { "Low", "Medium", "High" }, (int)VisualSettings.Quality, i => VisualSettings.Quality = (VisualQuality)i));
 			Add(Choice("Damage numbers", "Shown over monsters as they're hit.", new[] { "All", "Crits", "Off" }, (int)UiPrefs.Numbers, i => UiPrefs.Numbers = (DamageNumbers)i));
 			Add(Choice("Big numbers", "1.28B, or 1.28e9.", new[] { "Letters", "Scientific" }, UiPrefs.Scientific ? 1 : 0, i => UiPrefs.Scientific = i == 1));
 			Add(Choice("Size of everything", null, Sizes.Select(s => s + "%").ToArray(), Math.Max(0, Array.IndexOf(Sizes, UiPrefs.Size)), i => UiPrefs.Size = Sizes[i]));

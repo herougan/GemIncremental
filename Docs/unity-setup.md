@@ -29,7 +29,7 @@ Run **Tools > GemTD > Check The Look** first. It lists shaders that don't compil
 | No glow, washed-out colour | Post-processing is off: picture quality is Low, or the Main Camera has it unticked. |
 | Fog in the Editor but not in a build | Project Settings > Graphics > Shader Stripping > Fog Modes must be Custom with Exponential Squared ticked. |
 | Shadows cut off at the back of the board | Shadow Distance on `Assets/Settings/UniversalRP.asset`. |
-| Nothing flashes, sparkles or shakes | Settings: Reduced motion, or quality on Low. |
+| Nothing flashes, sparkles or shakes | Settings: Motion is on Calm, or Picture on Low. |
 
 ## Where things are
 | To change | Edit |
@@ -42,7 +42,7 @@ Run **Tools > GemTD > Check The Look** first. It lists shaders that don't compil
 | Import settings for models, icons and splash art | `Assets/Scripts/Editor/ArtImport.cs` (the Inspector's are overwritten) |
 
 ## Quality and comfort
-`VisualSettings` holds `Quality` (Low, Medium, High), `ReducedMotion` and `Shake`, saved on the device. A phone starts on Medium, anything else on High.
+`VisualSettings` holds `Quality` (Low, Medium, High), `ReducedMotion` and `Shake`, saved on the device. The settings screen sets the first two ("Picture" and "Motion"). A phone starts on Medium, anything else on High.
 Low turns off post-processing, MSAA, soft shadows, trails and air particles, and draws at 80% resolution in a build.
 
 ## Checking the shaders without Unity
