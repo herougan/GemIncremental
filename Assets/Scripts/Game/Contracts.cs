@@ -166,6 +166,7 @@ namespace GemTD
 		void StartRun();
 		/// <summary>Jump to the start of any stage already reached.</summary>
 		bool GoToStage(int globalStage);
+		/// <summary>What kills have been paying, averaged over the last few minutes of play and counted at 1x: speed and freezing don't change it.</summary>
 		ddouble GoldPerMinute { get; }
 		event Action Changed;
 	}

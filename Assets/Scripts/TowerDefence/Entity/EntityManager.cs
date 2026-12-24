@@ -93,6 +93,19 @@ namespace TowerDefence.Entity
 		/// <summary>The same Entities without the copy, for a read-only look. Don't spawn or despawn while enumerating it.</summary>
 		public static Dictionary<IEntity, Transform>.KeyCollection Registered => entityTransforms.Keys;
 
+		static readonly List<IEntity> leavers = new();
+
+		/// <summary>Unregisters everything that has left the field - see TickManager.Step for why this can't wait for OnDestroy.</summary>
+		public static void ForgetLeavers()
+		{
+			foreach (IEntity entity in entityTransforms.Keys)
+			{
+				if (entity.HasLeftField) leavers.Add(entity);
+			}
+			foreach (IEntity entity in leavers) UnregisterTransform(entity);
+			leavers.Clear();
+		}
+
 		/// <summary>
 		/// Every registered Entity within range of position - O(every registered Entity), not real
 		/// spatial partitioning. Fine now and then (auras, abilities); anything that looks for Monsters
