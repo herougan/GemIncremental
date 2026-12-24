@@ -1,0 +1,100 @@
+gold - currency: a gold coin with a diamond stamp (own colours)
+dust - currency: a pink four-pointed sparkle with two small grains (own colours)
+prism - currency: a triangular prism splitting light (own colours)
+element_fire - flame
+element_ice - six-armed snowflake
+element_nature - leaf
+element_electric - lightning bolt
+element_dark - crescent moon with a small star
+element_light - sun with short rays
+element_earth - mountain peak
+element_water - drop
+element_metal - hexagonal nut
+element_gold - three stacked ingots
+element_poison - skull
+element_wind - two curling gusts
+status_burn - small flame over a line
+status_freeze - monster shape inside an ice block
+status_slow - snail
+status_poison - bubbling drop
+status_stun - three stars in a ring
+status_paralyse - bolt through a circle
+status_knockback - arrow pushing away from a wall
+status_blind - eye with a slash
+status_confuse - spiral
+status_silence - speech bubble with a slash
+status_weak - broken sword
+status_charm - heart
+status_curse - eye in a triangle
+forge_foundry - anvil
+forge_attunement - altar holding three small gems
+forge_architect - set square and pencil
+forge_gemcutter - cut gem seen from the front, facets showing
+forge_treasury - chest
+forge_runeforge - rune stone
+forge_research - flask, half full
+forge_sanctum - small temple with columns
+forge - any forge: anvil
+attack - sword
+attack_speed - two arrowheads side by side
+range - ring with a dot in the middle
+crit - crosshair
+crit_damage - jagged burst
+dps - four rising bars
+core - the Core gem, tall and faceted
+hit - sword striking a spark
+shield - shield, whole
+level - two chevrons pointing up
+freeze - snowflake: stop the world
+play - triangle: start, resume
+retry - arrow going round once: try again
+push - thick arrow up: push on
+farm - two arrows chasing each other: repeat
+speed - two arrowheads: game speed
+rock - boulder
+place - map pin
+slot - empty plinth
+storage - box with a lid
+gem - cut gem from the side
+fuse - two small gems becoming one
+goals - flag
+menu - three bars
+close - cross
+back - chevron left
+arrow_right - chevron right
+check - tick
+alert - triangle with an exclamation mark
+help - question mark
+lock - closed padlock
+unlock - open padlock
+scrap - bin
+reroll - two arrows chasing each other, with a die
+rune - rune stone with one stroke
+clock - clock face
+travel - folded map
+map - folded map
+zone - signpost
+stage - ten beads on a rod
+round - circle of an arrow
+collection - four gems in a tray
+bestiary - horned monster face
+book - open book with a claw mark
+settings - cog
+music - two notes
+sound - loudspeaker with waves
+boss - crown
+elite - skull with one star
+special - monster face with a question mark
+kill - monster face with crossed eyes
+wing - pair of wings: flying monsters
+element - four small element signs in a square
+daily - gem on a calendar page
+calendar - calendar page
+streak - flame with a bead
+quest - scroll
+offline - crescent moon over a coin
+achievement - rosette
+trophy - cup
+star - five-pointed star
+heart - heart, full
+skull - skull, plain

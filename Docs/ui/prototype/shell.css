@@ -1,0 +1,14 @@
+/* What a browser needs to behave like UI Toolkit: every box is a column flexbox that may shrink to nothing. */
+* { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; min-height: 0; border: 0 solid; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: #12292E; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+#app div { display: flex; flex-direction: column; flex-shrink: 1; position: relative; white-space: nowrap; }
+#app { display: flex; }
+.scroll-y { overflow-y: auto !important; display: block !important; scrollbar-width: none; }
+.scroll-x { overflow-x: auto !important; display: block !important; scrollbar-width: none; }
+.icon { display: block; } .icon svg, .well__gem svg, .drag svg, div > svg { width: 100%; height: 100%; display: block; }
+.well__mark .icon { width: 100%; height: 100%; }
+.tap { cursor: pointer; } b { font-family: strong; font-weight: 400; white-space: normal; }
+.fake-slider { height: 28px; margin-top: 8px; } .fake-slider::before { content: ''; position: absolute; left: 0; right: 0; top: 9px; height: 10px; border-radius: 5px; background: #1D4046; }
+.fake-slider__in { position: absolute !important; left: 0; top: 9px; height: 10px; border-radius: 5px; background: #3DB56C; } .fake-slider__knob { position: absolute !important; top: 0; width: 28px; height: 28px; border-radius: 14px; background: #FBE6BF; border: 2px solid #9A6431; border-bottom-width: 4px; }
+.fake-input { padding: 9px 12px; border-radius: 12px; border: 2px solid #9A6431; background: #FFF3D9; font-size: 16px; }
+svg text.num { font-size: 15px; font-family: strong; paint-order: stroke; stroke: #3B2218; stroke-width: 3px; } svg text.num--crit { font-size: 21px; font-family: display; }
