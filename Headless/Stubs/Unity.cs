@@ -9,7 +9,6 @@ namespace Unity.Mathematics { public static class math {
 namespace Unity.VisualScripting { class _X{} } namespace JetBrains.Annotations { class _X{} }
 namespace UnityEngine.Localization { [Serializable] public class LocalizedString { public IList<object> Arguments; public string GetLocalizedString()=>""; } }
 namespace UnityEngine.Serialization { [AttributeUsage(AttributeTargets.All,AllowMultiple=true)] public class FormerlySerializedAsAttribute:Attribute{ public FormerlySerializedAsAttribute(string s){} } }
-namespace UnityEngine.UIElements { public class VisualElement { public void Add(VisualElement e){} } }
 namespace UnityEditor.UIElements { public class PropertyField:UnityEngine.UIElements.VisualElement{ public PropertyField(UnityEditor.SerializedProperty p){} } }
 namespace UnityEngine {
  public class SerializeField:Attribute{} public class SerializeReference:Attribute{} public class ExecuteInEditMode:Attribute{} 
@@ -30,7 +29,7 @@ namespace UnityEngine {
  public static class Random{ public static System.Random R=new(1); public static float value=>(float)R.NextDouble(); public static int Range(int a,int b)=>R.Next(a,b); public static float Range(float a,float b)=>a+(b-a)*value; }
  public static class Time{ public static float deltaTime=0.02f,fixedDeltaTime=0.02f,time; }
  public static class Application{ public static bool isPlaying=true; }
- public static class Screen{ public static int width=1920,height=1080; }
+ public static partial class Screen{ public static int width=1920,height=1080; }
  public static class Input{ public static bool click; public static Vector3 mousePosition; public static bool GetMouseButtonDown(int i)=>click; }
  public static class Resources{ public static T Load<T>(string p) where T:Object=>null; }
  public static class Debug{ public static int warns; public static Dictionary<string,int> W=new(); public static Action<string> Listener; public static void Log(object o){ Listener?.Invoke(o?.ToString());  if(!o.ToString().StartsWith("Modified")) Console.WriteLine("  log: "+o);} public static void LogWarning(object o){warns++; W[o.ToString()]=W.GetValueOrDefault(o.ToString())+1;} public static void LogError(object o){ Listener?.Invoke("ERROR "+o); Console.WriteLine("  ERR: "+o); } }

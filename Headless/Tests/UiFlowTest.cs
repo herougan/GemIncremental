@@ -1,0 +1,181 @@
+// What the player does, and what the game is asked to do because of it.
+using System; using System.Collections.Generic; using System.Linq;
+using GemTD; using GemTD.UI; using Headless; using TowerDefence.Map; using TowerDefence.Stats; using UiFakes; using UnityEngine; using UnityEngine.UIElements;
+
+static class UiFlowTest
+{
+	static int bad;
+	static void T(string name, bool ok, string got = null) { Console.WriteLine($"{(ok ? "PASS" : "FAIL")} {name}{(ok || got == null ? "" : ": " + got)}"); if (!ok) bad++; }
+	static GameUi ui; static GameObject eye;
+
+	/// <summary>A desktop at scale 1.35, where the test camera puts tile (x, y) at world * 40 + (300, 100) pixels from the bottom left.</summary>
+	static void Boot(bool dayOne = false, bool phone = false, Action before = null, bool cards = false)
+	{
+		if (ui != null) World.Kill(ui.gameObject); if (eye != null) World.Kill(eye);
+		PlayerPrefs.DeleteAll();
+		(Screen.width, Screen.height, Screen.dpi) = phone ? (1170, 2532, 460) : (1920, 1080, 96); Screen.safeArea = new Rect(0, 0, Screen.width, Screen.height);
+		Fake.Everything(dayOne); if (!cards) { Fake.Offline.Pending = null; Fake.Daily.IsReady = false; }
+		eye = new GameObject("eye"); Camera.main = eye.AddComponent<Camera>(); before?.Invoke();
+		ui = GameUi.Create(); UiSim.Scale = Screen.width / ui.Units.x;
+		UiSim.Layout(ui.App, new Rect(0, 0, ui.Units.x, ui.Units.y)); UiSim.Layout(ui.Hud.Tray, new Rect(8, ui.Units.y - 82, 600, 74)); UiSim.Pass(ui.App, 500);
+	}
+	static Vector2 At(int x, int y) => new((x * 40 + 300) / UiSim.Scale, (Screen.height - (y * 40 + 100)) / UiSim.Scale);
+	static IEnumerable<Button> Buttons(VisualElement root = null) => UiSim.Everything(root ?? ui.App).OfType<Button>().Where(UiSim.CanClick);
+	static bool Has(string text, VisualElement root = null) => UiSim.Texts(root ?? ui.App).Contains(text);
+	static bool Tap(string text, VisualElement root = null)
+	{
+		Button b = Buttons(root).FirstOrDefault(x => x.text == text) ?? Buttons(root).FirstOrDefault(x => UiSim.Everything(x).OfType<TextElement>().Any(t => t.text == text)); if (b == null) { T($"there is a '{text}' to tap", false, UiSim.Texts(root ?? ui.App)); return false; }
+		UiSim.Click(b); return true;
+	}
+	static GemWell InTray(string id) => UiSim.Everything(ui.Hud.Tray).OfType<GemWell>().FirstOrDefault(w => w.Gem?.DefId == id);
+	static GemInstance Own(string id) => Game.Inventory.All.First(g => g.DefId == id);
+	/// <summary>Finger on the well, up out of the tray, over to the tile. A touch carries the gem 44 above the finger.</summary>
+	static void Drag(VisualElement from, Vector2 start, Vector2 to, string type = "mouse") { UiSim.Down(from, start, type); UiSim.Move(from, new Vector2(start.x, start.y - 15), type); UiSim.Move(ui.App, to, type); UiSim.Up(ui.App, to, type); }
+
+	static int Main()
+	{
+		Placing(); Rocks(); Running(); Levelling(); Fusing(); ForgesAndRunes(); Coming(); Goals(); Saves(); Refreshing(); Looks(); Guiding();
+		Console.WriteLine(bad == 0 ? "PASS all" : $"{bad} failed"); return bad;
+	}
+
+	static void Placing()
+	{
+		Boot();
+		Drag(InTray("jade"), new Vector2(100, 760), At(3, 6)); T("a gem dragged out of the tray lands on the tile", Fake.Log.Contains("place jade (3,6)"), string.Join(", ", Fake.Log));
+		T("and leaves the tray", InTray("jade") == null); T("and its slot is counted", Has("7 of 7"));
+		Fake.Log.Clear(); Drag(InTray("zircon"), new Vector2(100, 760), At(3, 9)); T("with every slot full it is refused", !Fake.Did("place") && Has("All 7 gem slots are in use."), UiSim.Texts(ui.App)); T("a refusal has a sound", Fake.Audio.Played.Contains("ui_refuse"));
+		Fake.Log.Clear(); Drag(InTray("zircon"), new Vector2(100, 760), At(5, 4)); T("onto another gem it swaps", Fake.Log.Contains("place zircon (5,4) swap"), string.Join(", ", Fake.Log)); T("and the other is back in the tray", InTray("opal") != null);
+		Fake.Log.Clear(); Drag(ui.Field.Surface, At(9, 4), At(9, 5)); T("a gem on the field can be dragged to another tile", Fake.Log.Contains("place citrine (9,5)"), string.Join(", ", Fake.Log));
+		Fake.Log.Clear(); Drag(ui.Field.Surface, At(9, 7), new Vector2(300, ui.Units.y - 40)); T("and into the tray to store it", Fake.Log.Contains("store moonstone"), string.Join(", ", Fake.Log));
+
+		Boot(); Fake.Inventory.BoardSlots = 9;
+		Drag(InTray("ruby"), new Vector2(100, 760), new Vector2(At(3, 6).x, At(3, 6).y + 44), "touch"); T("under a finger the gem rides above it", Fake.Log.Contains("place ruby (3,6)"), string.Join(", ", Fake.Log));
+		Fake.Log.Clear(); Vector2 near = At(3, 9), path = At(3, 10); Drag(InTray("zircon"), new Vector2(100, 760), new Vector2(near.x, near.y + (path.y - near.y) * 0.7f)); T("a near miss snaps to the lit tile beside it", Fake.Log.Contains("place zircon (3,9)"), string.Join(", ", Fake.Log));
+		Fake.Log.Clear(); UiSim.Down(InTray("topaz"), new Vector2(100, 760), "touch"); UiSim.Move(ui.App, new Vector2(160, 758), "touch"); UiSim.Move(ui.App, At(3, 6), "touch"); UiSim.Up(ui.App, At(3, 6), "touch"); T("a sideways pull scrolls the tray instead", !ui.Field.Dragging && Fake.Log.Count == 0);
+		UiSim.Down(InTray("topaz"), new Vector2(100, 760), "mouse"); UiSim.Move(ui.App, At(9, 9), "mouse"); T("a gem is on the finger", ui.Field.Dragging); UiSim.Cancel(ui.App); T("a cancelled touch puts it back", !ui.Field.Dragging && InTray("topaz") != null && Fake.Log.Count == 0);
+
+		UiSim.Down(InTray("topaz"), new Vector2(100, 760), "touch"); UiSim.Up(InTray("topaz"), new Vector2(101, 760), "touch"); T("a tap on a gem in the tray opens its sheet", ui.Sheet is GemSheet && Has("Topaz", ui.Sheet.Root));
+		Tap("Place"); T("Place closes the sheet and waits for a tile", ui.Sheet == null && ui.Field.Holding?.DefId == "topaz" && Has("Tap a lit tile for Topaz"), UiSim.Texts(ui.App));
+		UiSim.Down(ui.Field.Surface, At(3, 7)); UiSim.Up(ui.Field.Surface, At(3, 7)); T("and a tap puts it there", Fake.Log.Contains("place topaz (3,7)") && ui.Field.Holding == null, string.Join(", ", Fake.Log));
+		UiSim.Down(ui.Field.Surface, At(5, 7)); UiSim.Up(ui.Field.Surface, At(5, 7)); T("a tap on a gem on the field opens its sheet", ui.Sheet is GemSheet && Has("Garnet", ui.Sheet.Root)); T("with its reach drawn", ui.Field.Overlay.About?.DefId == "garnet");
+		UiSim.Down(ui.Field.Surface, At(4, 10)); UiSim.Up(ui.Field.Surface, At(4, 10)); T("a tap on bare ground closes it", ui.Sheet == null && ui.Field.Overlay.About == null);
+	}
+
+	static void Rocks()
+	{
+		Boot(); UiSim.Click(ui.Hud.Target("rock") as Button); T("the rock tool says what to do", ui.Field.Rocks && Has("Tap the path to lay a rock"));
+		int before = UiSim.Repaints(ui.Field.Overlay); UiSim.Down(ui.Field.Surface, At(5, 8)); T("the new route is drawn before anything is laid", UiSim.Repaints(ui.Field.Overlay) > before && !Fake.Did("rock"));
+		UiSim.Up(ui.Field.Surface, At(5, 8)); T("lifting the finger lays it", Fake.Log.Contains("rock (5,8)")); T("and the count goes down", Has("2 left"), UiSim.Texts(ui.Hud.Tray));
+		UiSim.Down(ui.Field.Surface, At(2, 10)); UiSim.Up(ui.Field.Surface, At(2, 10)); T("a rock that would seal the path is refused in words", Has("That would close the only way to the Core."));
+		UiSim.Down(ui.Field.Surface, At(5, 8)); UiSim.Up(ui.Field.Surface, At(5, 8)); T("a tap on a rock lifts it again", Fake.Log.Contains("unrock (5,8)"));
+		UiSim.Key(ui.App, KeyCode.Escape); T("Escape puts the tool away", !ui.Field.Rocks);
+	}
+
+	static void Running()
+	{
+		Boot(true); Button big = (Button)ui.Hud.Target("start"); T("a new game says Start", Has("Start", big)); UiSim.Click(big); T("with no gem placed it says what's missing", !Fake.Did("start") && Has("Put a gem on the field first"));
+		Fake.Inventory.All[0].OnBoard = true; Fake.Inventory.Raise(); UiSim.Click(big); T("then it starts", Fake.Did("start run")); T("and turns into Freeze", Has("Freeze", big));
+		UiSim.Click(big); T("which freezes", Game.Run.Frozen && Has("Resume", big) && Has("Frozen. Move anything you like")); UiSim.Key(ui.App, KeyCode.Space); T("Space does the same as the button", !Game.Run.Frozen);
+		T("day one shows one currency", UiSim.Everything(ui.Hud.Root).Count(e => e.ClassListContains("coin") && UiSim.Shown(e)) == 1); T("no speed, farm or forge buttons yet", !Buttons().Any(b => Has("Forges", b)) && ui.Hud.Target("speed").ClassListContains("gone") && ui.Hud.Target("farm").ClassListContains("gone"));
+		Fake.Run.BestRound = 1; Fake.Run.Raise(); UiSim.Pass(ui.App, 1100); T("forges wake after the first round", Buttons().Any(b => Has("Forges", b)));
+
+		Boot(); UiSim.Click((Button)ui.Hud.Target("speed")); T("speed steps up", Game.Run.Speed == 3 && Has("3x")); UiSim.Click((Button)ui.Hud.Target("speed")); T("and round to 1x", Game.Run.Speed == 1); UiSim.Key(ui.App, KeyCode.Alpha2); T("2 sets 2x", Game.Run.Speed == 2);
+		UiSim.Click((Button)ui.Hud.Target("farm")); T("push turns to farm", Game.Run.Farming && Has("Farm"));
+		Fake.Run.Break(); UiSim.Pass(ui.App, 200); T("defeat shows its card with ways on", ui.Cards.Name == "defeat" && Has("The Core broke") && Buttons(ui.Cards.Layer).Count() >= 3); T("a tap beside it doesn't reach the game", ui.Cards.Showing);
+		Tap("Try again", ui.Cards.Layer); T("Try again starts the run", Fake.Did("start run") && !ui.Cards.Showing);
+		ui.Open(new TravelSheet()); Tap("2", ui.Sheet.Root); T("travel goes to a stage already reached", Fake.Log.Contains("go to stage 21"), string.Join(", ", Fake.Log)); T("and closes behind it", ui.Sheet == null);
+	}
+
+	static void Levelling()
+	{
+		Boot(); GemInstance opal = Own("opal"); ui.Open(new GemSheet(opal)); CostButton raise = UiSim.Everything(ui.Sheet.Root).OfType<CostButton>().First();
+		UiSim.Click(raise); T("one level", opal.Level == 49 && Has("Raise to level 50")); T("the same button is still under the finger", raise.panel != null); T("the purse shows it at once", !Has("1.28B", ui.Hud.Root));
+		Fake.Wallet.Have[CurrencyKind.Gold] = 1e8; Tap("Max"); int can = Game.Levels.Affordable(opal); UiSim.Click(raise); T("Max buys all that can be paid", can > 1 && opal.Level == 49 + can, $"{can}, {opal.Level}");
+		string log = string.Join(",", Fake.Log); UiSim.Click(raise); T("then it says what's missing and spends nothing", string.Join(",", Fake.Log) == log && Has("more gold"), UiSim.Texts(ui.App));
+		ui.Open(new GemSheet(Own("emerald"))); Tap("Scrap"); T("scrapping asks first", !Fake.Did("scrap") && Has("Gone for good.")); Tap("Keep"); T("and can be called off", !Has("Gone for good.") && Game.Inventory.All.Any(g => g.DefId == "emerald"));
+		Tap("Scrap"); UiSim.Click(Buttons(ui.Sheet.Root).First(b => b.ClassListContains("btn--stop"))); T("then it scraps", Fake.Log.Contains("scrap emerald") && ui.Sheet == null);
+		ui.Open(new GemSheet(Own("tanzanite"))); Tap("Scrap"); T("a locked gem is refused with the way out", Has("It's locked. Unlock it first") && !Has("Gone for good.", ui.Sheet.Root));
+	}
+
+	static void Fusing()
+	{
+		Boot(); ui.Open(new FuseSheet()); T("what can be made comes first", Has("Garnet", ui.Sheet.Root) && Has("Opal", ui.Sheet.Root));
+		VisualElement box = UiSim.Everything(ui.Sheet.Root).First(e => e.ClassListContains("box") && Has("Opal", e)); Tap("Fuse", box); T("fusing from storage", Fake.Log.Contains("fuse opal"), string.Join(", ", Fake.Log)); T("confetti for it", UiSim.Everything(ui.Floaters.Layer).Any(e => e.ClassListContains("chipping") && UiSim.Shown(e)));
+		VisualElement placed = UiSim.Everything(ui.Sheet.Root).FirstOrDefault(e => e.ClassListContains("box") && Has("place on the field", e)); T("a recipe that uses a placed gem says where it lands", placed != null);
+		string was = UiSim.Texts(placed); int same = Fake.Log.Count; Tap("Change spot", placed); T("and the spot can be changed without fusing", UiSim.Texts(UiSim.Everything(ui.Sheet.Root).First(e => e.ClassListContains("box") && Has(was.Split('|')[0].Trim(), e))) != was && Fake.Log.Count == same);
+		Tap("One away"); T("one away names the missing gem", Has("Needs one more")); Tap("How"); T("and leads to its recipe", UiSim.Everything(ui.Sheet.Root).Any(e => e.ClassListContains("tree__row")));
+		GemInstance lone = Own("tanzanite"); T("a locked gem is never spent", Game.Fusion.Available().All(o => o.Slots.All(s => !s.Contains(lone))));
+	}
+
+	static void ForgesAndRunes()
+	{
+		Boot(); UiSim.Click(Buttons().First(b => Has("Forges", b))); T("eight forges", Buttons(ui.Sheet.Root).Count(b => b.ClassListContains("tile")) == 8); Tap("Foundry"); T("a forge opens with a way back", Has("Heavier Facets") && UiSim.Shown(ui.Sheet.Root.Q(null, "sheet__back")));
+		NodeRow row = UiSim.Everything(ui.Sheet.Root).OfType<NodeRow>().First(); UiSim.Click(row.Q<CostButton>()); T("buying one level", Fake.Log.Contains("buy Foundry attack 1")); T("shows in the same row", row.panel != null && Has("Now +26% attack", row), UiSim.Texts(row));
+		Tap("x10"); UiSim.Click(row.Q<CostButton>()); T("and ten", Fake.Log.Contains("buy Foundry attack 10"));
+		Fake.Wallet.Have[CurrencyKind.Gold] = 10; Fake.Wallet.Add(CurrencyKind.Gold, 0); ui.Flush(); Fake.Log.Clear(); UiSim.Click(row.Q<CostButton>()); T("without the money it buys nothing and says so", Fake.Log.Count == 0 && Has("more gold")); T("and isn't painted as if it could", !row.Q<CostButton>().ClassListContains("btn--go"));
+		ui.Open(ForgesSheet.For(ForgeId.GemCutter)); Tap("Cut"); T("cutting a gem type", Fake.Log.Any(l => l.StartsWith("buy GemCutter opal")), string.Join(", ", Fake.Log));
+		ui.Open(ForgesSheet.For(ForgeId.Research)); int running = Game.Research.Running.Count; UiSim.Click(UiSim.Everything(ui.Sheet.Root).OfType<CostButton>().First(c => c.CanBuy && !Has("Attack theory", c.parent))); T("research starts", Game.Research.Running.Count == running + 1 && Fake.Did("research")); T("with the queue full the rest say so", UiSim.Everything(ui.Sheet.Root).OfType<CostButton>().All(c => !c.CanBuy));
+		Fake.Now = Fake.Now.AddMinutes(60); UiSim.Pass(ui.App, 1500); T("its clock runs", Has("Ready in 1 h 14 min"), UiSim.Texts(ui.Sheet.Root)); Fake.Now = Fake.Now.AddMinutes(-60);
+		ui.Open(ForgesSheet.For(ForgeId.Runeforge)); Tap("Forge"); T("a rune is forged and shown open", Fake.Did("craft") && Has("Fresh Rune") && Has("Not worn")); Tap("Set in a gem"); T("setting asks which gem", ui.Sheet is RuneWearerSheet); UiSim.Click(Buttons(ui.Sheet.Root).First(b => b.ClassListContains("cell"))); T("and sets it", Fake.Did("socket")); T("then says who wears it", Has("Worn by"));
+		Tap("Take out"); T("and takes it out again", Fake.Did("unsocket")); Tap("Melt"); T("melting asks first", !Fake.Did("melt")); UiSim.Click(Buttons(ui.Sheet.Root).First(b => b.ClassListContains("btn--stop"))); T("then melts", Fake.Did("melt"));
+		ui.Open(new GemSheet(Own("garnet"))); Tap("Empty"); T("an empty socket leads to the runes, for this gem", ui.Sheet is RuneforgeSheet && Has("Runes for Garnet"));
+	}
+
+	static void Coming()
+	{
+		Boot(cards: true); T("coming back shows the earnings first", ui.Cards.Name == "offline" && Has("412M") && Has("8 h counted of the 10 h 24 min")); UiSim.Key(ui.App, KeyCode.Escape); T("which can't be waved away unseen", ui.Cards.Name == "offline");
+		Tap("Collect"); T("collected", Fake.Did("collect")); T("then today's gem", ui.Cards.Name == "daily" && Has("Beryl") && Has("Day 25 in a row")); Tap("Take it"); T("taken", Fake.Did("daily") && !ui.Cards.Showing);
+		UiSim.Click((Button)ui.Hud.Target("pick")); T("the pick waits until it's asked for", ui.Cards.Name == "pick"); Tap("Choose one"); T("nothing is taken by default", !Fake.Did("pick")); Tap("Reroll, 1 left"); T("one reroll", Fake.Did("reroll") && Has("No rerolls left"));
+		UiSim.Click(Buttons(ui.Cards.Layer).Where(b => b.ClassListContains("pick")).ElementAt(1)); Tap("Take Zircon"); T("the chosen gem is picked", Fake.Log.Contains("pick zircon"), string.Join(", ", Fake.Log)); T("and the next pick is dealt", ui.Cards.Name == "pick"); Tap("Decide later"); T("or left for later", !ui.Cards.Showing && Has("Pick a gem"));
+		GameEvents.RaiseZoneCleared(2); T("a cleared zone names its trophy and what's next", Has("Sunken Desert cleared") && Has("Mirage Topaz") && Has("Next: The Hive"));
+		GameEvents.RaiseZoneCleared(3); T("one card at a time", ui.Cards.Name == "zone2"); Tap("Go to The Hive"); T("the other waited", ui.Cards.Name == "zone3"); ui.Cards.Dismiss();
+		UiSim.Down(InTray("jade"), new Vector2(100, 760), "mouse"); UiSim.Move(ui.App, At(9, 9), "mouse"); GameEvents.RaiseZoneCleared(4); UiSim.Pass(ui.App, 300); T("none opens while a gem is on the finger", !ui.Cards.Showing); UiSim.Cancel(ui.App); UiSim.Pass(ui.App, 200); T("it opens after", ui.Cards.Name == "zone4");
+	}
+
+	static void Goals()
+	{
+		Boot(before: () => Fake.Daily.IsReady = true); ui.Cards.Dismiss(); ui.Open(new GoalsSheet()); T("goals show today's gem ready", Has("It's here")); Tap("Take all 2"); T("take all takes what's done and nothing else", Fake.Log.Contains("claim d1") && Fake.Log.Contains("claim d2") && !Fake.Log.Contains("claim d3")); T("and they're marked", !Has("Take all"));
+		Tap("Achievements"); Tap("Take"); T("an achievement is taken", Fake.Log.Contains("claim a4"));
+	}
+
+	static void Saves()
+	{
+		Boot(); ui.Open(new SettingsSheet()); Tap("Copy save"); T("the save is copied", GUIUtility.systemCopyBuffer == "GEMTD1:abc" && Fake.Did("save"));
+		Tap("Load save"); TextField paste = ui.Cards.Layer.Q<TextField>(); paste.value = "nonsense"; Tap("Replace my game"); T("a bad save is refused and the card stays", Fake.Log.Contains("import False") && ui.Cards.Name == "import"); paste.value = " GEMTD1:xyz "; Tap("Replace my game"); T("a good one goes in", Fake.Log.Contains("import True") && !ui.Cards.Showing);
+		ui.Open(new SettingsSheet()); Tap("Erase everything"); Tap("Erase"); T("erasing needs the word", !Fake.Did("wipe") && ui.Cards.Name == "wipe"); ui.Cards.Layer.Q<TextField>().value = "Erase"; Tap("Erase"); T("and then does it", Fake.Did("wipe"));
+		ui.Open(new SettingsSheet()); UiSim.Everything(ui.Sheet.Root).OfType<Slider>().First().value = 0.25f; T("volume follows the slider", Math.Abs(Fake.Audio.MusicVolume - 0.25f) < 0.01 && Has("25%"));
+		Tap("Scientific"); T("numbers change style everywhere at once", Has("1.28e9", ui.Hud.Root), UiSim.Texts(ui.Hud.Root)); Tap("Calm"); T("calm reaches the style sheet", ui.App.ClassListContains("calm"));
+	}
+
+	static void Refreshing()
+	{
+		Boot(); ui.Open(ForgesSheet.For(ForgeId.Foundry)); NodeRow row = UiSim.Everything(ui.Sheet.Root).OfType<NodeRow>().First(); VisualElement gem = InTray("jade");
+		for (int i = 0; i < 500; i++) Fake.Wallet.Add(CurrencyKind.Gold, 1e7); T("money doesn't redraw by itself", Has("1.28B", ui.Hud.Root)); UiSim.Pass(ui.App, 100); T("but within a tenth of a second", Has("6.28B", ui.Hud.Root), UiSim.Texts(ui.Hud.Root)); T("and nothing was rebuilt for it", row.panel != null && InTray("jade") == gem);
+		// Systems replaced after the interface was made, as a boot in another order or a loaded save would.
+		Wallet other = new(); other.Have[CurrencyKind.Gold] = 777; Game.Wallet = other; UiSim.Pass(ui.App, 1100); T("a replaced system is picked up", Has("777", ui.Hud.Root)); other.Add(CurrencyKind.Gold, 1); UiSim.Pass(ui.App, 100); T("and listened to", Has("778", ui.Hud.Root));
+		GameEvents.Clear(); Game.Wallet = new Wallet(); UiSim.Pass(ui.App, 1100); GameEvents.RaiseZoneCleared(1); T("and events cleared by a reset are heard again", ui.Cards.Name == "zone1");
+		for (int i = 0; i < 200; i++) GameEvents.RaiseHitLanded(null, null, 1000, i % 9 == 0, new Vector3(3, 0, 3)); T("damage numbers come from a pool", ui.Floaters.Showing == 24); UiSim.Pass(ui.App, 1500); T("and go", ui.Floaters.Showing == 0);
+		UiPrefs.Numbers = DamageNumbers.Off; GameEvents.RaiseHitLanded(null, null, 1000, true, default); T("or stay off", ui.Floaters.Showing == 0);
+		UiPrefs.Calm = true; ui.Floaters.Confetti(new Vector2(100, 100)); T("calm has no confetti", !UiSim.Everything(ui.Floaters.Layer).Any(e => e.ClassListContains("chipping") && UiSim.Shown(e))); UiPrefs.Calm = false;
+		GemInstance[] many = Enumerable.Range(0, 12).Select(_ => Game.Inventory.Grant("ruby", GrantReason.Quest)).ToArray(); UiSim.Pass(ui.App, 200); T("gems beyond storage are said to be waiting", Has("Storage is full")); ui.Cards.Dismiss(); ui.Open(new GemsSheet()); T("and listed", Has("waiting for room"));
+	}
+
+	static void Looks()
+	{
+		Boot(phone: true); T("a phone upright", ui.Tall && ui.App.ClassListContains("tall") && ui.Units.x > 359 && ui.Units.x < 431, ui.Units.x.ToString());
+		ui.Open(new FuseSheet()); T("a sheet takes the tray's place", !ui.Hud.Tray.visible); ui.Close(); T("and gives it back", ui.Hud.Tray.visible);
+		(Screen.width, Screen.height) = (2532, 1170); Screen.safeArea = new Rect(132, 63, 2268, 1107); UiSim.Layout(ui.App, new Rect(0, 0, 900, 416)); T("turned on its side", !ui.Tall && ui.Low && ui.App.ClassListContains("short") && !ui.App.ClassListContains("tall")); T("clear of the notch", ui.Safe.Left > 40 && ui.Safe.Bottom > 15);
+		Boot(); T("a desktop is laid out 800 high", Math.Abs(ui.Units.y - 800) < 1); ui.Open(new FuseSheet()); T("where a sheet docks beside the tray", ui.Hud.Tray.visible); UiPrefs.Size = 130; T("size can be raised", ui.Units.y < 620, ui.Units.y.ToString()); UiPrefs.Size = 100;
+		Button fuse = Buttons().First(b => b.ClassListContains("bar__item") && Has("Fuse", b)); T("the open tab is lit", fuse.ClassListContains("bar__item--on")); UiSim.Click(fuse); T("a second tap closes it", ui.Sheet == null); UiSim.Pass(ui.App, 400); T("closed sheets are gone from the tree", ui.App.Q(null, "sheet") == null);
+		UiSim.Key(ui.App, KeyCode.Escape); T("Escape opens the menu", ui.Sheet is MenuSheet); UiSim.Key(ui.App, KeyCode.Escape); T("and closes it", ui.Sheet == null);
+	}
+
+	static void Guiding()
+	{
+		Boot(true); UiSim.Pass(ui.App, 200); T("the guide says the first step", Has("A Gem on the Board", ui.Guide.Layer)); GemWell first = InTray("ruby"); UiSim.Layout(first, new Rect(30, 700, 56, 56)); UiSim.Pass(ui.App, 200);
+		VisualElement ring = ui.Guide.Layer.Q(null, "guide__ring"); T("and rings the gem it means", UiSim.Shown(ring) && ring.style.left.value.value == 24, ring.style.left.ToString()); Tap("Later"); T("it can be tucked away", !Has("A Gem on the Board", ui.Guide.Layer) && Has("What next?")); Tap("What next?"); T("and asked back", Has("A Gem on the Board", ui.Guide.Layer));
+		Fake.Quests.Journey.Progress = 1; Fake.Quests.Raise(); UiSim.Pass(ui.App, 200); Tap("Take", ui.Guide.Layer); T("the reward is taken there", Fake.Log.Contains("claim journey_place"));
+		Fake.Quests.Journey = new Goal { Id = "journey_foundry", Title = "Hot Metal", Description = "Buy an upgrade at the Foundry.", Target = 1 }; Fake.Quests.Raise(); UiSim.Pass(ui.App, 200); T("a step about a sleeping part wakes it", Buttons().Any(b => Has("Forges", b)));
+		ui.Open(new ForgesSheet()); T("the guide keeps out of an open sheet", !Has("Hot Metal", ui.Guide.Layer)); ui.Close(); Fake.Quests.Journey = null; Fake.Quests.Raise(); UiSim.Pass(ui.App, 200); T("and is gone when the journey is over", !UiSim.Everything(ui.Guide.Layer).OfType<Label>().Any(UiSim.Shown));
+	}
+}
