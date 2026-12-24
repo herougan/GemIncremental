@@ -18,14 +18,14 @@ def laurel(r, z, n=7, col=GOLD):
 def bust():
     out = lathe([(.05, .28), (.17, .3), (.2, .4), (.1, .47), (.065, .5), (.06, .56)], 8, MARBLE, cols=[MARBLE2, MARBLE, MARBLE, MARBLE2, MARBLE2])
     out = out.scale(1.15, .8, 1) + ball(.115, MARBLE, 'Stone', 1, 1.2, low=MARBLE2).at(0, -.005, .66) + box(.03, .05, .07, MARBLE, 'Stone', .01, taper=.6).at(0, -.115, .62)
-    out += many(ball(.05, light(MARBLE2, .1), 'Stone', 0).at(.08 * math.cos(a), .03 + .06 * math.sin(a), .74) for a in np.linspace(0, math.pi, 5))
+    out += ball(.125, MARBLE2, 'Stone', 1, 1.05, low=dark(MARBLE2, .1)).at(0, .035, .7)
     return box(.42, .42, .06, GOLD, 'Gold', .015, cut=.04) + box(.34, .34, .2, VERDE, 'Stone', .02, cut=.03).at(0, 0, .06) + box(.4, .4, .05, MARBLE, 'Stone', .015, cut=.04).at(0, 0, .26) + out.at(0, 0, .02) + laurel(.125, .7, 4).rx(-10)
 
 
 def build():
     P = {}
     slab1 = lambda c: bed(GOLD2, -.012) + prism(rect(.955, .955), -.012, 0, c, 'Stone', .01, top=c, edge=light(c, .3), skirt=False)
-    P['floor'] = slab1(MARBLE) + veins(4)
+    P['floor'] = slab1(MARBLE) + veins(4, n=1)
     P['floor_2'] = slab1('#f3ece4') + prism(ngon(4, .38, 0), -.006, .008, GOLD, 'Gold', .008, skirt=False) + prism(ngon(4, .33, 0), 0, .012, '#a9b3c9', 'Stone', .006, top='#b9c2d6', skirt=False) + prism(star(4, .2, .07), .006, .017, MARBLE, 'Stone', .006, skirt=False)
     P['floor_3'] = bed(GOLD2, -.012) + many(prism(inset(c, .02), -.012, 0, t, 'Stone', .01, top=t, skirt=False) for c, t in zip(([(-.5, -.5), (.5, -.5), (.5, 0), (-.5, 0)], [(-.5, 0), (0, 0), (0, .5), (-.5, .5)], [(0, 0), (.5, 0), (.5, .5), (0, .5)]), (MARBLE, '#d9d9e4', '#efe6da'))) + veins(9, n=2)
     side = lambda: many((box(1, .024, .05, GOLD, 'Gold', .01, bottom=True).at(0, -.5, .32) + box(.8, .02, .2, MARBLE2, 'Stone', .008).at(0, -.5, .06) + box(.03, .03, .3, GOLD, 'Gold', 0).at(-.46, -.495, .02) + box(.03, .03, .3, GOLD, 'Gold', 0).at(.46, -.495, .02)).rz(90 * k) for k in range(4))

@@ -2,7 +2,8 @@
 """A fast preview of the sample maps, shaded the way the game's lit shader does it: one sun with a shadow map, three-colour
 ambient, two lamps, exponential-squared fog. No ray tracing, one core, about ten seconds a picture, no render lock needed.
 
-quick.py <zone>|all ... [--size 960x600] [--gems] [--foes] [--top] [--pitch 52] [--turn -14]"""
+quick.py <zone>|all ... [--size 960x600] [--gems] [--foes] [--top] [--pitch 52] [--turn -14]
+--sheet shows the pieces side by side instead (also common and projectiles), --only a,b picks some, --spin turns them."""
 import argparse
 import math
 import os
@@ -92,9 +93,17 @@ def splat(xy, depth, size, keep):
 
 
 def picture(name, opt):
-    t0, pal, sc = time.time(), R.PALETTES[name], Scene()
-    plots, lamps = R.compose(name, sc)
-    if opt.gems: R.visitors(sc, name, plots, R.ROUTES[(list(R.PALETTES).index(name) - 1) % 3], opt.foes)
+    t0, pal, sc = time.time(), R.PALETTES.get(name, R.PALETTES['orchard']), Scene()
+    if opt.sheet:
+        lamps, folder = [], os.path.join(R.ART, 'Projectiles') if name == 'projectiles' else os.path.join(R.ART, 'Env', name)
+        files = [f for f in sorted(os.listdir(folder)) if f.endswith('.fbx') and (not opt.only or f[:-4] in opt.only.split(','))]
+        cols = min(7, max(3, math.ceil(len(files) / 2)))
+        for i, f in enumerate(files): sc.put(os.path.join(folder, f), (i % cols) * 1.7, -(i // cols) * 1.9, 0, opt.spin, 4 if name == 'projectiles' else 1)
+        rows = math.ceil(len(files) / cols)
+        opt.aim, opt.dist = ((cols - 1) * .85, -(rows - 1) * .95, .3), max(cols * 1.7, rows * 1.9 * 1.6) * 1.6
+    else:
+        plots, lamps = R.compose(name, sc)
+        if opt.gems: R.visitors(sc, name, plots, R.ROUTES[(list(R.PALETTES).index(name) - 1) % 3], opt.foes)
     P, C, G = (np.concatenate([b[i] for b in sc.bits]) for i in range(3))
     P = P.astype(np.float32)
     N = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
@@ -109,7 +118,7 @@ def picture(name, opt):
     flat = lambda q: np.stack([((q - mid) @ sx / span + .5) * res, ((q - mid) @ sy / span + .5) * res], -1).astype(np.float32)
     shadow, _ = splat(flat(P), (P @ way).astype(np.float32), (res, res), N @ way < 0)
     # camera
-    pitch, turn, dist, fov, aim = (89.9, 0, 26, 36, (6.5, 4.5, 0)) if opt.top else (opt.pitch, opt.turn, 22.5, 38, (6.4, 4.3, 0))
+    pitch, turn, dist, fov, aim = (89.9, 0, 26, 36, (6.5, 4.5, 0)) if opt.top else (38, 0, opt.dist, 38, opt.aim) if opt.sheet else (opt.pitch, opt.turn, 22.5, 38, (6.4, 4.3, 0))
     a, b = math.radians(pitch), math.radians(turn)
     f = np.array([math.sin(b) * math.cos(a), math.cos(b) * math.cos(a), -math.sin(a)])
     r = np.array([math.cos(b), -math.sin(b), 0])
@@ -151,7 +160,7 @@ def picture(name, opt):
     img = np.clip(img, 0, 1)
     img = np.where(img <= .0031308, img * 12.92, 1.055 * img ** (1 / 2.4) - .055)
     im = Image.fromarray((img.reshape(H, W, 3) * 255 + .5).astype(np.uint8)).resize(opt.size, Image.BOX)
-    path = os.path.join(opt.out, f'quick_{name}{"_top" if opt.top else ""}.jpg')
+    path = os.path.join(opt.out, f'quick_{name}{"_top" if opt.top else "_sheet" if opt.sheet else ""}.jpg')
     R.bloomed(im).save(path, quality=90)
     print(f'{path}  {len(P)} tris  {time.time() - t0:.0f}s', flush=True)
 
@@ -166,6 +175,9 @@ if __name__ == '__main__':
     a.add_argument('--gems', action='store_true')
     a.add_argument('--foes', action='store_true')
     a.add_argument('--top', action='store_true')
+    a.add_argument('--sheet', action='store_true')
+    a.add_argument('--only')
+    a.add_argument('--spin', type=float, default=0)
     o = a.parse_args()
     o.size = tuple(int(x) for x in o.size.split('x'))
     for z in ([z for z in R.PALETTES if z[0] != '_'] if o.names == ['all'] else o.names): picture(z, o)

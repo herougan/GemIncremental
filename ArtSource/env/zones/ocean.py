@@ -42,7 +42,7 @@ def build():
     g = lambda s, n=4: ground(SAND, SAND2, s, joint=dark(SAND, .13), n=n, bumps=.016)
     P['floor'] = g(1) + ripples(1, 1)
     shell = many(tube([(0, 0, .0), (.06 * math.cos(a), .06 * math.sin(a), .012)], [.008, .016], 3, '#ffc9c0', 'Ground') for a in np.linspace(.4, 2.7, 5))
-    P['floor_2'] = g(2, 3) + ripples(2, 1).at(0, .3) + shell.at(.2, -.24) + prism(star(5, .085, .035), -.004, .018, ORANGE, 'Ground', .01).rz(20).at(-.2, -.12)
+    P['floor_2'] = g(2, 3) + shell.at(.2, -.24) + prism(star(5, .085, .035), -.004, .018, ORANGE, 'Ground', .01).rz(20).at(-.2, -.12)
     P['floor_3'] = g(3, 3) + ripples(3, 1) + spill(3, .32, lambda r, i: flat_stone(r, .05, '#9fc0b0', .016, 5), 6, .2)
     P['wall'] = block(ROCK, REEF, lip=dark(REEF, .1), lip_h=.13, alt=REEF2, bumps=.07, seed=2, top_mat='Leaf') + tuft(5, .15, '#5fd0a0', 4, .05, .03).at(-.22, .2, WALL_TOP) + tubes(VIOLET, [(.22, -.2, .05, .1, 0), (.31, -.13, .035, .07, 0)]).at(0, 0, WALL_TOP)
     P['wall_2'] = block(ROCK, '#3d7f9a', lip=dark('#3d7f9a', .1), lip_h=.13, alt=REEF, bumps=.06, seed=8, top_mat='Leaf') + coral(.3, PINK, 5, .03, 1).at(-.2, .16, WALL_TOP) + tubes(ORANGE, [(.18, .2, .07, .15, -6), (.3, .1, .05, .1, 4), (.14, .06, .045, .08, 0)]).at(0, 0, WALL_TOP) + ball(.1, '#ffd98a', 'Leaf', 1, .6).at(.05, -.26, WALL_TOP + .02)
@@ -69,12 +69,14 @@ def build():
         out, n = Part(), 7
         for i in range(n):
             a = -60 + 120 * i / (n - 1)
-            out += frond(.44 - abs(i - 3) * .03, .15, -.1, mix('#c79ae0', '#f2c6e6', i % 2), lift=.12, segs=2, tip='#fff0fa').rz(a)
+            out += frond(.44 - abs(i - 3) * .03, .15, -.1, mix('#d9b4ec', '#ffd6ee', i % 2), lift=.12, segs=2, tip='#fff0fa').rz(a)
         return out if sign > 0 else out._map(lambda x, y, z: (x, y, -z), flip=True)
     P['prop_3'] = (valve(-1).rx(-6).at(0, .22, .1) + valve(1).rx(-58).at(0, .22, .14) + ball(.11, '#fffaf0', 'Glow', 1, low='#ffd9ec', smooth=True).at(0, -.0, .2) + ball(.2, '#ff9fb4', 'Leaf', 1, .35).at(0, .04, .1) + chunk(.7, .5, .08, SAND2, 76, 11, .02, 'Leaf')).at(0, -.04)
-    anchor = beam((0, 0, .08), (0, 0, .7), .07, .07, '#7c86a6', 'Metal') + beam((-.2, 0, .56), (.2, 0, .56), .06, .06, '#9a6a4a', 'Metal') + hoop(.05, .09, 0, .05, 8, '#8f9abc', 'Metal', .01).rx(90).at(0, .025, .78)
-    anchor += tube([(-.3, 0, .3), (-.24, 0, .12), (0, 0, .04), (.24, 0, .12), (.3, 0, .3)], [.0, .05, .055, .05, .0], 5, '#7c86a6', 'Metal') + many(prism([(-.09, 0), (.09, 0), (0, .16)], 0, .04, '#8f9abc', 'Metal', .01, bottom=True).rx(90).ry(-s * 14).at(s * .28, .02, .2) for s in (-1, 1))
-    P['prop_4'] = anchor.rx(14).rz(-22).ry(8) + chunk(.6, .4, .12, SAND2, 77, 11, .025) + coral(.2, ORANGE, 3, .025, 1).at(.26, -.14) + chain((-.02, .06, .72), (-.36, -.12, .06), 6, .03, '#9aa6c8', sag=.12)
+    steel, steel2 = '#a4b2d6', '#8492ba'
+    anchor = beam((0, 0, .06), (0, 0, .8), .09, .09, steel, 'Metal', .02) + beam((-.24, 0, .66), (.24, 0, .66), .075, .075, '#c48a57', 'Metal', .02) + hoop(.055, .105, 0, .05, 8, '#c4d0ee', 'Metal', .012).rx(90).at(0, .025, .89)
+    anchor += tube([(-.33, 0, .34), (-.27, 0, .15), (-.12, 0, .06), (0, 0, .04), (.12, 0, .06), (.27, 0, .15), (.33, 0, .34)], [.04, .055, .06, .065, .06, .055, .04], 6, steel2, 'Metal')
+    anchor += many(lathe([(.11, 0), (0, .2)], 4, '#c4d0ee', 'Metal', 45).scale(1, .5, 1).ry(s * 12).at(s * .33, 0, .28) for s in (-1, 1))
+    P['prop_4'] = anchor.rx(-10).ry(14).rz(-12).at(0, .04, 0) + chunk(.7, .5, .16, SAND2, 77, 11, .025).at(.02, 0) + coral(.24, ORANGE, 3, .03, 1).at(.32, -.16) + tubes(VIOLET, [(-.3, -.18, .05, .12, 0)]) + tuft(4, .16, '#5fd0a0', 5, .03, .03).at(-.18, -.24)
     brain = ball(.24, '#ffd98a', 'Leaf', 2, .75, low='#d98f52', jitter=.03, seed=3).at(-.14, .06, .1)
     P['prop_5'] = brain + tubes(VIOLET, [(.18, .1, .08, .4, -6), (.28, -.02, .065, .28, 4), (.12, -.06, .055, .22, 6)]) + tubes(ORANGE, [(-.3, -.2, .045, .16, 4), (-.2, -.26, .04, .11, 6)]) + urchin(.08, '#5a4a9a').at(.06, -.28) + chunk(.8, .6, .08, ROCK, 78, 11, .02)
     mast = tube([(-.06, 0, 0), (.0, 0, .5), (.1, .02, 1.05)], [.07, .06, .045], 6, '#a06a4c') + beam((-.3, 0, .74), (.4, .02, .92), .05, .05, '#8a5a45') + prism([(-.3, 0), (.24, 0), (.1, -.22), (.02, -.14), (-.1, -.34), (-.2, -.2), (-.32, -.3)][::-1], 0, .016, '#e8dcc0', 'Cloth', 0, bottom=True).rx(90).ry(-14).at(.04, -.02, .78)
