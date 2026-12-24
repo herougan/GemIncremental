@@ -488,5 +488,7 @@ namespace GemTD
 	{
 		public static Func<DateTime> Source = () => DateTime.UtcNow;
 		public static DateTime UtcNow => Source();
+		/// <summary>The player's offset from UTC at a moment, so "a new day" can mean their midnight. Replaceable in tests too.</summary>
+		public static Func<DateTime, TimeSpan> Offset = utc => TimeZoneInfo.Local.GetUtcOffset(utc);
 	}
 }

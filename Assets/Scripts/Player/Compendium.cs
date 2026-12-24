@@ -28,7 +28,17 @@ namespace Player
 		public void SetMatchup(ElementType attack, ElementType defend, ddouble multiplier) =>
 			matchups[(attack, defend)] = multiplier;
 
-		public ddouble GetMultiplier(Damage damage)
+		/// <summary>The matchup, times what the bestiary has taught the player about this enemy and its zone (GemTD.Compendium).</summary>
+		public ddouble GetMultiplier(Damage damage) => Matchup(damage) * (1 + Knowledge(damage.Target));
+
+		static double Knowledge(TowerDefence.Entity.IEntity target)
+		{
+			if (GemTD.Game.Compendium == null || target == null) return 0;
+			GemTD.EnemyDef def = GemTD.EnemyFactory.DefOf(target);
+			return def == null ? 0 : GemTD.Game.Compendium.DamageBonus(def.Id);
+		}
+
+		ddouble Matchup(Damage damage)
 		{
 			if (damage.Element == ElementType.None || damage.Target == null) return 1;
 
