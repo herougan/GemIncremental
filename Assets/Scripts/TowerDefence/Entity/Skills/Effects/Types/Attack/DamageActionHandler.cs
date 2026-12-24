@@ -28,7 +28,9 @@ namespace TowerDefence.Entity.Skills.Effects.Types.Attack
 			}
 
 			IEntity target = trigger?.Target ?? Entity;
-			Damage damage = new Damage(StatType.Health, damageAction.Value, Entity);
+			// Whoever granted the Skill gets the credit: a debuff that hurts its own bearer is still the
+			// inflictor's damage.
+			Damage damage = new Damage(StatType.Health, damageAction.Value, trigger?.Source?.Caster ?? Entity);
 			damage.SetTarget(target);
 			damage.SetElement(damageAction.Element);
 			damage.SetSource(trigger?.Source);

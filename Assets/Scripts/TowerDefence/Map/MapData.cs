@@ -22,6 +22,8 @@ namespace TowerDefence.Map
 		Buildable,
 		Source,
 		Destination,
+		/// <summary>A Floor tile the player has blocked. Not walkable; clears back to Floor (see GemTD.Board).</summary>
+		Rock,
 	}
 
 	public struct TileData

@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using TowerDefence.Entity;
+using TowerDefence.Entity.Skills.Buffs;
+using TowerDefence.Entity.Tower;
 using TowerDefence.Stats;
 using UnityEngine;
 using Util.Maths;
@@ -163,6 +166,7 @@ namespace GemTD
 		void StartRun();
 		/// <summary>Jump to the start of any stage already reached.</summary>
 		bool GoToStage(int globalStage);
+		/// <summary>What kills have been paying, averaged over the last few minutes of play and counted at 1x: speed and freezing don't change it.</summary>
 		ddouble GoldPerMinute { get; }
 		event Action Changed;
 	}
@@ -203,6 +207,9 @@ namespace GemTD
 		public Func<int, double> ValueAt;
 		/// <summary>Furthest round needed before it shows as buyable.</summary>
 		public int UnlockRound;
+		/// <summary>A noticeably bigger step every this many levels, 0 for none, and what it is in player words.</summary>
+		public int MilestoneEvery;
+		public string MilestoneText;
 		public double Value => ValueAt(Level);
 		public bool IsMaxed => MaxLevel > 0 && Level >= MaxLevel;
 	}
@@ -240,6 +247,27 @@ namespace GemTD
 		/// <summary>None applies to any gem.</summary>
 		public ElementType Element = ElementType.None;
 		public string Text;
+		/// <summary>Row of RuneTable it was rolled from, which also knows when it applies.</summary>
+		public string Key;
+	}
+
+	/// <summary>
+	/// Mastery of single gem types: over a hundred of them, so Nodes holds only the general nodes and the
+	/// types that matter now (on the board, or pinned). Everything else is one step away: from the gem
+	/// itself (MasteryOf) or by Find.
+	/// </summary>
+	public interface IGemCutter : IForge
+	{
+		/// <summary>The mastery line of one gem type. Its Id is the gem id.</summary>
+		ForgeNode MasteryOf(string gemId);
+		/// <summary>Types the player has found, filtered, ready to list: on the board first, then best mastered, then highest tier.</summary>
+		IReadOnlyList<ForgeNode> Find(string text = null, ElementType element = ElementType.None, int tier = 0);
+		bool IsPinned(string gemId);
+		void Pin(string gemId, bool pinned);
+		/// <summary>0 to 3: how many of the type's marks are earned.</summary>
+		int Rank(string gemId);
+		/// <summary>What each mark gives this type, first to third, in player words.</summary>
+		IReadOnlyList<string> Marks(string gemId);
 	}
 
 	public interface IRuneforge : IForge
@@ -267,7 +295,11 @@ namespace GemTD
 
 	public interface IResearchLab : IForge
 	{
+		/// <summary>How many projects fit in Running: those under way (Desks) and those lined up behind them.</summary>
 		int QueueSlots { get; }
+		/// <summary>How many are worked on at the same time.</summary>
+		int Desks => QueueSlots;
+		/// <summary>Under way and lined up, in order of finishing. One still waiting has StartedUtc in the future.</summary>
 		IReadOnlyList<ResearchProject> Running { get; }
 		TimeSpan Duration(ForgeNode node);
 		bool Start(ForgeNode node);
@@ -398,6 +430,7 @@ namespace GemTD
 		public static IMulligan Mulligan;
 		public static readonly Dictionary<ForgeId, IForge> Forges = new();
 		public static IRuneforge Runeforge;
+		public static IGemCutter GemCutter;
 		public static IResearchLab Research;
 		public static IQuests Quests;
 		public static IAchievements Achievements;
@@ -421,8 +454,9 @@ namespace GemTD
 		public static void Reset()
 		{
 			Wallet = null; Inventory = null; Levels = null; Fusion = null; Board = null; Run = null; Mulligan = null;
-			Forges.Clear(); Runeforge = null; Research = null; Quests = null; Achievements = null; Daily = null;
+			Forges.Clear(); Runeforge = null; GemCutter = null; Research = null; Quests = null; Achievements = null; Daily = null;
 			Offline = null; Compendium = null; Save = null; Audio = null;
+			EnemyField.Reset();
 			GameEvents.Clear();
 		}
 	}
@@ -432,17 +466,27 @@ namespace GemTD
 	{
 		public static event Action<int> RoundStarted, RoundCleared, StageCleared, ZoneCleared;
 		public static event Action<EnemyDef, Vector3> EnemyKilled, EnemyLeaked;
+		/// <summary>An enemy is up to something: who, what (see EnemySignals), where, and for how many seconds. For warnings, sounds and the boss bar.</summary>
+		public static event Action<EnemyDef, string, Vector3, float> EnemySignal;
 		public static event Action<GemInstance, GrantReason> GemGained;
 		public static event Action<GemInstance> GemFused, GemLevelled, GemPlaced, GemScrapped;
 		public static event Action<string> GemDiscovered;
 		public static event Action<IForge, ForgeNode> ForgeBought;
 		public static event Action<Rune> RuneCrafted;
 		public static event Action<Vector2Int> RockPlaced;
+		/// <summary>An attack with nothing in flight reached from here to there, both on the ground: a beam, or one jump of a chain. For drawing and sound; HitLanded says who was hurt.</summary>
+		public static event Action<ElementType, Vector3, Vector3> LineFired;
+		/// <summary>Everything within this many tiles of a spot was struck at once: a pulse or a splash. For drawing and sound.</summary>
+		public static event Action<ElementType, Vector3, float> AreaStruck;
 		public static event Action<bool> FrozenChanged;
 		public static event Action Defeated;
 		public static event Action<Goal> GoalDone, GoalClaimed;
 		/// <summary>Attacker's gem, victim, amount, crit, world position: damage numbers and hit effects.</summary>
 		public static event Action<GemInstance, EnemyDef, ddouble, bool, Vector3> HitLanded;
+		/// <summary>A burn or poison ticking, twice a second at most per gem and enemy: gem that inflicted it, victim, which, amount, world position. Not a HitLanded: no shot landed.</summary>
+		public static event Action<GemInstance, EnemyDef, StatusType, ddouble, Vector3> StatusHurt;
+		/// <summary>A status took hold of an Entity (true) or has worn off completely (false): for tints, icons and sounds.</summary>
+		public static event Action<IEntity, StatusType, bool> StatusChanged;
 		/// <summary>A gem let fly, from where: once per attack, however many shots are in it.</summary>
 		public static event Action<GemInstance, Vector3> ShotFired;
 
@@ -452,6 +496,7 @@ namespace GemTD
 		public static void RaiseZoneCleared(int globalZone) => ZoneCleared?.Invoke(globalZone);
 		public static void RaiseEnemyKilled(EnemyDef def, Vector3 at) => EnemyKilled?.Invoke(def, at);
 		public static void RaiseEnemyLeaked(EnemyDef def, Vector3 at) => EnemyLeaked?.Invoke(def, at);
+		public static void RaiseEnemySignal(EnemyDef def, string signal, Vector3 at, float seconds) => EnemySignal?.Invoke(def, signal, at, seconds);
 		public static void RaiseGemGained(GemInstance gem, GrantReason reason) => GemGained?.Invoke(gem, reason);
 		public static void RaiseGemFused(GemInstance gem) => GemFused?.Invoke(gem);
 		public static void RaiseGemLevelled(GemInstance gem) => GemLevelled?.Invoke(gem);
@@ -465,24 +510,37 @@ namespace GemTD
 		public static void RaiseDefeated() => Defeated?.Invoke();
 		public static void RaiseGoalDone(Goal goal) => GoalDone?.Invoke(goal);
 		public static void RaiseGoalClaimed(Goal goal) => GoalClaimed?.Invoke(goal);
+		public static void RaiseLineFired(ElementType element, Vector3 from, Vector3 to) => LineFired?.Invoke(element, from, to);
+		public static void RaiseAreaStruck(ElementType element, Vector3 centre, float radius) => AreaStruck?.Invoke(element, centre, radius);
 		public static void RaiseHitLanded(GemInstance gem, EnemyDef def, ddouble amount, bool crit, Vector3 at) => HitLanded?.Invoke(gem, def, amount, crit, at);
 		public static void RaiseShotFired(GemInstance gem, Vector3 from) => ShotFired?.Invoke(gem, from);
+		public static void RaiseStatusHurt(IEntity source, IEntity victim, StatusType status, ddouble amount)
+		{
+			if (StatusHurt == null) return;
+			StatusHurt.Invoke((source as Tower)?.Gem, EnemyFactory.DefOf(victim), status, amount, Battlefield.Of(victim)?.Position ?? default);
+		}
+		public static void RaiseStatusChanged(IEntity entity, StatusType status, bool on) => StatusChanged?.Invoke(entity, status, on);
 
 		/// <summary>Static events survive a scene reload (and a test), so a fresh boot drops the old listeners.</summary>
 		public static void Clear()
 		{
 			RoundStarted = RoundCleared = StageCleared = ZoneCleared = null;
 			EnemyKilled = EnemyLeaked = null;
+			EnemySignal = null;
 			GemGained = null;
 			GemFused = GemLevelled = GemPlaced = GemScrapped = null;
 			GemDiscovered = null;
 			ForgeBought = null;
 			RuneCrafted = null;
 			RockPlaced = null;
+			LineFired = null;
+			AreaStruck = null;
 			FrozenChanged = null;
 			Defeated = null;
 			GoalDone = GoalClaimed = null;
 			HitLanded = null;
+			StatusHurt = null;
+			StatusChanged = null;
 			ShotFired = null;
 		}
 	}
@@ -492,5 +550,7 @@ namespace GemTD
 	{
 		public static Func<DateTime> Source = () => DateTime.UtcNow;
 		public static DateTime UtcNow => Source();
+		/// <summary>The player's offset from UTC at a moment, so "a new day" can mean their midnight. Replaceable in tests too.</summary>
+		public static Func<DateTime, TimeSpan> Offset = utc => TimeZoneInfo.Local.GetUtcOffset(utc);
 	}
 }

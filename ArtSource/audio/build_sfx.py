@@ -388,6 +388,36 @@ def _(r, k): return verb(tune((D5, FS5, A5), .085, .8, r, .7), .22, .5)
 def _(r, k): return verb(lay((0, tune((D5, FS5, CS6, A5, D5 * 2), .11, 1.1, r, .8, (.8, .8, .9, .8, 1)), 1), (.44, bell(FS5 * 2, 1.2, r), .5), (.44, shine(.6, r, 12), .22), (.44, bell(D5 / 2, 1.2, r, .4), .5)), .28, .8)
 
 
+# ---------------------------------------------------------------- enemies up to something: heard under the fight, so soft and quick to read
+
+@sound('signal_warn')
+def _(r, k): return dull(lay((0, fade(glide(330, 495, .16), .02, .2), .8), (.17, fade(glide(330, 495, .16), .02, .22), 1), (.17, whoosh(.2, 400, 1400, r, 1, .8), .2)), 2800)
+
+
+@sound('signal_summon')
+def _(r, k): return lay(*[(.07 * i, bloop(220 * 1.22 ** i, 330 * 1.22 ** i, .1), .8 - .1 * i) for i in range(4)], (0, whoosh(.4, 300, 1100, r, 1, .7), .25))
+
+
+@sound('signal_shield')
+def _(r, k): return lay((0, metal(392, .4, r, 2800), .7), (.01, clink(784, .4, r, .4, .004), .5), (0, whoosh(.2, 700, 2000, r, 1.5, .4), .2))
+
+
+@sound('signal_heal')
+def _(r, k): return dull(lay((0, bell(392, .5, r, .3), .7), (.09, bell(493.9, .5, r, .3), .7), (.18, bell(587.3, .6, r, .3), .7), (0, puff(.4, 900, 3000, r, .15), .25)), 3500)
+
+
+@sound('signal_rage')
+def _(r, k): return dull(lay((0, voice(150, 95, .42, ((420, 4, 1), (980, 6, .6)), .25, r, .8, 21), 1), (0, thud(80, .3, r, 1.8), .6)), 2600)
+
+
+@sound('signal_disable')
+def _(r, k): return lay((0, fade(glide(620, 180, .3, .8, .6, 26), .01, .32), .7), (0, puff(.16, 900, 3400, r, .01), .4), (.02, clink(740, .18, r, .4), .35))
+
+
+@sound('signal_vanish')
+def _(r, k): return lay((0, whoosh(.36, 1800, 350, r, 1.4, .2), .8), (.0, fade(glide(520, 210, .3), .03, .3), .35))
+
+
 # ---------------------------------------------------------------- handling gems and rocks
 
 @sound('gem_pickup', TAKES)

@@ -35,7 +35,7 @@ Passing here means the logic is right. It does not prove how Unity renders or im
 Colour comes from vertex colours and one or few plain materials per model, so models need no texture files.
 
 ## Shared machine
-Two CPU cores and 7 GB of memory for everyone. Wrap any Blender render, big audio render or long simulation in `flock /tmp/heavy.lock <command>`, and keep each such command under about 8 minutes. Work only in your own worktree and commit there.
+Two CPU cores and 7 GB of memory for everyone. Wrap any Blender render, big audio render or long simulation in `flock -o /tmp/heavy.lock <command>` (`-o` so a leftover child cannot keep the lock), and keep each such command under about 8 minutes. Work only in your own worktree and commit there.
 
 ## Ownership
 | Area | Owns (only this agent edits) |
@@ -46,6 +46,7 @@ Two CPU cores and 7 GB of memory for everyone. Wrap any Blender render, big audi
 | forges | `Game/Forges/`, `Player/`, the enhancement parts of `EntityManager` |
 | meta | `Game/Meta/` (wallet, save, quests, achievements, daily gem, offline, compendium) |
 | ui | `Game/UI/`, `Resources/UI`, `Headless/Stubs/UIElements.cs`, `Docs/ui/` |
+| visual | `Game/Visual/` (effects, zone mood, tints), `Game/ModelLibrary.cs`, `Resources/Shaders`, `Resources/Art/Materials`, `Editor/ArtImport.cs`, `Editor/ProjectSetup.cs`, `ArtSource/visual/` |
 | art, audio | their `Resources/` folders, `ArtSource/<area>/`, `Game/Audio/` for audio |
 
 You may make a small, clearly needed edit outside your area; keep it minimal and list it in your report. `Contracts.cs` and `Defs.cs`: add members if you must, never rename or remove; list additions in your report.

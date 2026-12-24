@@ -1,0 +1,388 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TowerDefence.Stats;
+using UnityEngine.UIElements;
+using Util.Maths;
+
+namespace GemTD.UI
+{
+	/// <summary>The eight forges, with what each has for the player right now.</summary>
+	public class ForgesSheet : Sheet
+	{
+		protected override string Title => "Forges";
+		public override string Tab => "forges";
+		public override SheetSize Size => SheetSize.Fit;
+
+		public static Sheet For(ForgeId id) => id switch
+		{
+			ForgeId.Runeforge when Game.Runeforge != null => new RuneforgeSheet(),
+			ForgeId.Research when Game.Research != null => new ResearchSheet(),
+			ForgeId.GemCutter when Game.GemCutter != null => new CutterSheet(),
+			_ => new ForgeSheet(id),
+		};
+
+		static bool Buyable(IForge forge, ForgeNode node) => !node.IsMaxed && forge.IsUnlocked(node) && forge.Affordable(node) > 0;
+		static int InReach(IForge forge) => forge.Nodes.Count(n => Buyable(forge, n));
+
+		/// <summary>Worth a visit: something can be bought, and for research, there's a free place to put it.</summary>
+		public static bool HasWork(IForge forge) => forge is IResearchLab lab ? lab.Running.Count < lab.QueueSlots && InReach(forge) > 0 : InReach(forge) > 0;
+
+		protected override void Fill()
+		{
+			if (Game.Forges.Count == 0) { Add(Ui.Empty("forge", "The forges are cold. Clear a round to light them.")); return; }
+			VisualElement grid = Add(Ui.Box("flow"));
+			foreach (IForge forge in Game.Forges.Values.OrderBy(f => f.Id))
+			{
+				Label sub = Ui.Text("", "tile__sub"), badge = Ui.Text("", "badge");
+				grid.Add(Ui.Tap("tile", () => Owner.Open(For(forge.Id)), Ui.Block(Look.Icon(forge.Id)), Ui.Text(forge.Name, "tile__name"), sub, badge));
+				Keep(() =>
+				{
+					int n = InReach(forge);
+					sub.Say(Line(forge, n));
+					badge.Show(n > 0 && HasWork(forge));
+					badge.Say(n > 99 ? "99" : n.ToString());
+				});
+			}
+		}
+
+		static string Line(IForge forge, int inReach)
+		{
+			if (forge is IResearchLab lab)
+			{
+				if (lab.Running.Count == 0) return "Nothing under way";
+				if (lab.Running.Count < lab.QueueSlots) return "Room for another project";
+				return "Next one done in " + Fmt.Time(lab.TimeLeft(lab.Running[0]));
+			}
+			if (inReach > 0) return $"{Fmt.Count(inReach, "upgrade", "upgrades")} in reach";
+			// Nothing affordable: name the price to save for, so the visit still tells something.
+			ForgeNode next = forge.Nodes.Where(n => !n.IsMaxed && forge.IsUnlocked(n)).OrderBy(n => (double)MathsLib.Log10(forge.Cost(n))).FirstOrDefault();
+			return next == null ? forge.Tagline : $"{next.Name}: {Fmt.Num(forge.Cost(next))} {Look.Name(next.Currency)}";
+		}
+	}
+
+	/// <summary>Any forge: its nodes, how many levels at a time, and what opens later.</summary>
+	public class ForgeSheet : Sheet
+	{
+		protected static int step;
+		static readonly int[] Steps = { 1, 10, 0 };
+		readonly ForgeId id;
+
+		public ForgeSheet(ForgeId id) { this.id = id; }
+
+		protected IForge Forge => Game.Forges.TryGetValue(id, out IForge forge) ? forge : null;
+		protected override string Title => Forge?.Name ?? "Forge";
+		public override string Tab => "forges";
+		protected override Func<Sheet> Back => () => new ForgesSheet();
+
+		int shown;
+		/// <summary>Rows update in place; only when another node opens does the list change.</summary>
+		protected bool Grew() => Forge != null && shown != Forge.Nodes.Count(Forge.IsUnlocked);
+
+		protected override void Fill()
+		{
+			if (Forge == null) { Missing(); return; }
+			if (id == ForgeId.Architect) Slots();
+			Tools.Add(Ui.Seg(new[] { "x1", "x10", "Max" }, step, i => { step = i; Refresh(Dirty.Money); }));
+			if (!string.IsNullOrEmpty(Forge.Tagline)) Add(Ui.Text(Forge.Tagline + ".", "row__sub mb8"));
+			Nodes(Forge.Nodes);
+		}
+
+		protected void Missing() => Add(Ui.Empty("forge", "This forge isn't open yet.", "Forges", () => Owner.Open(new ForgesSheet())));
+
+		protected void Nodes(IEnumerable<ForgeNode> nodes)
+		{
+			IForge forge = Forge;
+			shown = forge.Nodes.Count(forge.IsUnlocked);
+			List<ForgeNode> later = new();
+			foreach (ForgeNode node in nodes)
+			{
+				if (!forge.IsUnlocked(node)) { later.Add(node); continue; }
+				NodeRow row = Add(new NodeRow(forge, node, () => Steps[step]));
+				Keep(row.Update);
+			}
+			if (later.Count > 0)
+			{
+				ForgeNode next = later.OrderBy(n => n.UnlockRound).First();
+				string more = later.Count > 1 ? $"{later.Count - 1} more open after that" : "";
+				Add(Ui.Row(Ui.Icon("lock"), $"{next.Name} opens at {Stage(next.UnlockRound)}", more, null, null, "row--asleep"));
+			}
+			Keep(() => { if (Grew()) Body.schedule.Execute(() => { if (Root.panel != null && Grew()) Rebuild(); }); });
+		}
+
+		/// <summary>A round as the player knows it: zone name and stage-round.</summary>
+		public static string Stage(int round)
+		{
+			string place = $"{round / Balance.RoundsPerStage % Balance.StagesPerZone + 1}-{round % Balance.RoundsPerStage + 1}";
+			return ZoneLibrary.All.Count == 0 ? $"round {round + 1}" : $"{ZoneLibrary.ForRound(round).Name} {place}";
+		}
+
+		/// <summary>The number the whole game turns on gets a rail of its own.</summary>
+		void Slots()
+		{
+			if (Game.Inventory == null) return;
+			Label count = Ui.Text("", "soft");
+			ForgeNode node = Forge.Nodes.FirstOrDefault(n => n.Id.Contains("slot"));
+			int most = node != null && node.MaxLevel > 0 ? Math.Min(30, Game.Inventory.BoardSlots - node.Level + node.MaxLevel) : 20;
+			BeadRail rail = new BeadRail(most);
+			Tools.Add(Ui.Box("box", Ui.Box("line", Ui.Icon("slot"), Ui.Text("Board slots", "h3 ml8"), Ui.Box("push"), count), rail));
+			Keep(() =>
+			{
+				rail.Set(Game.Inventory.BoardSlots, 0);
+				count.Say($"{Game.Inventory.BoardSlots} of {most}");
+			});
+		}
+	}
+
+	/// <summary>Mastery of one gem type: a bench with the chosen one, the types to choose from, then the general nodes.</summary>
+	public class CutterSheet : ForgeSheet
+	{
+		static readonly ElementType[] Elements = { ElementType.None, ElementType.Fire, ElementType.Ice, ElementType.Nature, ElementType.Electric, ElementType.Dark };
+		string chosen;
+		int element;
+
+		public CutterSheet(string gemId = null) : base(ForgeId.GemCutter) { chosen = gemId; }
+
+		protected override Dirty Rebuilds => Dirty.Gems;
+
+		protected override void Fill()
+		{
+			IGemCutter cutter = Game.GemCutter;
+			if (cutter == null) { Missing(); return; }
+			IReadOnlyList<ForgeNode> types = cutter.Find(null, Elements[element]);
+			chosen ??= types.FirstOrDefault()?.Id;
+			if (chosen != null && GemLibrary.TryGet(chosen, out GemDef def)) Add(Bench(cutter, def));
+			Add(Ui.Section("Gem types you've found"));
+			Add(Ui.Seg(new[] { "All", "Fire", "Ice", "Nature", "Electric", "Dark" }, element, i => { element = i; Rebuild(); })).With("mb8");
+			if (types.Count == 0) Add(Ui.Text("None of these yet.", "row__sub mb8"));
+			VisualElement grid = Add(Ui.Box("flow"));
+			foreach (ForgeNode node in types)
+			{
+				if (!GemLibrary.TryGet(node.Id, out GemDef type)) continue;
+				Label level = Ui.Text("", "small soft");
+				grid.Add(Ui.Tap("cell", () => { chosen = type.Id; Rebuild(); Body.scrollOffset = default; }, new GemWell(type.Id == chosen ? "well--sel" : "").Show(type), Ui.Text(type.Name, "cell__name"), level));
+				Keep(() => level.Say(node.Level > 0 ? $"Mastery {node.Level}" : "New"));
+			}
+			List<ForgeNode> general = cutter.Nodes.Where(n => !GemLibrary.TryGet(n.Id, out _)).ToList();
+			if (general.Count == 0) return;
+			Add(Ui.Section("For every type"));
+			Nodes(general);
+		}
+
+		VisualElement Bench(IGemCutter cutter, GemDef def)
+		{
+			ForgeNode node = cutter.MasteryOf(def.Id);
+			if (node == null) return Ui.Box("box");
+			Label title = Ui.Text("", "row__name"), now = Ui.Text("", "row__sub"), next = Ui.Text("", "row__next");
+			CostButton cut = null;
+			cut = new CostButton(() => { if (!cutter.Buy(node)) Owner.Refuse("That didn't go through. Nothing was spent."); });
+			VisualElement marks = Ui.Box("mt8");
+			IReadOnlyList<string> texts = cutter.Marks(def.Id);
+			Label[] lines = texts.Select(t => Ui.Text(t, "row__sub")).ToArray();
+			VisualElement[] ticks = texts.Select(t => Ui.Box("bead")).ToArray();
+			for (int i = 0; i < lines.Length; i++) marks.Add(Ui.Box("line mt4", ticks[i], lines[i].With("ml8")));
+			Button pin = null;
+			pin = Ui.Btn("", "btn--quiet", () => { cutter.Pin(def.Id, !cutter.IsPinned(def.Id)); pin.text = cutter.IsPinned(def.Id) ? "Unpin" : "Pin"; });
+			pin.text = cutter.IsPinned(def.Id) ? "Unpin" : "Pin";
+			Keep(() =>
+			{
+				title.Say($"{def.Name} mastery {node.Level}");
+				now.Show(node.Level > 0);
+				if (node.Level > 0) now.Say("Now " + node.EffectAt(node.Level));
+				next.Show(!node.IsMaxed);
+				if (node.IsMaxed) cut.ShowDone("Full", "Nothing left to cut on this one.");
+				else
+				{
+					next.Say("Next " + node.EffectAt(node.Level + 1));
+					cut.Show("Cut", node.Currency, cutter.Cost(node));
+				}
+				int rank = cutter.Rank(def.Id);
+				for (int i = 0; i < ticks.Length; i++)
+				{
+					ticks[i].EnableInClassList("bead--done", i < rank);
+					ticks[i].EnableInClassList("bead--now", i == rank);
+					lines[i].EnableInClassList("strong", i < rank);
+				}
+			});
+			return Ui.Box("box", Ui.Box("line", new GemWell("well--lg").Show(def), Ui.Box("row__text", title, now, next)), marks, Ui.Box("line mt8", pin, Ui.Box("push"), cut));
+		}
+	}
+
+	/// <summary>Projects in real time: what's under way, then what can be started.</summary>
+	public class ResearchSheet : ForgeSheet
+	{
+		readonly List<Action> clocks = new();
+		int running;
+
+		public ResearchSheet() : base(ForgeId.Research) { }
+
+		static IResearchLab Lab => Game.Research;
+		protected override string Note => Lab == null ? null : $"{Lab.Running.Count} of {Lab.QueueSlots} lined up";
+		protected override Dirty Rebuilds => Dirty.Forges;
+
+		protected override void Fill()
+		{
+			clocks.Clear();
+			if (Lab == null) { Missing(); return; }
+			running = Lab.Running.Count;
+			foreach (ResearchProject project in Lab.Running) Add(Under(project));
+			for (int i = running; i < Lab.QueueSlots; i++) Add(Ui.Row(Ui.Block("forge_research"), i < Lab.Desks ? "A desk is free" : "Room to line one up", "Start a project below", null, null, "row--asleep"));
+
+			Add(Ui.Section("Projects"));
+			HashSet<string> busy = new(Lab.Running.Select(p => p.Node.Id));
+			List<ForgeNode> later = new();
+			foreach (ForgeNode node in Lab.Nodes)
+			{
+				if (!Lab.IsUnlocked(node)) { later.Add(node); continue; }
+				Label about = Ui.Text(node.Description, "row__sub"), level = Ui.Text("", "level"), now = Ui.Text("", "row__sub"), next = Ui.Text("", "row__next");
+				CostButton start = null;
+				start = new CostButton(() => { if (Lab.Start(node)) Owner.Toast("forge_research", $"{node.Name} started"); else Owner.Refuse("It can't be started now"); });
+				Add(Ui.Box("row", Ui.Block(UiNodes.Icon(node, ForgeId.Research)), Ui.Box("row__text", Ui.Box("line", Ui.Text(node.Name, "row__name"), level), about, now, next), start));
+				Keep(() =>
+				{
+					about.Show(node.Level == 0);
+					level.Say(Fmt.Time(Lab.Duration(node)));
+					now.Show(node.Level > 0);
+					if (node.Level > 0) now.Say("Now " + node.EffectAt(node.Level));
+					next.Show(!node.IsMaxed);
+					if (node.IsMaxed) { start.ShowDone("Done", "There's nothing more to learn here."); return; }
+					next.Say("Next " + node.EffectAt(node.Level + 1));
+					start.Show("Start", node.Currency, Lab.Cost(node), Lab.Running.Count >= Lab.QueueSlots ? "Every place is taken. One frees up when a project is done" : null);
+				});
+			}
+			if (later.Count > 0) Add(Ui.Row(Ui.Icon("lock"), $"{later.OrderBy(n => n.UnlockRound).First().Name} opens at {Stage(later.Min(n => n.UnlockRound))}", later.Count > 1 ? $"{later.Count - 1} more open after that" : "", null, null, "row--asleep"));
+		}
+
+		VisualElement Under(ResearchProject project)
+		{
+			Label left = Ui.Text("", "row__sub");
+			VisualElement meter = Ui.Meter(0, true);
+			void Tell()
+			{
+				bool waiting = project.StartedUtc > Clock.UtcNow;
+				double all = (project.DoneUtc - project.StartedUtc).TotalSeconds;
+				left.Say(waiting ? $"Starts in {Fmt.Time(project.StartedUtc - Clock.UtcNow)}" : $"Ready in {Fmt.Time(Lab.TimeLeft(project))}");
+				Ui.SetMeter(meter[0], waiting || all <= 0 ? 0 : (Clock.UtcNow - project.StartedUtc).TotalSeconds / all);
+			}
+			Tell();
+			clocks.Add(Tell);
+			return Ui.Box("box", Ui.Box("line", Ui.Block(UiNodes.Icon(project.Node, ForgeId.Research)), Ui.Box("row__text", Ui.Text(project.Node.Name, "row__name"), left)), Ui.Box("mt8", meter));
+		}
+
+		public override void Second()
+		{
+			if (Lab != null && Lab.Running.Count != running) { Rebuild(); return; }
+			foreach (Action clock in clocks) clock();
+		}
+	}
+
+	/// <summary>Runes: forge one, look one over, reroll, melt, and set it in a gem. Opened from a gem, it's about that gem.</summary>
+	public class RuneforgeSheet : ForgeSheet
+	{
+		int view;
+		string chosen;
+		bool melting;
+		readonly GemInstance gem;
+
+		public RuneforgeSheet(GemInstance gem = null, Rune rune = null) : base(ForgeId.Runeforge)
+		{
+			this.gem = gem;
+			chosen = rune?.Uid;
+		}
+
+		static IRuneforge Smith => Game.Runeforge;
+		protected override string Title => gem == null ? base.Title : "Runes for " + gem.Def.Name;
+		protected override string Note => Smith == null ? null : $"{Smith.Runes.Count} of {Smith.RuneCapacity} runes";
+		protected override Func<Sheet> Back => gem == null ? base.Back : () => new GemSheet(gem);
+		protected override Dirty Rebuilds => Dirty.Forges | Dirty.Gems;
+
+		public static VisualElement Face(Rune rune) => Ui.Box("line", Ui.Block("rune"), Ui.Box("ml8", Ui.Text(string.IsNullOrEmpty(rune.Name) ? Look.Rarity(rune.Rarity) + " rune" : rune.Name, "row__name"), Ui.Box("line pips--lg", Ui.Pips(rune.Rarity + 1, 5), Ui.Text(Look.Rarity(rune.Rarity), "small soft ml8"))));
+
+		protected override void Fill()
+		{
+			if (Smith == null) { Missing(); return; }
+			if (gem == null) Tools.Add(Ui.Seg(new[] { "Runes", "Upgrades" }, view, i => { view = i; Rebuild(); }));
+			if (view == 1) { Nodes(Smith.Nodes); return; }
+
+			CostButton craft = null;
+			craft = new CostButton(() =>
+			{
+				Rune made = Smith.Craft();
+				if (made == null) { Owner.Refuse("That didn't go through. Nothing was spent."); return; }
+				chosen = made.Uid;
+				Rebuild();
+			});
+			Keep(() => craft.Show("Forge", CurrencyKind.Dust, Smith.CraftCost, Smith.Runes.Count >= Smith.RuneCapacity ? "The rack is full. Melt a rune first" : null));
+			Add(Ui.Box("box", Ui.Box("line", Ui.Block("forge_runeforge", true), Ui.Box("row__text", Ui.Text("Forge a rune", "row__name"), Ui.Text("Random bonuses for one gem. Rarer runes carry more.", "row__sub")), craft)));
+
+			if (Smith.Runes.Count == 0) { Add(Ui.Empty("rune", "No runes yet. Forge one, then set it in a gem.")); return; }
+			Add(Ui.Section("Your runes", "Best first"));
+			foreach (Rune rune in Smith.Runes.OrderByDescending(r => gem != null && Smith.WornBy(r) == gem).ThenByDescending(r => r.Rarity).ThenByDescending(r => r.Power))
+			{
+				GemInstance wearer = Smith.WornBy(rune);
+				if (rune.Uid == chosen) Add(Open(rune, wearer));
+				else Add(Ui.Tap("row", () => { chosen = rune.Uid; melting = false; Rebuild(); }, Face(rune), Ui.Text(rune.Affixes.Count > 0 ? rune.Affixes[0].Text : "", "row__sub grow ml8"), wearer == null ? null : new GemWell("well--sm").Show(wearer, false)));
+			}
+		}
+
+		VisualElement Open(Rune rune, GemInstance wearer)
+		{
+			VisualElement box = Ui.Box("box row--sel", Face(rune));
+			foreach (RuneAffix affix in rune.Affixes) box.Add(Ui.Text(affix.Text, "wrap mt4"));
+			box.Add(Ui.Text(wearer == null ? "Not worn" : $"Worn by {wearer.Def.Name}, level {wearer.Level}", "small soft mt8"));
+
+			CostButton reroll = null;
+			reroll = new CostButton(() => { if (Smith.Reroll(rune)) Rebuild(); else Owner.Refuse("That didn't go through. Nothing was spent."); }, "ml8", true);
+			Keep(() => reroll.Show("Reroll", CurrencyKind.Dust, Smith.RerollCost(rune)));
+			VisualElement row = Ui.Box("line mt8");
+			if (melting)
+			{
+				row.Put(Ui.Text($"{Fmt.Num(Smith.MeltValue(rune))} dust. Gone for good.", "small wrap grow"), Ui.Btn("Keep", "ml8", () => { melting = false; Rebuild(); }), Ui.Btn("Melt", "btn--stop ml8", () =>
+				{
+					melting = false;
+					if (Smith.Melt(rune)) { chosen = null; Owner.Toast("dust", "Melted"); Rebuild(); }
+					else Owner.Refuse("It can't be melted now");
+				}));
+				return box.Put(row);
+			}
+			row.Add(Ui.Btn("Melt", "btn--quiet", () =>
+			{
+				if (rune.Locked) { Owner.Refuse("It's locked. Unlock it first"); return; }
+				melting = true;
+				Rebuild();
+			}));
+			row.Add(Ui.IconBtn(rune.Locked ? "lock" : "unlock", "btn--quiet", () => { rune.Locked = !rune.Locked; Rebuild(); }));
+			row.Add(Ui.Box("push"));
+			if (wearer != null) row.Add(Ui.Btn("Take out", "", () => { if (Smith.Unsocket(wearer, rune)) Rebuild(); else Owner.Refuse("It can't be taken out now"); }));
+			else if (gem != null) row.Add(Ui.Btn("Set", "btn--go", () => { if (Smith.Socket(gem, rune)) Owner.Open(new GemSheet(gem)); else Owner.Refuse("Every socket is filled. Take a rune out first"); }));
+			else row.Add(Ui.Btn("Set in a gem", "", () => Owner.Open(new RuneWearerSheet(rune))));
+			row.Add(reroll);
+			return box.Put(row);
+		}
+	}
+
+	/// <summary>Which gem gets this rune.</summary>
+	public class RuneWearerSheet : Sheet
+	{
+		readonly Rune rune;
+		public RuneWearerSheet(Rune rune) { this.rune = rune; }
+
+		protected override string Title => "Set in which gem?";
+		public override string Tab => "forges";
+		protected override Func<Sheet> Back => () => new RuneforgeSheet(null, rune);
+
+		protected override void Fill()
+		{
+			Add(Ui.Box("box", RuneforgeSheet.Face(rune), Ui.Text(string.Join(", ", rune.Affixes.Select(a => a.Text)), "row__sub mt8")));
+			List<GemInstance> gems = Game.Inventory == null || Game.Runeforge == null ? new() : Game.Inventory.All.Where(g => g.Runes.Count < Game.Runeforge.SocketsOf(g)).OrderByDescending(g => g.OnBoard).ThenByDescending(g => g.Def.Tier).ThenByDescending(g => g.Level).ToList();
+			if (gems.Count == 0) { Add(Ui.Empty("rune", "No gem has an empty socket. Take a rune out of one first.", "Your gems", () => Owner.Open(new GemsSheet()))); return; }
+			VisualElement grid = Add(Ui.Box("flow"));
+			foreach (GemInstance gem in gems) grid.Add(GemsSheet.Cell(gem, () =>
+			{
+				if (!Game.Runeforge.Socket(gem, rune)) { Owner.Refuse("It doesn't fit there"); return; }
+				Owner.Toast("rune", $"Set in {gem.Def.Name}");
+				Owner.Open(new RuneforgeSheet(null, rune));
+			}));
+		}
+	}
+}

@@ -33,7 +33,10 @@ namespace TowerDefence.Manager
 			else if (Instance != this) Destroy(this);
 		}
 
-		void Update()
+		void OnEnable() => TickManager.OnTick += Step;
+		void OnDisable() => TickManager.OnTick -= Step;
+
+		void Step(float dt)
 		{
 			Stages.EntityWaveManager waveManager = Stages.EntityWaveManager.Instance;
 			if (waveManager == null || GameManager.Instance == null) return;
@@ -67,7 +70,7 @@ namespace TowerDefence.Manager
 				return;
 			}
 
-			countdown -= Time.deltaTime;
+			countdown -= dt;
 			if (countdown > 0) return;
 
 			waitingForWaveClear = true;

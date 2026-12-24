@@ -170,6 +170,8 @@ namespace Util.Maths
 					return a < b ? 1 : 0;
 				case MathOperation.Nothing:
 					return a; // b does nothing happens to a.
+				case MathOperation.Percent:
+					return a * (1 + b);
 				default:
 					throw new System.Exception("Invalid operation");
 			}
@@ -269,13 +271,13 @@ namespace Util.Maths
 				case MathOperation.NotEqual:
 					return a != b;
 				case MathOperation.AbsGreater:
-					return math.abs(a) > math.abs(b); // Maths.Abs(b) >= b
+					return ddouble.Abs(a) > ddouble.Abs(b); // Maths.Abs(b) >= b
 				case MathOperation.AbsLesser:
-					return math.abs(a) < math.abs(b);
+					return ddouble.Abs(a) < ddouble.Abs(b);
 				case MathOperation.Ageq:
-					return math.abs(a) >= math.abs(b);
+					return ddouble.Abs(a) >= ddouble.Abs(b);
 				case MathOperation.Aleq:
-					return math.abs(a) <= math.abs(b);
+					return ddouble.Abs(a) <= ddouble.Abs(b);
 				default:
 					throw new System.Exception("Invalid operation");
 			}
@@ -324,6 +326,7 @@ namespace Util.Maths
 			if (op == MathOperation.Add) return true;
 			if (op == MathOperation.Exponent) return true;
 			if (op == MathOperation.Multiply) return true;
+			if (op == MathOperation.Percent) return true;
 
 			return false;
 		}
@@ -334,7 +337,7 @@ namespace Util.Maths
 	#region Objects and Interfaces
 	// ===== Objects =====
 	[System.Serializable]
-	public struct ddouble
+	public struct ddouble : System.IComparable<ddouble>
 	{
 		// ===== Fields =====
 		public double Mantissa;
@@ -374,7 +377,8 @@ namespace Util.Maths
 		{
 			// Plain mantissa * 10^exponent. This used to fold log10(Mantissa) into the exponent as well,
 			// which counted the mantissa twice: 10 + 10 (mantissa 2) read back as 40.
-			return d.Mantissa * math.pow(10, d.Exponent);
+			// Zero first: spending the last of a 1e400 hoard leaves (0, 400), and 0 * infinity is NaN.
+			return d.Mantissa == 0 ? 0 : d.Mantissa * math.pow(10, d.Exponent);
 		}
 		public static implicit operator string(ddouble d)
 		{
@@ -394,6 +398,24 @@ namespace Util.Maths
 		{
 			return !(a == b);
 		}
+		// Ordering without going through double: past 1e308 that turned both sides into infinity, so a
+		// late World's Health was never "greater than" the hit it had just taken. Scaling b to a's
+		// exponent keeps it exact when they match, and still right when one side dwarfs the other.
+		static double Difference(ddouble a, ddouble b)
+		{
+			if (b.Mantissa == 0) return a.Mantissa;
+			if (a.Mantissa == 0) return -b.Mantissa;
+			return a.Exponent == b.Exponent ? a.Mantissa - b.Mantissa : a.Mantissa - b.Mantissa * math.pow(10, b.Exponent - a.Exponent);
+		}
+		public static bool operator <(ddouble a, ddouble b) => Difference(a, b) < 0;
+		public static bool operator >(ddouble a, ddouble b) => Difference(a, b) > 0;
+		public static bool operator <=(ddouble a, ddouble b) => Difference(a, b) <= 0;
+		public static bool operator >=(ddouble a, ddouble b) => Difference(a, b) >= 0;
+		public static ddouble Min(ddouble a, ddouble b) => a < b ? a : b;
+		public static ddouble Max(ddouble a, ddouble b) => a > b ? a : b;
+		/// <summary>a / b as a plain number, for bars and thresholds: safe however large both are. 0 if b is 0.</summary>
+		public static double Ratio(ddouble a, ddouble b) => b.Mantissa == 0 ? 0 : a.Mantissa / b.Mantissa * math.pow(10, a.Exponent - b.Exponent);
+
 		public override bool Equals(object obj)
 		{
 			if (!(obj is ddouble)) return false;
@@ -403,6 +425,12 @@ namespace Util.Maths
 		{
 			return (Mantissa.GetHashCode() * 397) ^ Exponent.GetHashCode();
 		}
+
+		/// <summary>For sorting: by value, at any scale.</summary>
+		public int CompareTo(ddouble other) => this < other ? -1 : this > other ? 1 : 0;
+		/// <summary>False for anything a game rule should never store: NaN, or infinite in either field.</summary>
+		public bool IsFinite => !double.IsNaN(Mantissa) && !double.IsNaN(Exponent) && !double.IsInfinity(Mantissa) && !double.IsInfinity(Exponent);
+		public static ddouble Abs(ddouble a) => new ddouble(math.abs(a.Mantissa), a.Exponent, a.Precision);
 
 		// ===== Operators =====
 		public static ddouble operator *(ddouble a, ddouble b)
@@ -428,6 +456,10 @@ namespace Util.Maths
 
 		public static ddouble operator +(ddouble a, ddouble b)
 		{
+			// A zero keeps whatever exponent it was left with, so it can't take part in the scaling below:
+			// (0, 400) + 5 would drown the 5.
+			if (a.Mantissa == 0) return b;
+			if (b.Mantissa == 0) return a;
 			if (a.Exponent == b.Exponent)
 			{
 				return new ddouble(a.Mantissa + b.Mantissa, a.Exponent);
@@ -449,6 +481,8 @@ namespace Util.Maths
 		}
 		public static ddouble operator -(ddouble a, ddouble b)
 		{
+			if (a.Mantissa == 0) return -b;
+			if (b.Mantissa == 0) return a;
 			if (a.Exponent == b.Exponent)
 			{
 				return new ddouble(a.Mantissa - b.Mantissa, a.Exponent);
@@ -547,26 +581,26 @@ namespace Util.Maths
 
 		/// <summary>
 		/// Human-facing display string for game-balance numbers - plain with thousands separators below
-		/// a million, abbreviated (M/B/T/Qa/...) above. Distinct from ToString() (mantissa-e-exponent,
+		/// a million, abbreviated (M/B/T/Qa/... to Dc, 1e33) above, then 1.23e45. Distinct from ToString() (mantissa-e-exponent,
 		/// meant for huge incremental-currency numbers, e.g. "1.000e12") - use this anywhere a player
 		/// reads a normal number: damage, DPS, stat values, description placeholders.
 		/// </summary>
 		public string PrettyPrint()
 		{
-			double value = (double)this;
-			double abs = math.abs(value);
-			string sign = value < 0 ? "-" : "";
+			if (!IsFinite) return "?";
+			string sign = Mantissa < 0 ? "-" : "";
+			double log = Mantissa == 0 ? 0 : math.log10(math.abs(Mantissa)) + Exponent;
+			if (log < 6) return sign + math.abs((double)this).ToString("#,##0.##");
 
-			(double threshold, string suffix)[] tiers =
-			{
-				(1e15, "Qa"), (1e12, "T"), (1e9, "B"), (1e6, "M"),
-			};
-			foreach (var (threshold, suffix) in tiers)
-			{
-				if (abs >= threshold) return sign + (abs / threshold).ToString("0.##") + suffix;
-			}
-			return sign + abs.ToString("#,##0.##");
+			// From the log, not the double: this has to keep working past 1e308. The nudge keeps an exact
+			// power of ten (whose log can land a hair under the whole number) in the group it belongs to.
+			int thousands = (int)math.floor((log + 1e-9) / 3);
+			if (thousands - 2 < Suffixes.Length) return sign + math.pow(10, log - thousands * 3).ToString("0.##") + Suffixes[thousands - 2];
+			double power = math.floor(log + 1e-9);
+			return sign + math.pow(10, log - power).ToString("0.00") + "e" + power.ToString("0");
 		}
+
+		static readonly string[] Suffixes = { "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" };
 	}
 
 	// ===== Interfaces =====
@@ -601,6 +635,9 @@ namespace Util.Maths
 
 		// Mono
 		Nothing,
+
+		// Last, not beside Add: authored assets store these as numbers.
+		Percent, // +b% of a, as a fraction. Percents on one stat add up with each other before anything multiplies.
 	}
 
 	public enum MathJoin

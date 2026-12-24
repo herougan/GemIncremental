@@ -328,6 +328,8 @@ static class AudioTest
 		Is("a death", () => GameEvents.RaiseEnemyKilled(slime, here), .1, "death_blob");
 		Is("a boss's death", () => GameEvents.RaiseEnemyKilled(king, here), .1, "boss_death");
 		Is("a leak", () => GameEvents.RaiseEnemyLeaked(slime, here), .1, "core_hit");
+		Is("a boss winding up", () => GameEvents.RaiseEnemySignal(king, EnemySignals.Windup, here, 1), .1, "signal_warn");
+		foreach (FieldInfo field in typeof(EnemySignals).GetFields()) if (After(() => GameEvents.RaiseEnemySignal(king, (string)field.GetValue(null), here, 1), 1).Count != 1) T("a sound for the signal " + field.Name, false);
 		Is("a small fusion", () => { GameEvents.RaiseGemFused(Gem("ruby")); GameEvents.RaiseGemPlaced(Gem("ruby")); }, .1, "fuse_small");
 		Is("a big one", () => GameEvents.RaiseGemFused(Gem("opal")), .1, "fuse_big");
 		Is("a grand one that is also a discovery", () => { GameEvents.RaiseGemFused(Gem("star")); GameEvents.RaiseGemDiscovered("test_star"); }, 4, "fuse_grand", "discover");

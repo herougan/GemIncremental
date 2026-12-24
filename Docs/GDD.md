@@ -63,7 +63,7 @@ All open from the first day, each with its cheapest node affordable in the first
 7. **Research Lab** (real time, Dust): a queue of projects that take minutes at first and days later. The strongest pacing lever.
 8. **Core Sanctum** (Gold and Dust): Core health, regeneration, a thorn pulse, a second chance.
 
-Passive systems beside them: **Compendium** (kill counts give damage against that enemy and its zone), **Artefacts** (from bosses).
+A passive system beside them: **Compendium** (kill counts give damage against that enemy and its zone). Each zone boss also leaves a **trophy gem**, twelve in all, which twelve fusions can use in place of their usual ingredients.
 
 ## Map
 - One hand-made map per zone (about 16 x 12), fields wide enough that rocks matter, one or two sources. Towers go on Buildable tiles. Rocks go on Floor tiles.

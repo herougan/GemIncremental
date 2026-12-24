@@ -48,6 +48,7 @@ namespace GemTD
 			GameEvents.HitLanded += OnHit;
 			GameEvents.EnemyKilled += OnKill;
 			GameEvents.EnemyLeaked += OnLeak;
+			GameEvents.EnemySignal += OnSignal;
 			GameEvents.Defeated += OnDefeat;
 			GameEvents.RoundStarted += OnRoundStart;
 			GameEvents.RoundCleared += OnRoundClear;
@@ -76,6 +77,7 @@ namespace GemTD
 			GameEvents.HitLanded -= OnHit;
 			GameEvents.EnemyKilled -= OnKill;
 			GameEvents.EnemyLeaked -= OnLeak;
+			GameEvents.EnemySignal -= OnSignal;
 			GameEvents.Defeated -= OnDefeat;
 			GameEvents.RoundStarted -= OnRoundStart;
 			GameEvents.RoundCleared -= OnRoundClear;
@@ -129,6 +131,23 @@ namespace GemTD
 		}
 
 		void OnLeak(EnemyDef def, Vector3 at) => Say("core_hit", def != null && def.Role == EnemyRole.Boss ? 1.4f : 1);
+
+		void OnSignal(EnemyDef def, string signal, Vector3 at, float seconds)
+		{
+			string name = signal switch
+			{
+				EnemySignals.Windup or EnemySignals.Charge or EnemySignals.Leap => "signal_warn",
+				EnemySignals.Summon or EnemySignals.Hatch or EnemySignals.Revive => "signal_summon",
+				EnemySignals.Shield or EnemySignals.Block => "signal_shield",
+				EnemySignals.Heal => "signal_heal",
+				EnemySignals.Rage or EnemySignals.Phase => "signal_rage",
+				EnemySignals.Disable or EnemySignals.Steal => "signal_disable",
+				EnemySignals.Vanish or EnemySignals.Burrow or EnemySignals.Surface or EnemySignals.Smoke or EnemySignals.Cloud => "signal_vanish",
+				_ => null,
+			};
+			// A boss's own tricks are worth hearing over its escort's.
+			if (name != null && !Settling) audio.Play(name, def != null && def.Role == EnemyRole.Boss ? 1.6f : 1, PanOf(at));
+		}
 
 		void OnDefeat()
 		{

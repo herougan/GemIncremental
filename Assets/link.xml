@@ -1,0 +1,4 @@
+<linker>
+	<!-- GameBootstrap finds the game's systems by name, which code stripping can't see. -->
+	<assembly fullname="Assembly-CSharp" preserve="all"/>
+</linker>

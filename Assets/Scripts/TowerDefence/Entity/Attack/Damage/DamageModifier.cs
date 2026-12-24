@@ -58,8 +58,12 @@ namespace TowerDefence.Entity.Attack.Damage
 			return total;
 		}
 
+		// What the target carries counts in every fight, with or without a GameManager.
+		static readonly IDamageModifier targetStatuses = new Skills.Buffs.StatusBlock.Modifier();
+
 		static IEnumerable<IDamageModifier> GetRoots()
 		{
+			yield return targetStatuses;
 			if (GameManager.Instance == null) yield break;
 
 			if (GameManager.Instance.Player != null) yield return GameManager.Instance.Player;

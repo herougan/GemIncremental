@@ -20,7 +20,7 @@ namespace TowerDefence.Map
 			new Vector2Int(1, 0), new Vector2Int(-1, 0), new Vector2Int(0, 1), new Vector2Int(0, -1),
 		};
 
-		static bool IsWalkable(TileType type) => type is TileType.Floor or TileType.Source or TileType.Destination;
+		public static bool IsWalkable(TileType type) => type is TileType.Floor or TileType.Source or TileType.Destination;
 
 		/// <summary>One resolved Source -> Destination route in grid space - see FindAllPaths.</summary>
 		public class Route
