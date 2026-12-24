@@ -47,6 +47,9 @@ namespace TowerDefence.Entity.Tower
 		// placeholder for whenever the Mulligan/shop layer needs a price.
 		public double cost;
 
+		/// <summary>Knocked out for a moment by an enemy: it doesn't shoot while this is set. See GemTD.TowerHexes, which sets it and always clears it again.</summary>
+		public bool Disabled;
+
 		#endregion Stats
 
 		#region Upgrades

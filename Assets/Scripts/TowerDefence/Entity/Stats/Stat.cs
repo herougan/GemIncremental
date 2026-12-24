@@ -180,7 +180,7 @@ namespace TowerDefence.Stats
 		public void Deplete(ddouble value)
 		{
 
-			Current = Math.Max(0, Current - value);
+			Current = value >= Current ? ddouble.ZERO : Current - value;
 		}
 
 		public ddouble Current
@@ -304,7 +304,8 @@ namespace TowerDefence.Stats
 		public void Regenerate()
 		{
 			// Invoke Event
-			ddouble regen = Math.Min(Regeneration, Math.Max(0, Value - Current));
+			if (Regeneration <= 0 || Current >= Value) return; // Every shielded Entity comes through here every tick.
+			ddouble regen = ddouble.Min(Regeneration, Value - Current);
 			if (regen > 0)
 			{
 				OnRegenerate?.Invoke(this, regen);
@@ -316,7 +317,8 @@ namespace TowerDefence.Stats
 		public void Rest()
 		{
 			// Invoke Event
-			ddouble regen = Math.Min(2 * Regeneration, Math.Max(0, Value - Current));
+			if (Regeneration <= 0 || Current >= Value) return;
+			ddouble regen = ddouble.Min(2 * Regeneration, Value - Current);
 			if (regen > 0)
 			{
 				OnRest?.Invoke(this, regen);
@@ -695,9 +697,14 @@ namespace TowerDefence.Stats
 		/// </summary>
 		public void RegisterCallbacks()
 		{
+			// The constructor, Spawn and EntityController.Initiate all call this: without the guard every
+			// change to Health was announced three times over.
+			if (healthWired) return;
+			healthWired = true;
 			RegisterStatCallbacks(Health);
 			RegisterDepletableCallbacks(Health);
 		}
+		bool healthWired;
 
 		public void RegisterResistanceCallbacks(IResistance resistance)
 		{
@@ -811,6 +818,7 @@ namespace TowerDefence.Stats
 			{
 				stat = CreateStat(type, DefaultFor(type));
 				StatMap[type] = stat;
+				if (stat is IRegenerable) regenerables = null;
 				RegisterStatCallbacks(stat);
 				if (stat is IDepletable depletable) RegisterDepletableCallbacks(depletable);
 				if (stat is IRegenerable regenerable) RegisterRegenerableCallbacks(regenerable);
@@ -847,6 +855,7 @@ namespace TowerDefence.Stats
 				return;
 			}
 			StatMap[stat.StatType] = stat;
+			regenerables = null;
 			RegisterStatCallbacks(stat);
 			if (stat is IDepletable depletable) RegisterDepletableCallbacks(depletable);
 			if (stat is IRegenerable regenerable) RegisterRegenerableCallbacks(regenerable);
@@ -914,6 +923,7 @@ namespace TowerDefence.Stats
 				return;
 			}
 			StatMap.Remove(stat.StatType);
+			regenerables = null;
 		}
 
 		/// <summary>
@@ -992,13 +1002,13 @@ namespace TowerDefence.Stats
 		}
 
 		// ===== Time =====
+		// Built once and dropped when a stat is added or removed: this runs for every Entity on every tick.
+		List<IRegenerable> regenerables;
+
 		public void Tick(float time)
 		{
-			foreach (var stat in GetRegenerableStats())
-			{
-				// stat.Regenerate();
-				stat.Tick(time);
-			}
+			List<IRegenerable> ticking = regenerables ??= GetRegenerableStats();
+			for (int i = 0; i < ticking.Count; i++) ticking[i].Tick(time);
 		}
 
 		#endregion Methods
