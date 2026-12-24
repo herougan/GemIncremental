@@ -4,6 +4,7 @@ using TowerDefence.Context;
 using TowerDefence.Entity;
 using TowerDefence.Entity.Monster;
 using TowerDefence.Entity.Skills;
+using TowerDefence.Manager;
 using TowerDefence.Map;
 using UnityEngine;
 using Util.Game;
@@ -16,7 +17,9 @@ namespace TowerDefence.Stages
 	/// SpawnMonster is the mechanism it calls into (builds one Monster and runs its lifecycle) but
 	/// EntityManager itself doesn't decide timing/quantity/waves - that's this class.
 	///
-	/// A wave is a List&lt;SpawnChain&gt; (Monster/quantity/period/offset/tags - see Util.Game.WaveUtil),
+	/// Two kinds of wave go through here. The full game's is a List&lt;GemTD.WaveSpawn&gt; from
+	/// GemTD.WaveComposer, scaled by global round. The older one, which the demo scene still uses,
+	/// is a List&lt;SpawnChain&gt; (Monster/quantity/period/offset/tags - see Util.Game.WaveUtil),
 	/// loaded either from the in-code matrix (WaveUtil.ENEMIETRIX, keyed by WorldProgress - the
 	/// designer-authored path) or from WaveData ScriptableObject assets via WaveUtil.LoadWaveData (the
 	/// data-file path - the one to build on for player-made content later). SpawnWave doesn't care which
@@ -39,12 +42,14 @@ namespace TowerDefence.Stages
 		{
 			Util.Events.EntityEventBus.Subscribe(TriggerType.OnDeath, OnMonsterLeftTheField);
 			Util.Events.EntityEventBus.Subscribe(TriggerType.OnReached, OnMonsterLeftTheField);
+			TickManager.OnTick += Step;
 		}
 
 		void OnDisable()
 		{
 			Util.Events.EntityEventBus.Unsubscribe(TriggerType.OnDeath, OnMonsterLeftTheField);
 			Util.Events.EntityEventBus.Unsubscribe(TriggerType.OnReached, OnMonsterLeftTheField);
+			TickManager.OnTick -= Step;
 		}
 
 		// Current wave's bookkeeping - SpawnChains/MonsterCount are the existing RoundContext fields,
@@ -54,7 +59,16 @@ namespace TowerDefence.Stages
 		public RoundContext CurrentRound { get; private set; } = new RoundContext();
 
 		/// <summary>How many of this wave's Monsters haven't been spawned yet - what RoundManager waits on before it's even possible for the wave to be "cleared."</summary>
-		public int MonstersRemainingToSpawn => pending.Sum(p => p.Remaining);
+		public int MonstersRemainingToSpawn
+		{
+			get
+			{
+				int remaining = 0;
+				for (int i = 0; i < pending.Count; i++) remaining += pending[i].Remaining;
+				for (int i = 0; i < groups.Count; i++) remaining += groups[i].Remaining;
+				return remaining;
+			}
+		}
 
 		// The Monsters themselves, not a bare counter: Monsters that were never part of a wave (a debug
 		// spawn, a hand-placed prefab) also raise OnDeath/OnReached, and used to drive the count negative.
@@ -68,6 +82,9 @@ namespace TowerDefence.Stages
 		{
 			if (alive.Contains(parent)) alive.Add(spawned);
 		}
+
+		/// <summary>For a Monster that goes without dying or arriving: cleared away, or merged into another.</summary>
+		public void StopTracking(Monster monster) => alive.Remove(monster);
 
 		// Every walkable Source -> Destination route on the current map - see SetRoutes.
 		readonly List<List<Node>> routes = new();
@@ -85,6 +102,7 @@ namespace TowerDefence.Stages
 		public void ClearWave()
 		{
 			pending.Clear();
+			groups.Clear();
 			alive.Clear();
 		}
 
@@ -93,7 +111,13 @@ namespace TowerDefence.Stages
 			// OnDeath (killed) and OnReached (walked to the Destination - see MonsterController.
 			// ReachedDestination) are both "no longer active on the field," so both decrement - this one
 			// handler is subscribed to both TriggerTypes above rather than checking ctx.TriggerType itself.
-			if (ctx.Entity is Monster monster) alive.Remove(monster);
+			if (ctx.Entity is not Monster monster) return;
+			alive.Remove(monster);
+
+			GemTD.EnemyUnit unit = GemTD.EnemyFactory.UnitOf(monster);
+			if (unit == null) return;
+			if (ctx.TriggerType == TriggerType.OnDeath) GemTD.GameEvents.RaiseEnemyKilled(unit.Def, unit.Position);
+			else GemTD.GameEvents.RaiseEnemyLeaked(unit.Def, unit.Position);
 		}
 
 		/// <summary>
@@ -149,12 +173,51 @@ namespace TowerDefence.Stages
 			}
 		}
 
-		void Update()
+		class PendingGroup
 		{
+			public GemTD.WaveSpawn Spawn;
+			public int GlobalRound, Remaining, Seed;
+			public float TimeUntilNext;
+		}
+		readonly List<PendingGroup> groups = new();
+		System.Action<Monster> track;
+
+		/// <summary>The full game's waves (see GemTD.WaveComposer), scaled by global round instead of WorldProgress. Waves may overlap: a second call adds to whatever is still coming.</summary>
+		public void SpawnWave(List<GemTD.WaveSpawn> wave, int globalRound)
+		{
+			if (groups.Count == 0) nextRoute = 0;
+			for (int i = 0; i < wave.Count; i++)
+			{
+				if (wave[i].Count <= 0) continue;
+				// The seed is the enemy's place in its wave and nothing else, so a retry is the same fight.
+				groups.Add(new PendingGroup { Spawn = wave[i], GlobalRound = globalRound, Remaining = wave[i].Count, Seed = (i + 1) * 101, TimeUntilNext = wave[i].Offset });
+			}
+		}
+
+		/// <summary>Spawning runs on the simulation's own steps, like movement: frozen means frozen, 3x is three times as many steps, and the frame rate has no say in who turns up when.</summary>
+		void Step(float dt)
+		{
+			if (routes.Count > 0)
+			{
+				for (int i = 0; i < groups.Count; i++)
+				{
+					PendingGroup group = groups[i];
+					group.TimeUntilNext -= dt;
+					// A while: a period shorter than a step still gets everyone out on time.
+					while (group.TimeUntilNext <= 0f && group.Remaining > 0)
+					{
+						group.Remaining--;
+						group.TimeUntilNext += group.Spawn.Period;
+						GemTD.EnemyFactory.Spawn(group.Spawn, group.GlobalRound, NextRoute(), group.Seed + group.Remaining, track ??= monster => alive.Add(monster));
+					}
+				}
+				for (int i = groups.Count - 1; i >= 0; i--) if (groups[i].Remaining <= 0) groups.RemoveAt(i);
+			}
+
 			for (int i = pending.Count - 1; i >= 0; i--)
 			{
 				PendingSpawn spawn = pending[i];
-				spawn.TimeUntilNext -= Time.deltaTime;
+				spawn.TimeUntilNext -= dt;
 				if (spawn.TimeUntilNext > 0) continue;
 
 				SpawnOne(spawn);
@@ -164,6 +227,13 @@ namespace TowerDefence.Stages
 
 				if (spawn.Remaining <= 0) pending.RemoveAt(i);
 			}
+		}
+
+		List<Node> NextRoute()
+		{
+			List<Node> route = routes[nextRoute];
+			nextRoute = (nextRoute + 1) % routes.Count;
+			return route;
 		}
 
 		/// <summary>Plain Entity first, GameObject wrapper second, then the route. A Monster that couldn't be shown or couldn't move would never leave the field, so those are refused up front rather than counted and waited on forever.</summary>
@@ -181,9 +251,7 @@ namespace TowerDefence.Stages
 				return;
 			}
 
-			List<Node> route = routes[nextRoute];
-			nextRoute = (nextRoute + 1) % routes.Count;
-
+			List<Node> route = NextRoute();
 			Monster monster = EntityManager.SpawnMonster(plan, spawn.World);
 			EntityManager.ApplyEnhancements(monster); // Foundry etc. - see EntityManager's Enhancement Systems region
 			if (spawn.Chain.tags != null)

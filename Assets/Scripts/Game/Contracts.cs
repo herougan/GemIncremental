@@ -426,6 +426,7 @@ namespace GemTD
 			Wallet = null; Inventory = null; Levels = null; Fusion = null; Board = null; Run = null; Mulligan = null;
 			Forges.Clear(); Runeforge = null; Research = null; Quests = null; Achievements = null; Daily = null;
 			Offline = null; Compendium = null; Save = null; Audio = null;
+			EnemyField.Reset();
 			GameEvents.Clear();
 		}
 	}
@@ -435,6 +436,8 @@ namespace GemTD
 	{
 		public static event Action<int> RoundStarted, RoundCleared, StageCleared, ZoneCleared;
 		public static event Action<EnemyDef, Vector3> EnemyKilled, EnemyLeaked;
+		/// <summary>An enemy is up to something: who, what (see EnemySignals), where, and for how many seconds. For warnings, sounds and the boss bar.</summary>
+		public static event Action<EnemyDef, string, Vector3, float> EnemySignal;
 		public static event Action<GemInstance, GrantReason> GemGained;
 		public static event Action<GemInstance> GemFused, GemLevelled, GemPlaced, GemScrapped;
 		public static event Action<string> GemDiscovered;
@@ -457,6 +460,7 @@ namespace GemTD
 		public static void RaiseZoneCleared(int globalZone) => ZoneCleared?.Invoke(globalZone);
 		public static void RaiseEnemyKilled(EnemyDef def, Vector3 at) => EnemyKilled?.Invoke(def, at);
 		public static void RaiseEnemyLeaked(EnemyDef def, Vector3 at) => EnemyLeaked?.Invoke(def, at);
+		public static void RaiseEnemySignal(EnemyDef def, string signal, Vector3 at, float seconds) => EnemySignal?.Invoke(def, signal, at, seconds);
 		public static void RaiseGemGained(GemInstance gem, GrantReason reason) => GemGained?.Invoke(gem, reason);
 		public static void RaiseGemFused(GemInstance gem) => GemFused?.Invoke(gem);
 		public static void RaiseGemLevelled(GemInstance gem) => GemLevelled?.Invoke(gem);
@@ -484,6 +488,7 @@ namespace GemTD
 		{
 			RoundStarted = RoundCleared = StageCleared = ZoneCleared = null;
 			EnemyKilled = EnemyLeaked = null;
+			EnemySignal = null;
 			GemGained = null;
 			GemFused = GemLevelled = GemPlaced = GemScrapped = null;
 			GemDiscovered = null;

@@ -532,8 +532,12 @@ namespace TowerDefence.Entity
 		{
 			if (HasLeftField) return false;
 			HasLeftField = true;
+			Left();
 			return true;
 		}
+
+		/// <summary>The one place that hears about every way out: killed, reached, fused, cleared.</summary>
+		protected virtual void Left() { }
 
 		/// <summary>Fires OnDeath exactly once, then OnKill on whoever landed the last hit. GameObjects are only destroyed at the end of the frame, so a second hit in the same frame can still reach a dead Entity - LeaveField is what stops it paying out or splitting twice.</summary>
 		public void Die()
