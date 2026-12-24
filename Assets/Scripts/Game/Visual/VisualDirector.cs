@@ -10,12 +10,12 @@ namespace GemTD
 {
 	/// <summary>
 	/// Everything the game shows beyond its models: listens to what happens, asks Effects for it, and keeps
-	/// the light and sky of the zone. It starts itself, waits until there's a board, and takes hold of the
-	/// next one if that is ever replaced. The game never waits for it, reads it or needs it.
+	/// the light and sky of the zone. GameBootstrap starts it once there's a board. The game never waits for
+	/// it, reads it or needs it.
 	/// </summary>
-	public class Visuals : MonoBehaviour
+	public class VisualDirector : MonoBehaviour
 	{
-		public static Visuals Live { get; private set; }
+		public static VisualDirector Live { get; private set; }
 
 		const int HitsPerFrame = 7;
 		const float LevelEverySeconds = 0.12f;
@@ -29,19 +29,15 @@ namespace GemTD
 		public bool WorldStopped { get; private set; }
 
 		IBoard board;
-		int heardEpoch = -1, hitsLeft;
+		int hitsLeft;
 		float sinceLevel = 1;
 		bool pathsDue;
 		string zone;
 
 		/// <summary>Safe to call more than once.</summary>
-		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 		public static void Boot()
 		{
-			if (Live != null) return;
-			GameObject host = new GameObject("Visuals");
-			DontDestroyOnLoad(host);
-			host.AddComponent<Visuals>();
+			if (Live == null) new GameObject("Visuals").AddComponent<VisualDirector>();
 		}
 
 		void Awake()
@@ -66,50 +62,6 @@ namespace GemTD
 			Shake.Listen();
 			VisualSettings.Changed += OnSettings;
 			EntityEventBus.Subscribe(TriggerType.OnHit, OnEntityHit);
-		}
-
-		void OnDisable()
-		{
-			if (Live != this) return;
-			Shake.Unlisten();
-			VisualSettings.Changed -= OnSettings;
-			EntityEventBus.Unsubscribe(TriggerType.OnHit, OnEntityHit);
-			Hear(false);
-			Let(null);
-		}
-
-		void OnDestroy()
-		{
-			if (Live == this) Live = null;
-		}
-
-		#region Events
-
-		// Booting the game empties GameEvents, whichever of us was first; a new epoch means nobody is listening any more.
-		void KeepListening()
-		{
-			if (heardEpoch == GameEvents.Epoch) return;
-			heardEpoch = GameEvents.Epoch;
-			Hear(true);
-		}
-
-		void Hear(bool on)
-		{
-			GameEvents.HitLanded -= OnHitLanded;
-			GameEvents.EnemyKilled -= Effects.Death;
-			GameEvents.EnemyLeaked -= Effects.CoreHit;
-			GameEvents.GemPlaced -= OnGemPlaced;
-			GameEvents.GemFused -= OnGemFused;
-			GameEvents.GemLevelled -= OnGemLevelled;
-			GameEvents.RockPlaced -= OnRockPlaced;
-			GameEvents.StageCleared -= OnStageCleared;
-			GameEvents.ZoneCleared -= OnZoneCleared;
-			GameEvents.Defeated -= OnDefeated;
-			if (!on)
-			{
-				heardEpoch = -1;
-				return;
-			}
 			GameEvents.HitLanded += OnHitLanded;
 			GameEvents.EnemyKilled += Effects.Death;
 			GameEvents.EnemyLeaked += Effects.CoreHit;
@@ -121,6 +73,32 @@ namespace GemTD
 			GameEvents.ZoneCleared += OnZoneCleared;
 			GameEvents.Defeated += OnDefeated;
 		}
+
+		void OnDisable()
+		{
+			if (Live != this) return;
+			Shake.Unlisten();
+			VisualSettings.Changed -= OnSettings;
+			EntityEventBus.Unsubscribe(TriggerType.OnHit, OnEntityHit);
+			GameEvents.HitLanded -= OnHitLanded;
+			GameEvents.EnemyKilled -= Effects.Death;
+			GameEvents.EnemyLeaked -= Effects.CoreHit;
+			GameEvents.GemPlaced -= OnGemPlaced;
+			GameEvents.GemFused -= OnGemFused;
+			GameEvents.GemLevelled -= OnGemLevelled;
+			GameEvents.RockPlaced -= OnRockPlaced;
+			GameEvents.StageCleared -= OnStageCleared;
+			GameEvents.ZoneCleared -= OnZoneCleared;
+			GameEvents.Defeated -= OnDefeated;
+			Let(null);
+		}
+
+		void OnDestroy()
+		{
+			if (Live == this) Live = null;
+		}
+
+		#region Events
 
 		void OnEntityHit(TriggerContext ctx) => EnemyLook.Of(ctx.Entity)?.Flinch();
 
@@ -160,7 +138,8 @@ namespace GemTD
 		void OnZoneCleared(int zone) => Effects.ZoneUnlocked(Core());
 		void OnDefeated() => Effects.Defeated(Core());
 
-		Vector3? Where(GemInstance gem) => gem != null && gem.OnBoard && board != null ? board.TileToWorld(gem.Tile) : null;
+		/// <summary>The top of the plot a gem stands on, or null if it isn't on the board.</summary>
+		Vector3? Where(GemInstance gem) => gem != null && gem.OnBoard && board != null ? board.TileToWorld(gem.Tile) + new Vector3(0, ZonePalette.BuildableTop, 0) : null;
 
 		/// <summary>Where every route ends.</summary>
 		Vector3 Core()
@@ -196,7 +175,6 @@ namespace GemTD
 
 		void Update()
 		{
-			KeepListening();
 			if (!ReferenceEquals(board, Game.Board)) Let(Game.Board);
 			hitsLeft = HitsPerFrame;
 			float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);

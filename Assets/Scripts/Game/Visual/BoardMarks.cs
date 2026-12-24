@@ -7,8 +7,8 @@ namespace GemTD
 	/// <summary>Marks lying on the board: a gem's reach, the way the enemies will walk, and the way they would walk if a rock went there.</summary>
 	public class BoardMarks
 	{
-		// Just clear of the floor, and of each other.
-		const float PathHeight = 0.045f, DetourHeight = 0.06f, RangeHeight = 0.075f;
+		// Paths lie on the floor. The ring crosses plots as well, so it lies just over those.
+		const float PathHeight = ZonePalette.FloorTop + 0.045f, DetourHeight = PathHeight + 0.015f, RangeHeight = ZonePalette.BuildableTop + 0.03f;
 		const float ArrowWidth = 0.4f;
 
 		static readonly Color pathColour = new Color(1, 1, 1, 0.5f), detourColour = ElementStyle.Hex(0xFFB03A, 0.8f);

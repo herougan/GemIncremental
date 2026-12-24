@@ -55,6 +55,7 @@ namespace GemTD.EditorTools
 			List<string> done = new(), problems = new();
 			// Each on its own: one that fails shouldn't take the rest with it.
 			Try("3D renderer", () => SetUpRenderer(done, problems));
+			Try("Fog", () => KeepFog(done));
 			Try("App name", () => NameApp(done));
 			Try("Build list", () => PutSceneFirst(done, problems));
 			Try("Models", () => ReimportGreyModels(done));
@@ -124,7 +125,7 @@ namespace GemTD.EditorTools
 			Property(settings, "m_MainLightRenderingMode").intValue = (int)LightRenderingMode.PerPixel;
 			Property(settings, "m_MainLightShadowsSupported").boolValue = true;
 			Property(settings, "m_MainLightShadowmapResolution").intValue = 2048;
-			Property(settings, "m_ShadowDistance").floatValue = 45; // The far corner of the board from the furthest camera.
+			Property(settings, "m_ShadowDistance").floatValue = 70; // The far corner of the board from an upright phone's camera. A build tightens it: see SceneMood.Measure.
 			Property(settings, "m_ShadowCascadeCount").intValue = 1;
 			Property(settings, "m_SoftShadowsSupported").boolValue = true;
 			Property(settings, "m_SoftShadowQuality").intValue = (int)SoftShadowQuality.Low;
@@ -136,6 +137,19 @@ namespace GemTD.EditorTools
 			done.Add($"set '{pipeline.name}' to the 3D renderer, with 4x MSAA, HDR and soft shadows");
 		}
 
+		/// <summary>Left on Automatic, a build drops the shader variants for any fog the scenes don't have switched on, and ours is switched on in code: there would be fog in the Editor and none on the phone.</summary>
+		static void KeepFog(List<string> done)
+		{
+			const int Automatic = 0, Custom = 1;
+			SerializedObject settings = new SerializedObject(GraphicsSettings.GetGraphicsSettings());
+			SerializedProperty stripping = Property(settings, "m_FogStripping");
+			if (stripping.intValue != Automatic && Property(settings, "m_FogKeepExp2").boolValue) return;
+			stripping.intValue = Custom;
+			Property(settings, "m_FogKeepExp2").boolValue = true;
+			settings.ApplyModifiedPropertiesWithoutUndo();
+			done.Add("kept fog in builds");
+		}
+
 		static int IndexOf(SerializedProperty list, Object item)
 		{
 			for (int i = 0; i < list.arraySize; i++) if (list.GetArrayElementAtIndex(i).objectReferenceValue == item) return i;
@@ -143,7 +157,7 @@ namespace GemTD.EditorTools
 		}
 
 		static SerializedProperty Property(SerializedObject settings, string name) =>
-			settings.FindProperty(name) ?? throw new MissingFieldException($"the URP asset no longer has '{name}'");
+			settings.FindProperty(name) ?? throw new MissingFieldException($"'{settings.targetObject.name}' no longer has '{name}'");
 
 		#endregion Renderer
 

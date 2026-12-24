@@ -123,7 +123,7 @@ namespace GemTD
 
 			ParticleSystem.EmitParams one = new ParticleSystem.EmitParams
 			{
-				position = burst.At + way * (burst.Radius * Roll(0.3f, 1)),
+				position = burst.At + way * (burst.Radius * Roll(0.6f, 1)),
 				velocity = way * (burst.Speed * Roll(0.5f, 1)) + burst.Push + new Vector3(0, burst.Lift * Roll(0.7f, 1.2f), 0),
 				startLifetime = (burst.Life > 0 ? burst.Life : 0.5f) * Roll(0.7f, 1),
 				startSize = (burst.Size > 0 ? burst.Size : 0.2f) * (burst.Kind == FxKind.Ring ? 1 : Roll(0.65f, 1)),
@@ -239,14 +239,15 @@ namespace GemTD
 			flatStreams = new() { ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Color, ParticleSystemVertexStream.UV },
 			solidStreams = new() { ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Normal, ParticleSystemVertexStream.Color };
 
+		// Even the bright ones aren't purely additive: light added to a sunny floor turns white whatever its colour was.
 		static Material MaterialOf(FxKind kind) => kind switch
 		{
-			FxKind.Dot => VisualAssets.Fx(FxShape.Dot, strength: 1.5f),
-			FxKind.Spark => VisualAssets.Fx(FxShape.Spark, strength: 2f),
-			FxKind.Glint => VisualAssets.Fx(FxShape.Glint, strength: 1.8f),
+			FxKind.Dot => VisualAssets.Fx(FxShape.Dot, 0.5f, strength: 1.7f),
+			FxKind.Spark => VisualAssets.Fx(FxShape.Spark, 0.35f, strength: 1.8f),
+			FxKind.Glint => VisualAssets.Fx(FxShape.Glint, 0.7f, strength: 1.8f),
 			FxKind.Shard => VisualAssets.Fx(FxShape.Shard, 0.35f),
 			FxKind.Puff => VisualAssets.Fx(FxShape.Puff, 0),
-			FxKind.Ring => VisualAssets.Fx(FxShape.Ring, width: 0.16f, strength: 1.6f),
+			FxKind.Ring => VisualAssets.Fx(FxShape.Ring, 0.45f, width: 0.11f, strength: 1.5f),
 			FxKind.Bubble => VisualAssets.Fx(FxShape.Bubble, 0.5f),
 			FxKind.Leaf => VisualAssets.Fx(FxShape.Leaf, 0),
 			FxKind.Drop => VisualAssets.Fx(FxShape.Drop, 0.15f),

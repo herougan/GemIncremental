@@ -19,8 +19,10 @@ namespace GemTD
 		protected float Height { get; private set; } = 0.7f;
 		public float Squash => squash;
 		public float Flash => flash;
-		public Vector3 Middle => transform.position + new Vector3(0, Height * 0.5f, 0);
-		public Vector3 Top => transform.position + new Vector3(0, Height, 0);
+		/// <summary>Where the model is now: a flyer's is well above the enemy's own place on the ground.</summary>
+		Vector3 Feet => transform.childCount > 0 ? transform.GetChild(0).position : transform.position;
+		public Vector3 Middle => Feet + new Vector3(0, Height * 0.5f, 0);
+		public Vector3 Top => Feet + new Vector3(0, Height, 0);
 
 		/// <summary>Positive flattens, negative stretches; it springs back by itself. About 1 is a firm hit, 3 a landing.</summary>
 		public void Knock(float strength)
@@ -46,7 +48,7 @@ namespace GemTD
 		{
 			renderers = GetComponentsInChildren<Renderer>(true);
 			float top = 0;
-			foreach (Renderer renderer in renderers) top = Mathf.Max(top, renderer.bounds.max.y - transform.position.y);
+			foreach (Renderer renderer in renderers) top = Mathf.Max(top, renderer.bounds.max.y - Feet.y);
 			if (top > 0.05f) Height = Mathf.Min(top, 3);
 		}
 

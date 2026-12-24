@@ -5,7 +5,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace GemTD
 {
-	/// <summary>The light, air and colour of a place.</summary>
+	/// <summary>The light, air and colour of a place: its ZonePalette, and what the picture is given on top.</summary>
 	public struct Mood
 	{
 		public Color SkyTop, SkyHorizon, SkyGround;
@@ -16,7 +16,8 @@ namespace GemTD
 		/// <summary>Degrees: how high it stands, and from which side it comes.</summary>
 		public float SunHeight, SunSide;
 		public Color Fog;
-		public float FogStart, FogEnd;
+		/// <summary>Exponential squared, per tile.</summary>
+		public float FogDensity;
 		/// <summary>-100 to 100, like the post-processing they end up in.</summary>
 		public float Saturation, Contrast;
 		public float Bloom, Vignette;
@@ -38,8 +39,7 @@ namespace GemTD
 			SunHeight = Mathf.Lerp(a.SunHeight, b.SunHeight, t),
 			SunSide = Mathf.LerpAngle(a.SunSide, b.SunSide, t),
 			Fog = Color.Lerp(a.Fog, b.Fog, t),
-			FogStart = Mathf.Lerp(a.FogStart, b.FogStart, t),
-			FogEnd = Mathf.Lerp(a.FogEnd, b.FogEnd, t),
+			FogDensity = Mathf.Lerp(a.FogDensity, b.FogDensity, t),
 			Saturation = Mathf.Lerp(a.Saturation, b.Saturation, t),
 			Contrast = Mathf.Lerp(a.Contrast, b.Contrast, t),
 			Bloom = Mathf.Lerp(a.Bloom, b.Bloom, t),
@@ -55,12 +55,14 @@ namespace GemTD
 	public class SceneMood
 	{
 		const float ChangeSeconds = 2.5f, WashedSaturation = -45;
+		/// <summary>The palettes' fog is meant for a camera about this far from the board.</summary>
+		const float FogMeantFor = 20;
 
 		readonly Transform parent;
 		Mood from, to, now;
 		float progress = 1;
 		bool entered, wasWashed, dressed;
-		float washed, airDue;
+		float washed, airDue, distance = FogMeantFor;
 
 		Material sky;
 		Light sun;
@@ -102,9 +104,33 @@ namespace GemTD
 				progress = Mathf.Min(1, progress + dt / ChangeSeconds);
 				now = Mood.Lerp(from, to, Mathf.SmoothStep(0, 1, progress));
 			}
-			if (moving || washed > 0 || wasWashed) Apply();
+			bool stepped = Measure();
+			if (moving || stepped || washed > 0 || wasWashed) Apply();
 			wasWashed = washed > 0;
 			if (!frozen) Drift(dt);
+		}
+
+		/// <summary>Where the middle of the view meets the floor, or null if it doesn't: then the camera is looking at something else.</summary>
+		Vector3? Focus()
+		{
+			if (camera == null) return null;
+			Vector3 view = camera.transform.rotation * new Vector3(0, 0, 1), eye = camera.transform.position;
+			if (view.y > -0.05f || eye.y <= 0) return null;
+			return eye + view * (eye.y / -view.y);
+		}
+
+		/// <summary>An upright phone has to stand two or three times as far back as a wide screen to see the same board. True if the camera has moved enough to matter.</summary>
+		bool Measure()
+		{
+			if (Focus() is not Vector3 focus) return false;
+			float now = Vector3.Distance(focus, camera.transform.position);
+			if (Mathf.Abs(now - distance) < 0.5f) return false;
+			distance = now;
+#if !UNITY_EDITOR
+			// Shadows no further than the back of the board, so the map's texels go where they're seen. In the Editor this would be saved into the project.
+			if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipeline) pipeline.shadowDistance = distance + 14;
+#endif
+			return true;
 		}
 
 		void Dress()
@@ -176,11 +202,11 @@ namespace GemTD
 			RenderSettings.ambientSkyColor = now.AmbientSky;
 			RenderSettings.ambientEquatorColor = now.AmbientSide;
 			RenderSettings.ambientGroundColor = now.AmbientGround;
-			RenderSettings.fog = now.FogEnd > now.FogStart;
-			RenderSettings.fogMode = FogMode.Linear;
+			RenderSettings.fog = now.FogDensity > 0;
+			RenderSettings.fogMode = FogMode.ExponentialSquared;
 			RenderSettings.fogColor = now.Fog;
-			RenderSettings.fogStartDistance = now.FogStart;
-			RenderSettings.fogEndDistance = now.FogEnd;
+			// Kept to the same thickness over the board from however far back it's seen, or an upright phone would show only fog.
+			RenderSettings.fogDensity = now.FogDensity * Mathf.Min(1, FogMeantFor / distance);
 
 			Quaternion aim = Quaternion.Euler(now.SunHeight, now.SunSide, 0);
 			sun.transform.rotation = aim;
@@ -211,17 +237,14 @@ namespace GemTD
 		/// <summary>Pollen, snow, embers: a few specks at a time, drifting where the camera is looking.</summary>
 		void Drift(float dt)
 		{
-			if (now.AirPerSecond <= 0 || camera == null || !Effects.Live || VisualSettings.ReducedMotion || VisualSettings.Quality == VisualQuality.Low) return;
+			if (now.AirPerSecond <= 0 || !Effects.Live || VisualSettings.ReducedMotion || VisualSettings.Quality == VisualQuality.Low) return;
 			airDue += now.AirPerSecond * dt;
 			if (airDue < 1) return;
 			int count = (int)airDue;
 			airDue -= count;
-			Vector3 view = camera.transform.rotation * new Vector3(0, 0, 1), eye = camera.transform.position;
-			// Where the view meets the floor; a camera that never meets it is looking at something else.
-			if (view.y > -0.05f || eye.y <= 0) return;
-			Vector3 middle = eye + view * (eye.y / -view.y);
+			if (Focus() is not Vector3 middle) return;
 			bool falls = now.Air == FxKind.Leaf || now.Air == FxKind.Drop;
-			Visuals.Live.Particles.Emit(new FxBurst
+			VisualDirector.Live.Particles.Emit(new FxBurst
 			{
 				Kind = now.Air, At = middle + new Vector3(0, falls ? 4 : 1.2f, 0), Count = count, Color = now.AirColor,
 				Size = 0.09f, Speed = 0.35f, Life = 4, Radius = 7, Flat = 0.85f, Push = new Vector3(0.25f, falls ? -0.8f : 0.1f, 0.1f),
@@ -229,40 +252,73 @@ namespace GemTD
 		}
 	}
 
-	/// <summary>Moods by zone id.</summary>
+	/// <summary>Each zone's mood: the light comes from ZonePalette, which the models were coloured under, and the finish from here.</summary>
 	public static class Moods
 	{
-		static readonly Dictionary<string, Mood> table = new()
+		readonly struct Finish
 		{
-			// top, horizon, ground; ambient sky, side, ground; sun, strength, height, side; fog; saturation, bloom, vignette; air
-			["forest"] = Make(0x5FA8C8, 0xCBE8CF, 0x5E7F56, 0x8FB9A8, 0x86A070, 0x46563A, 0xFFF0C4, 1.55f, 52, -35, 0xBFE0CC, 10, 0.45f, 0.2f, FxKind.Dot, 0xEAFFB0, 5),
-			["orchard"] = Make(0x63B7F0, 0xFFF0C8, 0x8FA050, 0xA8CBE0, 0xC4B585, 0x6A6236, 0xFFEBB0, 1.75f, 58, -20, 0xFFEFC9, 14, 0.4f, 0.16f, FxKind.Leaf, 0xF7B7C9, 2),
-			["desert"] = Make(0x6BB0D8, 0xFFDFA8, 0xC08A4C, 0xB8C4C8, 0xD9AF78, 0x8A5E34, 0xFFDC9C, 1.85f, 46, 40, 0xFBD9A0, 8, 0.45f, 0.2f, FxKind.Dot, 0xFFE3B0, 4),
-			["hive"] = Make(0x5A3512, 0xE89A2C, 0x4A2A0E, 0xB07A3A, 0x9A6428, 0x4A2C12, 0xFFC45C, 1.4f, 60, 15, 0xC47E28, 8, 0.6f, 0.3f, FxKind.Dot, 0xFFD070, 6),
-			["ocean"] = Make(0x0B4A72, 0x3FB0B8, 0x0A3A4C, 0x5FB0C4, 0x3A8898, 0x1C4A58, 0xBFF4F0, 1.3f, 66, -10, 0x2F8FA0, 10, 0.5f, 0.28f, FxKind.Bubble, 0xC8FFF8, 4),
-			["marble"] = Make(0x8FB4DC, 0xFFF6E4, 0xC8B89C, 0xC8D2E4, 0xD8CCB8, 0x8C8070, 0xFFF2D8, 1.5f, 50, 30, 0xF6ECDC, 2, 0.45f, 0.18f, FxKind.Glint, 0xFFE9A8, 2),
-			["ice"] = Make(0x3B6FB4, 0xDDF2FF, 0x8FB2CC, 0xA8CCEC, 0xA4C0D8, 0x6C88A4, 0xF0F8FF, 1.45f, 40, -50, 0xD4ECFB, 0, 0.5f, 0.2f, FxKind.Dot, 0xFFFFFF, 12),
-			["haunted"] = Make(0x120E1C, 0x3A2C44, 0x140E14, 0x4C4468, 0x4E3C4C, 0x2A1E22, 0xFFB870, 1.1f, 44, 60, 0x2C2234, -4, 0.65f, 0.38f, FxKind.Dot, 0xE8C9A0, 5),
-			["security"] = Make(0x2A3038, 0x8A8F94, 0x3A3C40, 0x8C98A4, 0x80807E, 0x484644, 0xF4F0E8, 1.35f, 55, -60, 0x7C8288, -6, 0.5f, 0.3f, FxKind.Dot, 0xD0D4D8, 3),
-			["techno"] = Make(0x0C1030, 0x3A2A78, 0x0A1424, 0x5C68B4, 0x44508C, 0x20344C, 0xB8D8FF, 1.2f, 58, 25, 0x2A2460, 14, 0.75f, 0.32f, FxKind.Glint, 0x7CF4FF, 4),
-			["false_beings"] = Make(0xB06C84, 0xFFD2CC, 0x9C5464, 0xD8A0B0, 0xC88C94, 0x784450, 0xFFE4D8, 1.35f, 48, 10, 0xF4BCB8, 0, 0.55f, 0.28f, FxKind.Bubble, 0xFFD8E0, 3),
-			["hell"] = Make(0x2A0A0C, 0xC03A18, 0x3A0C08, 0x80403C, 0x8C4028, 0x64200E, 0xFFA060, 1.5f, 42, -30, 0x7A2414, 10, 0.75f, 0.35f, FxKind.Dot, 0xFF8A30, 10),
+			public readonly float Saturation, Contrast, Bloom, Vignette, AirPerSecond;
+			public readonly FxKind Air;
+			public readonly Color AirColor;
+
+			public Finish(float saturation, float contrast, float bloom, float vignette, FxKind air, uint airColor, float airPerSecond)
+			{
+				Saturation = saturation;
+				Contrast = contrast;
+				Bloom = bloom;
+				Vignette = vignette;
+				Air = air;
+				AirColor = ElementStyle.Hex(airColor, 0.8f);
+				AirPerSecond = airPerSecond;
+			}
+		}
+
+		static readonly Dictionary<string, Finish> finishes = new()
+		{
+			["forest"] = new(8, 10, 0.4f, 0.2f, FxKind.Dot, 0xEAFFB0, 5),        // pollen in the light shafts
+			["orchard"] = new(10, 8, 0.35f, 0.15f, FxKind.Leaf, 0xF7B7C9, 2),    // blossom
+			["desert"] = new(6, 10, 0.4f, 0.2f, FxKind.Dot, 0xFFE3B0, 4),        // sand
+			["hive"] = new(8, 8, 0.55f, 0.28f, FxKind.Dot, 0xFFD070, 6),         // pollen again, thicker
+			["ocean"] = new(8, 10, 0.5f, 0.25f, FxKind.Bubble, 0xC8FFF8, 4),
+			["marble"] = new(2, 10, 0.4f, 0.15f, FxKind.Glint, 0xFFE9A8, 2),     // gold leaf
+			["ice"] = new(2, 10, 0.5f, 0.2f, FxKind.Dot, 0xFFFFFF, 12),          // snow
+			["haunted"] = new(-4, 12, 0.6f, 0.32f, FxKind.Dot, 0xE8C9A0, 5),     // dust by candlelight
+			["security"] = new(-4, 12, 0.5f, 0.28f, FxKind.Dot, 0xD0D4D8, 3),
+			["techno"] = new(12, 12, 0.65f, 0.28f, FxKind.Glint, 0x7CF4FF, 4),   // stray sparks
+			["false_beings"] = new(0, 6, 0.5f, 0.25f, FxKind.Bubble, 0xFFD8E0, 3),
+			["hell"] = new(8, 12, 0.65f, 0.3f, FxKind.Dot, 0xFF8A30, 10),        // embers
 		};
 
-		public static IEnumerable<string> Known => table.Keys;
+		public static IEnumerable<string> Known => finishes.Keys;
 
-		/// <summary>The first zone's for one that isn't in the table: a new zone should look unfinished, not black.</summary>
-		public static Mood Of(string zone) => zone != null && table.TryGetValue(zone, out Mood mood) ? mood : table["forest"];
-
-		static Mood Make(uint top, uint horizon, uint ground, uint ambientSky, uint ambientSide, uint ambientGround, uint sun, float strength, float height, float side, uint fog,
-			float saturation, float bloom, float vignette, FxKind air, uint airColor, float airPerSecond) => new Mood
+		/// <summary>An id nobody knows gets the first zone's: a new zone should look unfinished, not black.</summary>
+		public static Mood Of(string zone)
 		{
-			SkyTop = ElementStyle.Hex(top), SkyHorizon = ElementStyle.Hex(horizon), SkyGround = ElementStyle.Hex(ground),
-			AmbientSky = ElementStyle.Hex(ambientSky), AmbientSide = ElementStyle.Hex(ambientSide), AmbientGround = ElementStyle.Hex(ambientGround),
-			Sun = ElementStyle.Hex(sun), SunStrength = strength, SunHeight = height, SunSide = side,
-			Fog = ElementStyle.Hex(fog), FogStart = 18, FogEnd = 55,
-			Saturation = saturation, Contrast = 10, Bloom = bloom, Vignette = vignette,
-			Air = air, AirColor = ElementStyle.Hex(airColor, 0.8f), AirPerSecond = airPerSecond,
-		};
+			ZonePalette light = ZonePalette.Get(zone);
+			Finish finish = finishes[zone != null && finishes.ContainsKey(zone) ? zone : "forest"];
+			return new Mood
+			{
+				// The palette names one sky colour, the one behind the board. From above it deepens, and down where the fog is it meets the fog.
+				SkyTop = Color.Lerp(light.Sky, light.AmbientSky, 0.35f) * 0.8f,
+				SkyHorizon = light.Sky,
+				SkyGround = Color.Lerp(light.Fog, light.AmbientGround, 0.4f),
+				AmbientSky = light.AmbientSky,
+				AmbientSide = light.AmbientEquator,
+				AmbientGround = light.AmbientGround,
+				Sun = light.Light,
+				SunStrength = light.LightIntensity,
+				SunHeight = light.LightPitch,
+				SunSide = light.LightYaw,
+				Fog = light.Fog,
+				FogDensity = light.FogDensity,
+				Saturation = finish.Saturation,
+				Contrast = finish.Contrast,
+				Bloom = finish.Bloom,
+				Vignette = finish.Vignette,
+				Air = finish.Air,
+				AirColor = finish.AirColor,
+				AirPerSecond = finish.AirPerSecond,
+			};
+		}
 	}
 }

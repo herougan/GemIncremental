@@ -110,15 +110,15 @@ static class VisualTest
 			Effects.Status(StatusType.Burn, null);
 		}
 		catch (Exception e) { fine = false; Console.WriteLine(e); }
-		T("with no Visuals every call is harmless", fine && !Effects.Live);
+		T("with no VisualDirector every call is harmless", fine && !Effects.Live);
 	}
 
 	static void MissingShaders()
 	{
 		Resources.Loader = null;
 		VisualAssets.Clear();
-		Visuals.Boot();
-		Visuals.Boot();
+		VisualDirector.Boot();
+		VisualDirector.Boot();
 		T("it boots once", World.All.Count(g => g.name == "Visuals") == 1 && Effects.Live);
 		bool fine = true;
 		try
@@ -131,8 +131,8 @@ static class VisualTest
 			Frames(40);
 		}
 		catch (Exception e) { fine = false; Console.WriteLine(e); }
-		T("with every shader missing nothing throws and nothing is drawn", fine && Visuals.Live.Particles.Alive == 0 && Visuals.Live.Lines.Made == 0);
-		World.Kill(Visuals.Live.gameObject);
+		T("with every shader missing nothing throws and nothing is drawn", fine && VisualDirector.Live.Particles.Alive == 0 && VisualDirector.Live.Lines.Made == 0);
+		World.Kill(VisualDirector.Live.gameObject);
 		Frames(2);
 		T("it can be taken down", !Effects.Live);
 	}
@@ -143,7 +143,7 @@ static class VisualTest
 	{
 		LoadShaders();
 		VisualAssets.Clear();
-		Visuals.Boot();
+		VisualDirector.Boot();
 		Frames(3);
 		System.Random dice = new(3);
 		int most = 0;
@@ -152,20 +152,20 @@ static class VisualTest
 			Everything(dice);
 			Everything(dice);
 			Frames(1);
-			most = Math.Max(most, Visuals.Live.Particles.Alive);
+			most = Math.Max(most, VisualDirector.Live.Particles.Alive);
 		}
 		int objects = Objects;
 		for (int i = 0; i < 3000; i++) { Everything(dice); Frames(1); }
 		T("a long mess makes no more objects", Objects == objects);
-		T($"at most one system per kind and clock ({Visuals.Live.Particles.SystemCount})", Visuals.Live.Particles.SystemCount <= 22);
-		T($"particles stay under their caps ({most})", most > 100 && most <= 600 * Visuals.Live.Particles.SystemCount);
-		T("lines stay under their cap", Visuals.Live.Lines.Made <= FxLines.Most && Visuals.Live.Lines.Busy > 0);
+		T($"at most one system per kind and clock ({VisualDirector.Live.Particles.SystemCount})", VisualDirector.Live.Particles.SystemCount <= 22);
+		T($"particles stay under their caps ({most})", most > 100 && most <= 600 * VisualDirector.Live.Particles.SystemCount);
+		T("lines stay under their cap", VisualDirector.Live.Lines.Made <= FxLines.Most && VisualDirector.Live.Lines.Busy > 0);
 		Effects.HideRange();
 		Effects.HideRockPreview();
 		((FakeRun)Game.Run).Zone = null;
 		Frames(300);
-		T("everything has ended a few seconds later", Visuals.Live.Particles.Alive - Drifting() == 0 && Visuals.Live.Lines.Busy == 0 && Visuals.Live.Shake.Strength == 0 && Visuals.Live.Wash.HurtAmount == 0);
-		T("and nothing is left lit on the board", !Visuals.Live.Marks.RangeShown && Visuals.Live.Marks.DetoursShown == 0 && Visuals.Live.Marks.PathsShown == 0);
+		T("everything has ended a few seconds later", VisualDirector.Live.Particles.Alive - Drifting() == 0 && VisualDirector.Live.Lines.Busy == 0 && VisualDirector.Live.Shake.Strength == 0 && VisualDirector.Live.Wash.HurtAmount == 0);
+		T("and nothing is left lit on the board", !VisualDirector.Live.Marks.RangeShown && VisualDirector.Live.Marks.DetoursShown == 0 && VisualDirector.Live.Marks.PathsShown == 0);
 		((FakeRun)Game.Run).Zone = new ZoneDef { Id = "forest" };
 	}
 
@@ -176,18 +176,16 @@ static class VisualTest
 
 	static void SurvivesReboot()
 	{
-		Frames(200);
-		GameEvents.Clear();
-		Frames(1);
-		int before = Visuals.Live.Particles.Alive;
-		GameEvents.RaiseEnemyKilled(slime, Vector3.zero);
-		T("it hears the game again after GameEvents is cleared", Visuals.Live.Particles.Alive > before);
-		int once = Visuals.Live.Particles.Alive - before;
+		int hears() { int before = VisualDirector.Live.Particles.Alive; GameEvents.RaiseEnemyKilled(slime, Vector3.zero); return VisualDirector.Live.Particles.Alive - before; }
 		Frames(300);
-		Frames(1);
-		before = Visuals.Live.Particles.Alive;
-		GameEvents.RaiseEnemyKilled(slime, Vector3.zero);
-		T("and only once", Visuals.Live.Particles.Alive - before == once);
+		int once = hears();
+		// What a scene reload does: the old one goes, the game drops its listeners, the new scene boots.
+		World.Kill(VisualDirector.Live.gameObject);
+		GameEvents.Clear();
+		VisualDirector.Boot();
+		Frames(3);
+		int again = hears();
+		T("after a reload it hears the game again, and only once", once > 0 && again > 0 && Math.Abs(again - once) <= 1);
 	}
 
 	static void Freezing()
@@ -199,21 +197,21 @@ static class VisualTest
 		Frames(2);
 		run.Frozen = true;
 		Frames(1);
-		int hanging = Visuals.Live.Particles.Alive;
+		int hanging = VisualDirector.Live.Particles.Alive;
 		Frames(200);
-		T("the world's effects hang while time is frozen", hanging > 0 && Visuals.Live.Particles.Alive == hanging && Visuals.Live.Lines.Busy == 1);
-		T("the frost is up and the way is marked", Visuals.Live.Wash.Frost == 1 && Visuals.Live.Marks.PathsShown == 1);
+		T("the world's effects hang while time is frozen", hanging > 0 && VisualDirector.Live.Particles.Alive == hanging && VisualDirector.Live.Lines.Busy == 1);
+		T("the frost is up and the way is marked", VisualDirector.Live.Wash.Frost == 1 && VisualDirector.Live.Marks.PathsShown == 1);
 		Effects.RockPlaced(Vector3.zero);
-		int more = Visuals.Live.Particles.Alive;
+		int more = VisualDirector.Live.Particles.Alive;
 		Frames(200);
-		T("the player's own effects still run", more > hanging && Visuals.Live.Particles.Alive == hanging);
+		T("the player's own effects still run", more > hanging && VisualDirector.Live.Particles.Alive == hanging);
 		((FakeBoard)Game.Board).Way.Add(new() { new(5, 5), new(5, 6) });
 		((FakeBoard)Game.Board).Raise();
 		Frames(1);
-		T("a new route shows at once", Visuals.Live.Marks.PathsShown == 2);
+		T("a new route shows at once", VisualDirector.Live.Marks.PathsShown == 2);
 		run.Frozen = false;
 		Frames(300);
-		T("and all of it goes when time runs on", Visuals.Live.Particles.Alive - Drifting() == 0 && Visuals.Live.Wash.Frost == 0 && Visuals.Live.Marks.PathsShown == 0);
+		T("and all of it goes when time runs on", VisualDirector.Live.Particles.Alive - Drifting() == 0 && VisualDirector.Live.Wash.Frost == 0 && VisualDirector.Live.Marks.PathsShown == 0);
 	}
 
 	static void Enemies()
@@ -265,12 +263,12 @@ static class VisualTest
 		ProjectileLook look = model.GetComponent<ProjectileLook>();
 		model.transform.position = new Vector3(0, -100, 0);
 		Frames(3);
-		int quiet = Visuals.Live.Particles.Alive;
+		int quiet = VisualDirector.Live.Particles.Alive;
 		T("a parked shot shows nothing", !look.Flying);
 		model.transform.position = new Vector3(1, 0.4f, 1);
 		Frames(1);
 		TrailRenderer trail = model.GetComponentsInChildren<TrailRenderer>().FirstOrDefault();
-		T("a launched one flashes and trails", look.Flying && trail != null && trail.emitting && Visuals.Live.Particles.Alive > quiet);
+		T("a launched one flashes and trails", look.Flying && trail != null && trail.emitting && VisualDirector.Live.Particles.Alive > quiet);
 		model.transform.position = new Vector3(0, -100, 0);
 		Frames(1);
 		T("and stops when it's parked again", !trail.emitting);
@@ -292,7 +290,7 @@ static class VisualTest
 		Camera camera = Camera.main;
 		Vector3 home = new(3, 9, -4);
 		camera.transform.position = home;
-		Visuals.Live.Shake.Knock(1);
+		VisualDirector.Live.Shake.Knock(1);
 		bool moved = false;
 		for (int i = 0; i < 100; i++)
 		{
@@ -306,8 +304,8 @@ static class VisualTest
 	static void Settings()
 	{
 		VisualSettings.ReducedMotion = true;
-		Visuals.Live.Shake.Knock(1);
-		T("reduced motion: no shake", Visuals.Live.Shake.Strength == 0 && !VisualSettings.Shake);
+		VisualDirector.Live.Shake.Knock(1);
+		T("reduced motion: no shake", VisualDirector.Live.Shake.Strength == 0 && !VisualSettings.Shake);
 		GameObject body = new("gem");
 		GemLook look = ModelLibrary.Gem("ruby", body.transform).GetComponentInParent<GemLook>();
 		look.Land();
@@ -334,9 +332,9 @@ static class VisualTest
 		string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "../../../Docs/content/enemies.json"));
 		string zones = json[..json.IndexOf("\"enemies\"")];
 		List<string> ids = Regex.Matches(zones, "\"id\": \"(\\w+)\"").Select(m => m.Groups[1].Value).ToList();
-		T($"every zone has a mood ({ids.Count})", ids.Count == 12 && ids.All(id => Moods.Known.Contains(id)));
+		T($"every zone has a mood ({ids.Count})", ids.Count == 12 && ids.All(id => Moods.Known.Contains(id) && ZonePalette.Get(id).Zone == id));
 
-		SceneMood mood = Visuals.Live.Mood;
+		SceneMood mood = VisualDirector.Live.Mood;
 		((FakeRun)Game.Run).Zone = new ZoneDef { Id = "hell" };
 		Color was = mood.Now.Fog;
 		Frames(10);
@@ -344,6 +342,10 @@ static class VisualTest
 		T("the next zone comes in gradually", mood.Changing && midway.r != was.r && midway.r != Moods.Of("hell").Fog.r);
 		Frames(200);
 		T("and gets there", !mood.Changing && Math.Abs(RenderSettings.fogColor.r - Moods.Of("hell").Fog.r) < 1e-4);
+		// The stand-in rotation knows no pitch, so the camera can't look down here: only that it copes with looking elsewhere.
+		Camera.main.transform.position = new Vector3(8, 45, -20);
+		Frames(3);
+		T("a camera that looks past the board changes nothing", RenderSettings.fogDensity > 0);
 		T("an unknown zone still has a sky", Moods.Of("nowhere").SunStrength > 0 && Moods.Of(null).SunStrength > 0);
 	}
 

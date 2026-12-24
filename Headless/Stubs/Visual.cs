@@ -29,7 +29,7 @@ namespace UnityEngine {
 
  public enum CameraClearFlags{ Skybox=1, SolidColor=2 } public partial class Camera{ public float nearClipPlane=0.3f; public CameraClearFlags clearFlags; public bool allowMSAA=true; public Color backgroundColor; }
  public enum LightType{ Spot, Directional, Point } public enum LightShadows{ None, Hard, Soft } public class Light:Behaviour{ public LightType type=LightType.Point; public Color color; public float intensity,shadowStrength; public LightShadows shadows; }
- public enum FogMode{ Linear=1 } public class RenderSettings:Object{ public static bool fog; public static float fogStartDistance,fogEndDistance; public static FogMode fogMode; public static Color fogColor,ambientSkyColor,ambientEquatorColor,ambientGroundColor; public static UnityEngine.Rendering.AmbientMode ambientMode; public static Material skybox; public static Light sun; }
+ public enum FogMode{ Linear=1, Exponential, ExponentialSquared } public class RenderSettings:Object{ public static bool fog; public static float fogDensity; public static FogMode fogMode; public static Color fogColor,ambientSkyColor,ambientEquatorColor,ambientGroundColor; public static UnityEngine.Rendering.AmbientMode ambientMode; public static Material skybox; public static Light sun; }
 
  public struct Keyframe{ public float time,value,inTangent,outTangent; public Keyframe(float t,float v){time=t;value=v;inTangent=outTangent=0;} public Keyframe(float t,float v,float i,float o){time=t;value=v;inTangent=i;outTangent=o;} } public class AnimationCurve{ public Keyframe[] keys; public AnimationCurve(params Keyframe[] k)=>keys=k; }
  public struct GradientColorKey{ public GradientColorKey(Color c,float t){} } public struct GradientAlphaKey{ public GradientAlphaKey(float a,float t){} } public class Gradient{ public void SetKeys(GradientColorKey[] c,GradientAlphaKey[] a){} }
@@ -63,5 +63,5 @@ namespace UnityEngine.Rendering.Universal {
  public enum TonemappingMode{ None, Neutral, ACES } public class Tonemapping:VolumeComponent{ public VolumeParameter<TonemappingMode> mode=new(); } public class Bloom:VolumeComponent{ public VolumeParameter<float> threshold=new(),intensity=new(),scatter=new(); public VolumeParameter<int> maxIterations=new(); }
  public class Vignette:VolumeComponent{ public VolumeParameter<float> intensity=new(),smoothness=new(); } public class ColorAdjustments:VolumeComponent{ public VolumeParameter<float> saturation=new(),contrast=new(); public VolumeParameter<Color> colorFilter=new(); }
  public class UniversalAdditionalCameraData:MonoBehaviour{ public bool renderPostProcessing; } public static class CameraExtensions{ public static UniversalAdditionalCameraData GetUniversalAdditionalCameraData(this Camera c)=>c.GetComponent<UniversalAdditionalCameraData>()??c.gameObject.AddComponent<UniversalAdditionalCameraData>(); }
- public class UniversalRenderPipelineAsset:RenderPipelineAsset{ public float renderScale=1; }
+ public class UniversalRenderPipelineAsset:RenderPipelineAsset{ public float renderScale=1,shadowDistance=70; }
 }

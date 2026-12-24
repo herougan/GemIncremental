@@ -22,7 +22,9 @@ namespace GemTD
 
 		public static GameObject Projectile(ElementType element, Transform parent)
 		{
-			GameObject model = Make($"Art/Projectiles/{element.ToString().ToLowerInvariant()}", PrimitiveType.Sphere, 0.18f, parent, ElementStyle.Of(element).Main, "Gem");
+			string path = $"Art/Projectiles/{element.ToString().ToLowerInvariant()}";
+			if (!Exists(path)) path = "Art/Projectiles/none"; // Elements no gem has yet share the plain one.
+			GameObject model = Make(path, PrimitiveType.Sphere, 0.18f, parent, ElementStyle.Of(element).Main, "Gem");
 			model.AddComponent<ProjectileLook>().Element = element;
 			return model;
 		}

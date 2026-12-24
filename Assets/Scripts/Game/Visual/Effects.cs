@@ -8,13 +8,13 @@ using UnityEngine;
 namespace GemTD
 {
 	/// <summary>
-	/// What anyone may ask to see. Every call is safe at any time and from anywhere: with no Visuals
+	/// What anyone may ask to see. Every call is safe at any time and from anywhere: with no VisualDirector
 	/// running (a test, a simulation, a menu) or with a shader missing, it simply draws nothing.
-	/// Most effects need no call at all - Visuals listens to GameEvents and asks for them itself.
+	/// Most effects need no call at all - VisualDirector listens to GameEvents and asks for them itself.
 	/// </summary>
 	public static class Effects
 	{
-		static Visuals Stage => Visuals.Live;
+		static VisualDirector Stage => VisualDirector.Live;
 		/// <summary>False when nothing would be drawn, for a caller with a stand-in of its own.</summary>
 		public static bool Live => Stage != null;
 		/// <summary>Time is frozen, so the world's own effects hang in the air.</summary>
@@ -66,9 +66,13 @@ namespace GemTD
 		{
 			if (!Live) return;
 			ElementStyle style = ElementStyle.Of(element);
-			Emit(new FxBurst { Kind = FxKind.Ring, At = centre + up * 0.12f, Count = 1, Color = style.Main, Size = radius * 2, Life = 0.4f });
+			Ring(centre, radius, style.Main, 0.4f);
 			Emit(new FxBurst { Kind = style.Bit, At = centre + up * 0.2f, Count = 4 + Mathf.RoundToInt(radius * 3), Color = style.Main, Until = style.Hot, Size = SizeOf(style.Bit), Speed = radius * 2.6f, Life = 0.45f, Radius = 0.15f, Lift = LiftOf(style.Bit), Flat = 0.85f });
 		}
+
+		/// <summary>A ring opening out over the ground, in any colour: "this far", "something happened here".</summary>
+		public static void Ring(Vector3 at, float radius, Color colour, float seconds = 0.45f) =>
+			Emit(new FxBurst { Kind = FxKind.Ring, At = at + up * 0.12f, Count = 1, Color = colour, Size = radius * 2, Life = seconds });
 
 		#endregion Shots
 
@@ -81,20 +85,20 @@ namespace GemTD
 			switch (status)
 			{
 				case StatusType.Burn:
-					Emit(new FxBurst { Kind = FxKind.Dot, At = on.Middle, Count = 3, Color = ElementStyle.Of(ElementType.Fire).Main, Until = ElementStyle.Of(ElementType.Fire).Hot, Size = 0.26f, Speed = 0.3f, Lift = 1.1f, Life = 0.5f, Radius = 0.22f });
+					Emit(new FxBurst { Kind = FxKind.Dot, At = on.Middle, Count = 3, Color = ElementStyle.Of(ElementType.Fire).Main, Until = ElementStyle.Of(ElementType.Fire).Hot, Size = 0.42f, Speed = 0.3f, Lift = 1.2f, Life = 0.5f, Radius = 0.3f });
 					break;
 				case StatusType.Poison:
-					Emit(new FxBurst { Kind = FxKind.Bubble, At = on.Middle, Count = 2, Color = ElementStyle.Of(ElementType.Poison).Main, Size = 0.15f, Speed = 0.3f, Lift = 0.6f, Life = 0.7f, Radius = 0.22f });
+					Emit(new FxBurst { Kind = FxKind.Bubble, At = on.Middle, Count = 2, Color = ElementStyle.Of(ElementType.Poison).Main, Size = 0.24f, Speed = 0.3f, Lift = 0.7f, Life = 0.7f, Radius = 0.34f });
 					break;
 				case StatusType.Freeze:
-					Emit(new FxBurst { Kind = FxKind.Glint, At = on.Middle, Count = 1, Color = ElementStyle.Of(ElementType.Ice).Hot, Size = 0.32f, Life = 0.45f, Radius = 0.32f });
+					Emit(new FxBurst { Kind = FxKind.Glint, At = on.Middle, Count = 1, Color = ElementStyle.Of(ElementType.Ice).Hot, Size = 0.45f, Life = 0.45f, Radius = 0.4f });
 					break;
 				case StatusType.Slow:
-					Emit(new FxBurst { Kind = FxKind.Dot, At = on.transform.position + up * 0.08f, Count = 1, Color = ElementStyle.Of(ElementType.Ice).Main, Size = 0.18f, Speed = 0.25f, Life = 0.5f, Radius = 0.22f, Flat = 1 });
+					Emit(new FxBurst { Kind = FxKind.Dot, At = on.transform.position + up * 0.08f, Count = 1, Color = ElementStyle.Of(ElementType.Ice).Main, Size = 0.3f, Speed = 0.25f, Life = 0.5f, Radius = 0.32f, Flat = 1 });
 					break;
 				case StatusType.Stun:
 				case StatusType.Paralyse:
-					Emit(new FxBurst { Kind = FxKind.Glint, At = on.Top + up * 0.1f, Count = 2, Color = ElementStyle.Of(ElementType.Electric).Main, Size = 0.26f, Speed = 0.35f, Life = 0.4f, Radius = 0.24f, Flat = 1 });
+					Emit(new FxBurst { Kind = FxKind.Glint, At = on.Top + up * 0.1f, Count = 2, Color = ElementStyle.Of(ElementType.Electric).Main, Size = 0.36f, Speed = 0.35f, Life = 0.4f, Radius = 0.28f, Flat = 1 });
 					break;
 				case StatusType.Curse:
 				case StatusType.Weak:
@@ -283,12 +287,12 @@ namespace GemTD
 
 		static float SizeOf(FxKind kind) => kind switch
 		{
-			FxKind.Dot => 0.2f,
-			FxKind.Spark => 0.09f,
-			FxKind.Glint => 0.32f,
-			FxKind.Chunk => 0.11f,
-			FxKind.Puff => 0.3f,
-			_ => 0.17f,
+			FxKind.Dot => 0.3f,
+			FxKind.Spark => 0.13f,
+			FxKind.Glint => 0.4f,
+			FxKind.Chunk => 0.15f,
+			FxKind.Puff => 0.34f,
+			_ => 0.25f,
 		};
 
 		static float LiftOf(FxKind kind) => kind switch
