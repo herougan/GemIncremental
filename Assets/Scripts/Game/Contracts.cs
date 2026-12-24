@@ -489,6 +489,8 @@ namespace GemTD
 		public static event Action<GemInstance, EnemyDef, StatusType, ddouble, Vector3> StatusHurt;
 		/// <summary>A status took hold of an Entity (true) or has worn off completely (false): for tints, icons and sounds.</summary>
 		public static event Action<IEntity, StatusType, bool> StatusChanged;
+		/// <summary>A gem let fly, from where: once per attack, however many shots are in it.</summary>
+		public static event Action<GemInstance, Vector3> ShotFired;
 
 		public static void RaiseRoundStarted(int g) => RoundStarted?.Invoke(g);
 		public static void RaiseRoundCleared(int g) => RoundCleared?.Invoke(g);
@@ -513,7 +515,7 @@ namespace GemTD
 		public static void RaiseLineFired(ElementType element, Vector3 from, Vector3 to) => LineFired?.Invoke(element, from, to);
 		public static void RaiseAreaStruck(ElementType element, Vector3 centre, float radius) => AreaStruck?.Invoke(element, centre, radius);
 		public static void RaiseHitLanded(GemInstance gem, EnemyDef def, ddouble amount, bool crit, Vector3 at) => HitLanded?.Invoke(gem, def, amount, crit, at);
-
+		public static void RaiseShotFired(GemInstance gem, Vector3 from) => ShotFired?.Invoke(gem, from);
 		public static void RaiseStatusHurt(IEntity source, IEntity victim, StatusType status, ddouble amount)
 		{
 			if (StatusHurt == null) return;
@@ -541,6 +543,7 @@ namespace GemTD
 			HitLanded = null;
 			StatusHurt = null;
 			StatusChanged = null;
+			ShotFired = null;
 		}
 	}
 

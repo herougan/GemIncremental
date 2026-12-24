@@ -62,6 +62,7 @@ namespace GemTD
 		{
 			double power = special?.Firing(target) ?? 1;
 			Deliver(target, power);
+			GameEvents.RaiseShotFired(Gem, Position);
 			if (Body != null) Body.Kick(target.Position - Position);
 		}
 
