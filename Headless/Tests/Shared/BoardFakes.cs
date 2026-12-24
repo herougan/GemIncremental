@@ -78,6 +78,15 @@ static class BoardFakes
 		byId.SetValue(null, map);
 	}
 
+	/// <summary>Back to the game's own rows, whatever there are.</summary>
+	public static void RealTables()
+	{
+		foreach (Type library in new[] { typeof(GemLibrary), typeof(EnemyLibrary) })
+		{
+			foreach (string field in new[] { "all", "byId" }) library.GetField(field, BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, null);
+		}
+	}
+
 	public static void InstallGems(params GemDef[] gems) => Install(typeof(GemLibrary), gems, g => ((GemDef)g).Id);
 	public static void InstallEnemies(params EnemyDef[] enemies) => Install(typeof(EnemyLibrary), enemies, e => ((EnemyDef)e).Id);
 
@@ -87,10 +96,10 @@ static class BoardFakes
 		Source = recipe.Length == 0 ? GemSource.Basic : GemSource.Fusion,
 	};
 
-	public static readonly EnemyDef Walker = new EnemyDef { Id = "walker", Name = "Walker", Speed = 1.2 };
-	public static readonly EnemyDef Runner = new EnemyDef { Id = "runner", Name = "Runner", Speed = 2.4, Health = 0.6 };
-	public static readonly EnemyDef Brute = new EnemyDef { Id = "brute", Name = "Brute", Speed = 0.8, Health = 8, Attack = 4, Gold = 6, Role = EnemyRole.Elite };
-	public static readonly EnemyDef Bird = new EnemyDef { Id = "bird", Name = "Bird", Speed = 1.5, Flying = true };
+	public static readonly EnemyDef Walker = new EnemyDef { Body = "blob", Id = "walker", Name = "Walker", Speed = 1.2 };
+	public static readonly EnemyDef Runner = new EnemyDef { Body = "blob", Id = "runner", Name = "Runner", Speed = 2.4, Health = 0.6 };
+	public static readonly EnemyDef Brute = new EnemyDef { Body = "blob", Id = "brute", Name = "Brute", Speed = 0.8, Health = 8, Attack = 4, Gold = 6, Role = EnemyRole.Elite };
+	public static readonly EnemyDef Bird = new EnemyDef { Body = "blob", Id = "bird", Name = "Bird", Speed = 1.5, Flying = true };
 
 	public static Inventory Bag;
 	public static Board TheBoard;

@@ -122,7 +122,7 @@ static class BoardRulesTest
 
 		List<(string uid, Vector2Int tile)> was = Bag.OnBoard.Select(g => (g.Uid, g.Tile)).ToList();
 		save = TheBoard.Save();
-		Inventory bag = Bag;
+		BoardFakes.Inventory bag = Bag;
 		Board loaded = new Board();
 		loaded.Load(save);
 		loaded.EnterStage(2);

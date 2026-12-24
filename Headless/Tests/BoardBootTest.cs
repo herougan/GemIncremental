@@ -71,6 +71,7 @@ static class BoardBootTest
 		TowerDefence.Entity.EntityManager.Instance = null;
 		Run.Detach();
 		TheBoard.Detach();
+		RealTables();
 		Camera.main = null;
 		TickManager.Speed = 3;
 		TickManager.Frozen = true;
