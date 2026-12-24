@@ -338,15 +338,15 @@ static class GemsCombatTest
 		// The engine's own auras, which used to act on whoever cast them.
 		BuffPlan ember = ScriptableObject.CreateInstance<BuffPlan>();
 		ember.IsAura = true; ember.AuraRange = 3; ember.AuraTargets = AuraTargets.Towers; ember.AuraLingerDuration = 1;
-		ember.Passives.Add(new TowerDefence.Entity.Skills.Passives.Passive(StatType.Range, 2));
+		ember.Passives.Add(new TowerDefence.Entity.Skills.Passives.Passive(StatType.Range, 1.25f));
 		GemsRig.Clear();
 		bolt = GemsRig.Gem(Def(AttackShape.Bolt), 0, 0);
 		Monster caster = GemsRig.Dummy(1, 0, 1000);
 		caster.ApplyBuff(Buff.Create(ember, caster));
 		AuraPropagationService.PropagateNow();
-		T("an engine aura acts on who receives it", Near(Stat(GemsRig.Tower(bolt), StatType.Range), 8) && GemsRig.Tower(bolt).MonsterAuras.Count == 1 && Stat(caster, StatType.Range) == 0);
+		T("an engine aura acts on who receives it", Near(Stat(GemsRig.Tower(bolt), StatType.Range), 5) && GemsRig.Tower(bolt).MonsterAuras.Count == 1 && Stat(caster, StatType.Range) == 0);
 		GemFactory.Move(bolt, new Vector3(0, 0, 20));
-		bool lingers = Near(Stat(GemsRig.Tower(bolt), StatType.Range), 8);
+		bool lingers = Near(Stat(GemsRig.Tower(bolt), StatType.Range), 5);
 		GemsRig.Run(1.2);
 		T("one that lingers wears off on time", lingers && Near(Stat(GemsRig.Tower(bolt), StatType.Range), 4));
 		GemFactory.Move(bolt, Vector3.zero);

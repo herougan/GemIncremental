@@ -15,25 +15,25 @@ namespace Player
 	///  - PlayerSkills  - skills the player has personally learned and can bring into a run.
 	///  - ArtefactCollection - artefacts the player has found/owns.
 	///  - Compendium    - bestiary + elemental/type matchup data (also an IDamageModifier - see below).
-	///  - Forge         - equipment crafting. Not designed yet - placeholder shape only.
-	///  - Foundry       - permanent stat growth, applied onto Tower/Monster StatBlocks via the
-	///                    Entity-level IStatMod registry (see Foundry.cs) - NOT part of the
-	///                    per-hit damage-modifier tree below, which is for per-interaction multipliers.
+	///  - Forges        - the eight upgrade systems (see Forge.cs for what they share, ForgeSet for the
+	///                    list). Foundry, permanent stat growth, is the first of them. Lasting stat growth
+	///                    goes through the Entity-level IStatMod registry; bonuses that depend on who is
+	///                    being hit are part of the per-hit damage-modifier tree below.
 	///  - Achievements  - unlocked achievements.
 	///
 	/// IDamageModifier: Player is one of the top-level nodes DamageCalculator walks for every hit
 	/// (Player, Map, Game, Boss per the intended design - Map/Boss don't exist as systems yet, so
 	/// they're not registered as roots until they do; see DamageCalculator.GetRoots). Player's own
-	/// GetMultiplier is the player-global flat multiplier (e.g. "player has 2x dmg"); Compendium is
-	/// its child so type-matchup bonuses stack underneath it automatically.
+	/// GetMultiplier is the player-global flat multiplier (e.g. "player has 2x dmg"); Compendium and the
+	/// forges are its children, so type-matchup and conditional bonuses stack underneath it automatically.
 	/// </summary>
 	public class Player : IDamageModifier
 	{
 		public PlayerSkills PlayerSkills { get; }
 		public ArtefactCollection ArtefactCollection { get; }
 		public Compendium Compendium { get; }
-		public Forge Forge { get; }
-		public Foundry Foundry { get; }
+		public GemTD.ForgeSet Forges { get; }
+		public Foundry Foundry => Forges.Foundry;
 		public Achievements Achievements { get; }
 
 		/// <summary>The base currency (see CLAUDE.md's Currency section - copper/silver/gold tiers eventually; just "Gold" for now). Awarded on Monster death, scaled by WorldProgress - see GameManager.HandleEntityEvent/StatType.Reward.</summary>
@@ -47,8 +47,7 @@ namespace Player
 			PlayerSkills = new PlayerSkills();
 			ArtefactCollection = new ArtefactCollection();
 			Compendium = new Compendium();
-			Forge = new Forge();
-			Foundry = new Foundry();
+			Forges = new GemTD.ForgeSet();
 			Achievements = new Achievements();
 			Gold = new Currency("Gold", "G");
 			Mulligan = new Mulligan();
@@ -93,7 +92,11 @@ namespace Player
 
 		public System.Collections.Generic.IEnumerable<IDamageModifier> Children
 		{
-			get { yield return Compendium; }
+			get
+			{
+				yield return Compendium;
+				foreach (Forge forge in Forges.All) yield return forge;
+			}
 		}
 
 		#endregion IDamageModifier

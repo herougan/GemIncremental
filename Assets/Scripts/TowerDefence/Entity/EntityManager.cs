@@ -81,6 +81,7 @@ namespace TowerDefence.Entity
 		public static void UnregisterTransform(IEntity entity)
 		{
 			entityTransforms.Remove(entity);
+			enhanced.Remove(entity); // or every Monster of the session would be kept, and refreshed, forever
 			if (entity is MonsterEntity monster) Battlefield.Remove(monster);
 		}
 		public static Transform GetTransform(IEntity entity) =>
@@ -136,43 +137,52 @@ namespace TowerDefence.Entity
 
 		#region Enhancement Systems
 
-		// "EntityManager would have a way to collect the totality of all ApplyModTos, and cache the
-		// value... upon some change, the systems become dirty, and EntityManager detects this and
-		// recalculates" - per the design discussion. Every registered IEnhancementSystem's GetMods() is
-		// flattened into one cached List<IStatMod> here, refreshed only when MarkEnhancementsDirty has
-		// been called since the last read - not per system, per spawn. A system mutating its own data
-		// (Foundry.AddPermaMod today) is responsible for calling MarkEnhancementsDirty itself; there's no
-		// way for EntityManager to detect that on its own without every system exposing a change event,
-		// which felt like more machinery than this needs yet - simplest thing that could plausibly work.
+		// "EntityManager would have a way to collect the totality of all ApplyModTos... upon some change,
+		// the systems become dirty, and EntityManager detects this and recalculates" - per the design
+		// discussion. Each registered IEnhancementSystem says what it gives one particular Entity (that can
+		// depend on element, type or place, so there's no single list to share), and what was actually
+		// registered is remembered per Entity. That record is what makes a refresh safe: the old mods come
+		// off before the new ones go on, so an upgrade reaches Entities already in play, exactly once.
 		static readonly List<IEnhancementSystem> enhancementSystems = new();
-		static List<IStatMod> cachedEnhancementMods = new();
-		static bool enhancementsDirty = true; // starts dirty - nothing's cached yet
+		static readonly Dictionary<IEntity, List<IStatMod>> enhanced = new();
+
+		public static IReadOnlyList<IEnhancementSystem> EnhancementSystems => enhancementSystems;
 
 		public static void RegisterEnhancementSystem(IEnhancementSystem system)
 		{
+			if (enhancementSystems.Contains(system)) return;
 			enhancementSystems.Add(system);
 			MarkEnhancementsDirty();
 		}
 
-		public static void MarkEnhancementsDirty() => enhancementsDirty = true;
+		/// <summary>The list is static, so a set of systems being replaced (a new boot, a test) has to be taken out or both would count.</summary>
+		public static void UnregisterEnhancementSystem(IEnhancementSystem system)
+		{
+			if (enhancementSystems.Remove(system)) MarkEnhancementsDirty();
+		}
 
-		/// <summary>
-		/// Registers every currently-cached enhancement mod onto entity - call once per spawn (see
-		/// EntityWaveManager.Update, right after EntityManager.SpawnMonster). Recomputes the cache first
-		/// if dirty; otherwise this is just replaying an already-flattened list, not re-querying every
-		/// system.
-		/// </summary>
+		/// <summary>Call after anything a system's answer depends on has changed. Every Entity in play is brought up to date before this returns.</summary>
+		public static void MarkEnhancementsDirty()
+		{
+			foreach (IEntity entity in enhanced.Keys.ToList())
+			{
+				if (entity.HasLeftField) enhanced.Remove(entity);
+				else ApplyEnhancements(entity);
+			}
+		}
+
+		/// <summary>Gives entity everything the registered systems have for it now, in place of whatever they gave it before. Call once per spawn; MarkEnhancementsDirty repeats it from then on.</summary>
 		public static void ApplyEnhancements(IEntity entity)
 		{
-			if (enhancementsDirty)
+			if (enhanced.TryGetValue(entity, out List<IStatMod> mods))
 			{
-				cachedEnhancementMods = enhancementSystems.SelectMany(s => s.GetMods()).ToList();
-				enhancementsDirty = false;
+				foreach (IStatMod mod in mods) entity.DeregisterStatMod(mod);
+				mods.Clear();
 			}
-			foreach (IStatMod mod in cachedEnhancementMods)
-			{
-				entity.RegisterStatMod(mod);
-			}
+			else enhanced[entity] = mods = new List<IStatMod>();
+
+			foreach (IEnhancementSystem system in enhancementSystems) mods.AddRange(system.GetMods(entity));
+			foreach (IStatMod mod in mods) entity.RegisterStatMod(mod);
 		}
 
 		#endregion Enhancement Systems
