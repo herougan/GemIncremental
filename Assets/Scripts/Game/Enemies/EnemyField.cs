@@ -209,6 +209,9 @@ namespace GemTD
 
 		public static int GroundEffects => grounds.Count;
 
+		/// <summary>The field is being cleared: the next enemies to walk here owe nothing to the last ones.</summary>
+		public static void ClearGround() => grounds.Clear();
+
 		sealed class HealingGround
 		{
 			const float Every = 0.5f;

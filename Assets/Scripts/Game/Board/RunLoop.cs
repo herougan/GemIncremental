@@ -202,6 +202,8 @@ namespace GemTD
 				EntityManager.Despawn(entity);
 				EnemyFactory.Forget(entity);
 			}
+			EnemyField.ClearGround();
+			GemFactory.ClearGround();
 		}
 
 		void Step(float dt)
@@ -388,6 +390,8 @@ namespace GemTD
 			public bool Farming;
 			/// <summary>Share of the Core left, so quitting isn't a way to mend it.</summary>
 			public double Core = 1;
+			/// <summary>The second chance is once a stage, not once a visit.</summary>
+			public bool CameBack;
 			public ddouble RecentGold;
 			public double RecentSeconds;
 		}
@@ -398,7 +402,7 @@ namespace GemTD
 		{
 			Stage = stage, Round = RoundInStage, BestRound = BestRound, Speed = Speed, Farming = farming,
 			Core = Phase == RunPhase.Defeated ? 0 : CoreHealth / CoreMaxHealth,
-			RecentGold = recentGold, RecentSeconds = recentSeconds,
+			CameBack = cameBack, RecentGold = recentGold, RecentSeconds = recentSeconds,
 		});
 
 		/// <summary>Back to the start of the round the save was in, waiting for StartRun.</summary>
@@ -408,7 +412,7 @@ namespace GemTD
 			if (Phase != RunPhase.Idle) ClearField();
 			Phase = RunPhase.Idle;
 			wavesSent = 0;
-			cameBack = false;
+			cameBack = saved.CameBack;
 			Frozen = false;
 			BestRound = Math.Max(0, saved.BestRound);
 			stage = Math.Clamp(saved.Stage, 0, FurthestStage);
@@ -421,6 +425,7 @@ namespace GemTD
 			{
 				RoundInStage = 0;
 				CoreHealth = CoreMaxHealth;
+				cameBack = false;
 			}
 			Speed = saved.Speed;
 			if (board.Map != null) ShowStage(); // Imported or wiped mid-game: the map on screen is the old game's.

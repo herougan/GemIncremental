@@ -47,6 +47,12 @@ namespace GemTD
 			EntityManager.Despawn(tower);
 		}
 
+		/// <summary>The field has been cleared: what gems left burning on it goes out.</summary>
+		public static void ClearGround()
+		{
+			foreach (Tower tower in live.Values) (tower.Weapon as GemWeapon)?.Special?.Cleared();
+		}
+
 		/// <summary>Puts a live gem somewhere else. It keeps its charge, statuses and everything it was doing.</summary>
 		public static void Move(GemInstance gem, Vector3 position)
 		{

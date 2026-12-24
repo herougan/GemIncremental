@@ -81,7 +81,9 @@ namespace GemTD
 		{
 			if (!loaded) return;
 			sinceSave += seconds;
-			if (requested || sinceSave >= AutosaveSeconds) SaveNow();
+			// Writing takes a moment that shows in the middle of a fight, so it waits for the pause after the round, within reason.
+			double due = Game.Run?.Phase == RunPhase.Fighting ? AutosaveSeconds * 3 : AutosaveSeconds;
+			if (requested || sinceSave >= due) SaveNow();
 		}
 
 		public void SaveNow()

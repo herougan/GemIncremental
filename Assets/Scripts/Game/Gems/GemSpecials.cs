@@ -39,6 +39,8 @@ namespace GemTD
 		public virtual void Struck(Battlefield.Walker victim, ddouble raw) { }
 		/// <summary>A projectile has come down. target is null if it was too late.</summary>
 		public virtual void Landed(Battlefield.Walker target, Vector3 at, double power) { }
+		/// <summary>Every enemy has been taken off the field: whatever it left lying about goes too.</summary>
+		public virtual void Cleared() { }
 		/// <summary>Something died of this gem's damage, burns and poison included.</summary>
 		public virtual void Killed(Battlefield.Walker victim) { }
 
@@ -407,6 +409,8 @@ namespace GemTD
 			const float Every = 0.5f;
 			class Patch { public Vector3 At; public float Left, Clock; }
 			readonly List<Patch> patches = new();
+
+			public override void Cleared() => patches.Clear();
 
 			public override void Landed(Battlefield.Walker target, Vector3 at, double power)
 			{

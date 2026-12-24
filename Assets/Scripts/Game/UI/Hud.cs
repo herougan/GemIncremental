@@ -17,7 +17,7 @@ namespace GemTD.UI
 		public readonly VisualElement Tray;
 
 		class Coin { public CurrencyKind Kind; public VisualElement Root; public Label Value; public string Shown; }
-		class Item { public string Tab; public Button Button; public Label Badge; public Func<bool> Awake; }
+		class Item { public string Tab; public Button Button; public Label Badge; public Func<bool> Awake; public bool WasAwake; }
 
 		readonly Coin[] coins = new Coin[3];
 		readonly List<Item> items = new();
@@ -145,9 +145,20 @@ namespace GemTD.UI
 			ui.Mark(Dirty.Run);
 		}
 
+		/// <summary>When a tap on Push last asked whether the player means it.</summary>
+		float askedToFarm = float.NegativeInfinity;
+
 		void ToggleFarm()
 		{
 			if (Game.Run == null) return;
+			// Farming starts another stage, and coming back starts this one over: a slip would cost every round cleared in it.
+			if (!Game.Run.Farming && Game.Run.RoundInStage > 0 && Time.unscaledTime - askedToFarm > 4)
+			{
+				askedToFarm = Time.unscaledTime;
+				ui.Toast("farm", $"You'd leave this stage at round {Game.Run.RoundInStage + 1}. Tap again to farm", true);
+				return;
+			}
+			askedToFarm = float.NegativeInfinity;
 			Game.Run.Farming = !Game.Run.Farming;
 			ui.Toast(Game.Run.Farming ? "farm" : "push", Game.Run.Farming ? "Repeating the best stage you've cleared" : "Pushing on");
 			ui.Mark(Dirty.Run);
@@ -245,6 +256,8 @@ namespace GemTD.UI
 			}
 		}
 
+		const int MostWells = 40;
+
 		void Wells()
 		{
 			IInventory inventory = Game.Inventory;
@@ -253,6 +266,9 @@ namespace GemTD.UI
 
 			List<GemInstance> spare = inventory.Stored.OrderByDescending(g => g.IsNew).ThenByDescending(g => g.Def.Tier).ThenByDescending(g => g.Level).ToList();
 			foreach (GemInstance gem in inventory.Overflow) if (!spare.Contains(gem)) spare.Add(gem);
+			// Nobody scrolls further along the tray than this; the Gems sheet has them all.
+			int spares = spare.Count;
+			if (spares > MostWells) spare.RemoveRange(MostWells, spares - MostWells);
 			while (wells.childCount > spare.Count) wells.RemoveAt(wells.childCount - 1);
 			while (wells.childCount < spare.Count) wells.Add(ui.Field.Draggable(new GemWell()));
 			for (int i = 0; i < spare.Count; i++)
@@ -295,14 +311,26 @@ namespace GemTD.UI
 			if (badgesDue != Dirty.None) Count();
 		}
 
+		/// <summary>What can change each count. The rest is left as it was: a kill can't make a new fusion.</summary>
+		static Dirty Behind(string tab) => tab switch
+		{
+			"gems" => Dirty.Gems,
+			"fuse" => Dirty.Gems | Dirty.Forges,
+			"forges" => Dirty.Money | Dirty.Gems | Dirty.Board | Dirty.Run | Dirty.Forges,
+			_ => ~(Dirty.Gems | Dirty.Board | Dirty.Forges | Dirty.Prefs),
+		};
+
 		void Count()
 		{
+			Dirty changed = badgesDue;
 			badgesDue = Dirty.None;
 			foreach (Item item in items)
 			{
 				bool awake = item.Awake() || ui.Guide.Wants(item.Tab);
 				item.Button.EnableInClassList("bar__item--asleep", !awake);
 				item.Button.SetEnabled(awake);
+				if (awake == item.WasAwake && (changed & Behind(item.Tab)) == 0) continue;
+				item.WasAwake = awake;
 				int n = !awake ? 0 : item.Tab switch
 				{
 					"gems" => Game.Inventory?.All.Count(g => g.IsNew) ?? 0,
