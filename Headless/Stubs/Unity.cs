@@ -29,7 +29,7 @@ namespace UnityEngine {
  public static class Mathf{ public const float Rad2Deg=57.29578f; public static float Max(float a,float b)=>Math.Max(a,b); public static int Max(int a,int b)=>Math.Max(a,b); public static float Min(float a,float b)=>Math.Min(a,b); public static float Pow(float a,float b)=>(float)Math.Pow(a,b); public static float Log(float a,float b)=>(float)Math.Log(a,b); public static float Clamp01(float a)=>Math.Clamp(a,0,1); public static float Clamp(float a,float b,float c)=>Math.Clamp(a,b,c); public static int RoundToInt(float a)=>(int)Math.Round(a); public static float Atan2(float a,float b)=>(float)Math.Atan2(a,b); public static float Abs(float a)=>Math.Abs(a);}
  public static class Random{ public static System.Random R=new(1); public static float value=>(float)R.NextDouble(); public static int Range(int a,int b)=>R.Next(a,b); public static float Range(float a,float b)=>a+(b-a)*value; }
  public static class Time{ public static float deltaTime=0.02f,fixedDeltaTime=0.02f,time; }
- public static class Application{ public static bool isPlaying=true; }
+ public static partial class Application{ public static bool isPlaying=true; }
  public static class Screen{ public static int width=1920,height=1080; }
  public static class Input{ public static bool click; public static Vector3 mousePosition; public static bool GetMouseButtonDown(int i)=>click; }
  public static class Resources{ public static T Load<T>(string p) where T:Object=>null; }
