@@ -181,6 +181,7 @@ namespace GemTD
 			board.FillIfEmpty();
 			CoreHealth = CoreMaxHealth;
 			cameBack = false;
+			Util.Game.BattleTracker.Reset(); // it holds on to every gem that ever dealt damage until told to forget
 			Rest(Balance.RoundBreather);
 			Changed?.Invoke();
 		}

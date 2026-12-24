@@ -38,7 +38,7 @@ namespace GemTD
 			},
 			new NodeRow
 			{
-				Id = "second_chance", Name = "Second Chance", Description = "Once a run, the Core comes back instead of breaking.", Currency = CurrencyKind.Dust, UnlockRound = 170, MaxLevel = 10,
+				Id = "second_chance", Name = "Second Chance", Description = "Once a stage, the Core comes back instead of breaking.", Currency = CurrencyKind.Dust, UnlockRound = 170, MaxLevel = 10,
 				Text = "back with {0} health",
 				Price = Price.Elites(40, 1.6), Curve = Curve.Linear(0.1),
 			},

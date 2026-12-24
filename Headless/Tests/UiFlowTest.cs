@@ -53,11 +53,11 @@ static class UiFlowTest
 			UiSim.Pass(ui.App, 4000); T("left alone it goes by itself", !ui.Splash.Showing && ui.Splash.Layer.ClassListContains("gone"));
 
 			Boot(before: Paint); UiSim.Key(ui.App, KeyCode.Space); T("a key sends it off and does nothing else", !ui.Splash.Showing && !Game.Run.Frozen); UiSim.Pass(ui.App, 600);
-			GameEvents.RaiseZoneCleared(0); UiSim.Pass(ui.App, 200); ZoneDef next = ZoneLibrary.All[1]; T("a cleared zone names the next one", ui.Cards.Name == "zone0" && Has("Next: " + next.Name), UiSim.Texts(ui.Cards.Layer));
+			Win(0); UiSim.Pass(ui.App, 200); ZoneDef next = ZoneLibrary.All[1]; T("a cleared zone names the next one", ui.Cards.Name == "zone0" && Has("Next: " + next.Name), UiSim.Texts(ui.Cards.Layer));
 			Tap("Go to " + next.Name, ui.Cards.Layer); T("and going there shows it", ui.Splash.Showing && Has(next.Name, ui.Splash.Layer) && asked.Contains("Splash/zone_" + next.Id), string.Join(", ", asked)); T("with its picture behind the words", ui.Splash.Layer.style.backgroundImage.value.texture?.name == "Splash/zone_" + next.Id);
 			UiSim.Pass(ui.App, 5000); T("then the field is back", !ui.Splash.Showing && ui.Splash.Layer.ClassListContains("gone") && !ui.Cards.Showing);
 
-			GameEvents.RaiseZoneCleared(ZoneLibrary.All.Count - 1); UiSim.Pass(ui.App, 200); T("the last zone ends the world", Has("World 1 is yours") && Has("Next: " + ZoneLibrary.All[0].Name + " II") && asked.Contains("Splash/victory"), UiSim.Texts(ui.Cards.Layer));
+			Win(ZoneLibrary.All.Count - 1); UiSim.Pass(ui.App, 200); T("the last zone ends the world", Has("World 1 is yours") && Has("Next: " + ZoneLibrary.All[0].Name + " II") && asked.Contains("Splash/victory"), UiSim.Texts(ui.Cards.Layer));
 			Tap("Go to " + ZoneLibrary.All[0].Name + " II", ui.Cards.Layer); UiSim.Pass(ui.App, 5000);
 			Fake.Run.Break(); UiSim.Pass(ui.App, 200); T("a broken Core has its picture", ui.Cards.Name == "defeat" && asked.Contains("Splash/defeat") && UiSim.Everything(ui.Cards.Layer).Any(e => e.ClassListContains("card__banner")));
 		}
