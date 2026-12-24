@@ -170,7 +170,7 @@ static class BoardStressTest
 		{
 			if (TheBoard.Map.GetTile(gem.Tile).Type != TileType.Buildable) Broke("a gem off its plot");
 			var tower = GemFactory.TowerOf(gem);
-			if (tower == null || EntityManager.GetTransform(tower)?.position != TheBoard.TileToWorld(gem.Tile)) Broke("a gem whose Tower is somewhere else");
+			if (tower == null || EntityManager.GetTransform(tower)?.position != TheBoard.PlotToWorld(gem.Tile)) Broke("a gem whose Tower is somewhere else");
 		}
 		int towers = EntityManager.GetAllEntities().Count(e => e is TowerDefence.Entity.Tower.Tower && !e.HasLeftField);
 		if (towers != board.Count) Broke($"{towers} Towers for {board.Count} gems");

@@ -37,6 +37,7 @@ static class BoardRunTest
 		FarmAndJump();
 		FreezeAndSpeed();
 		SameFight();
+		Trophies();
 		Saving();
 		return Bad;
 	}
@@ -95,6 +96,8 @@ static class BoardRunTest
 		T("it starts the stage over by itself after a short pause", Run.GlobalRound == 0 && Run.CoreHealth == Run.CoreMaxHealth && pause > 3 && pause < 10, $"{pause:0.0} s");
 		T("and what was reached stays reached", Run.BestRound == 2);
 
+		Sanctum();
+
 		// Something no gem can kill and nothing brings to the Core.
 		NewGame("ruby");
 		EnemyDef stuck = new EnemyDef { Id = "stuck", Name = "Stuck", Speed = 0, Health = 1e9 };
@@ -102,6 +105,29 @@ static class BoardRunTest
 		Run.StartRun();
 		double held = Until(() => Run.Phase == RunPhase.Defeated, 1000);
 		T("a fight that can't end ends anyway", Run.Phase == RunPhase.Defeated && held > Balance.OvertimeAfter && held < 300, $"{held:0} s");
+	}
+
+	static void Sanctum()
+	{
+		NewGame("ruby");
+		Bag.Gems[0].Level = 1;
+		Game.Forges[ForgeId.Sanctum] = new Forge(ForgeId.Sanctum, ("core_health", 0.5), ("core_regen", 0.01), ("second_chance", 0.4), ("thorn_pulse", 0.25));
+		T("the Sanctum toughens the Core", Run.CoreMaxHealth == 30);
+		EnemyDef slow = new EnemyDef { Id = "slow", Name = "Slow", Speed = 0.2, Health = 1e6 }, hammer = new EnemyDef { Id = "hammer", Name = "Hammer", Speed = 8, Health = 1e6, Attack = 20 };
+		Run.Compose = (g, wave) => wave > 0 ? new List<WaveSpawn>() : new List<WaveSpawn> { new WaveSpawn { Enemy = slow }, new WaveSpawn { Enemy = hammer, Count = 3, Period = 5, Offset = 1 } };
+		int leaks = 0;
+		GameEvents.EnemyLeaked += (def, at) => leaks++;
+		Run.Load(null);
+		Run.StartRun();
+		Until(() => leaks == 1);
+		double hurt = Run.CoreHealth;
+		T("a leak sets off the thorns on everyone else", Enemies().All(e => Math.Abs((double)e.monster.StatBlock.GetCurrent(StatType.Health) / (double)e.monster.GetStat(StatType.Health) - 0.75) < 0.01) && Enemies().Any());
+		Seconds(2);
+		T("it mends a share of itself every second", Math.Abs(Run.CoreHealth - hurt - 0.6) < 0.05, $"{hurt:0.00} to {Run.CoreHealth:0.00}");
+		Until(() => leaks == 2);
+		T("it comes back once", Run.Phase == RunPhase.Fighting && Math.Abs(Run.CoreHealth - 12) < 0.01);
+		Until(() => leaks == 3 || Run.Phase == RunPhase.Defeated);
+		T("and only once", Run.Phase == RunPhase.Defeated);
 	}
 
 	static void FarmAndJump()
@@ -189,6 +215,23 @@ static class BoardRunTest
 		string[] a = one.Split('\n'), b = three.Split('\n');
 		int differs = Enumerable.Range(0, Math.Min(a.Length, b.Length)).Where(i => a[i] != b[i]).DefaultIfEmpty(-1).First();
 		T("the same fight at 1x, 2x and 3x ends the same, kill for kill", one == two && one == three, differs < 0 ? $"{slow:0} s against {fast:0} s of real time" : $"1x: {a[differs]} / 3x: {b[differs]}");
+	}
+
+	static void Trophies()
+	{
+		Strong(400);
+		InstallGems(Gem("ruby"), new GemDef { Id = "acorn", Tier = 4, Source = GemSource.Trophy, TrophyZone = "forest" }, new GemDef { Id = "quartz", Tier = 4, Source = GemSource.Trophy, TrophyZone = "orchard" });
+		Bag.Gems.RemoveAll(g => g.DefId != "ruby");
+		Run.Compose = (g, wave) => new List<WaveSpawn>();
+		Run.Load("{\"Stage\":9,\"Round\":9,\"BestRound\":99,\"Core\":1}");
+		int zones = 0;
+		GameEvents.ZoneCleared += z => zones += z == 0 ? 1 : 100;
+		Run.StartRun();
+		Until(() => Run.GlobalStage == 10);
+		T("the first clear of a zone brings its trophy", zones == 1 && Bag.Gems.Count(g => g.DefId == "acorn") == 1 && !Bag.Gems.Any(g => g.DefId == "quartz") && Run.Zone.Id == "orchard");
+		Run.GoToStage(9);
+		Until(() => Run.GlobalStage == 10);
+		T("and only the first", zones == 2 && Bag.Gems.Count(g => g.DefId == "acorn") == 1);
 	}
 
 	static void Saving()

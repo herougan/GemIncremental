@@ -26,6 +26,8 @@ static class BoardRulesTest
 	{
 		NewGame("ruby", "sapphire", "emerald", "topaz", "amethyst", "ruby");
 		TheBoard.EnterStage(0);
+		T("a new map waits for its first gem", !Bag.OnBoard.Any() && TheBoard.Routes[0].Count > 0);
+		TheBoard.FillIfEmpty();
 		T("an empty board fills itself up to its slots", Bag.OnBoard.Count() == 4 && Bag.OnBoard.All(g => GemFactory.TowerOf(g) != null));
 		T("each on a plot of its own", Bag.OnBoard.Select(g => g.Tile).Distinct().Count() == 4 && Bag.OnBoard.All(g => TheBoard.Map.GetTile(g.Tile).Type == TileType.Buildable));
 		HashSet<Vector2Int> path = new(TheBoard.Routes[0]);
@@ -45,7 +47,7 @@ static class BoardRulesTest
 		TowerDefence.Entity.Tower.Tower tower = GemFactory.TowerOf(placed);
 		Vector2Int from = placed.Tile;
 		T("a gem moves, Tower and all", TheBoard.Place(placed, free) && placed.Tile == free && TheBoard.GemAt(from) == null && GemFactory.TowerOf(placed) == tower
-			&& EntityManager.GetTransform(tower).position == TheBoard.TileToWorld(free) && heard == placed);
+			&& EntityManager.GetTransform(tower).position == TheBoard.PlotToWorld(free) && heard == placed);
 		T("dropping it where it stands does nothing", !TheBoard.Place(placed, free));
 
 		GemInstance other = Bag.OnBoard.First(g => g != placed);
@@ -93,6 +95,7 @@ static class BoardRulesTest
 	{
 		NewGame("ruby", "sapphire", "emerald", "topaz", "amethyst");
 		TheBoard.EnterStage(0);
+		TheBoard.FillIfEmpty();
 		GemInstance gem = Bag.OnBoard.First();
 		Vector2Int chosen = new Vector2Int(1, 10);
 		TheBoard.Place(gem, chosen);
@@ -102,7 +105,7 @@ static class BoardRulesTest
 
 		TheBoard.EnterStage(1);
 		T("the next stage has another map, its own rocks, and the same gems on good plots", maps == 1 && TheBoard.RocksPlaced == 0 && Bag.OnBoard.Count() == 4 && Bag.OnBoard.All(g => TheBoard.Map.GetTile(g.Tile).Type == TileType.Buildable));
-		T("their Towers stand where the gems do", Bag.OnBoard.All(g => EntityManager.GetTransform(GemFactory.TowerOf(g)).position == TheBoard.TileToWorld(g.Tile)));
+		T("their Towers stand where the gems do", Bag.OnBoard.All(g => EntityManager.GetTransform(GemFactory.TowerOf(g)).position == TheBoard.PlotToWorld(g.Tile)));
 		TheBoard.PlaceRock(Tiles(TileType.Floor)[5]);
 
 		TheBoard.EnterStage(2);
@@ -137,6 +140,7 @@ static class BoardRulesTest
 	{
 		NewGame("ruby", "sapphire", "emerald", "topaz");
 		TheBoard.EnterStage(0);
+		TheBoard.FillIfEmpty();
 		GemInstance gone = Bag.OnBoard.First();
 		TowerDefence.Entity.Tower.Tower tower = GemFactory.TowerOf(gone);
 		Bag.Lose(gone);

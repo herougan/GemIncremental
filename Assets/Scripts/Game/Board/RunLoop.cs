@@ -55,13 +55,35 @@ namespace GemTD
 		#region Core
 
 		public double CoreHealth { get; private set; } = Balance.StartingCoreHealth;
-		public double CoreMaxHealth => (Balance.StartingCoreHealth + Game.NodeValue(ForgeId.Architect, "core_health")) * (1 + Game.NodeValue(ForgeId.Sanctum, "core_health"));
+		public double CoreMaxHealth => Balance.StartingCoreHealth * (1 + Game.NodeValue(ForgeId.Sanctum, "core_health"));
+
+		/// <summary>The Sanctum's second chance has been used since this stage began.</summary>
+		bool cameBack;
 
 		void HurtCore(double amount)
 		{
-			if (Phase == RunPhase.Defeated || amount <= 0) return;
+			if (Phase != RunPhase.Fighting || amount <= 0) return;
 			CoreHealth = Math.Max(0, CoreHealth - amount);
-			if (CoreHealth <= 0) Defeat();
+			if (CoreHealth > 0) return;
+
+			double secondChance = Game.NodeValue(ForgeId.Sanctum, "second_chance");
+			if (secondChance > 0 && !cameBack)
+			{
+				cameBack = true;
+				CoreHealth = CoreMaxHealth * Math.Min(1, secondChance);
+			}
+			else Defeat();
+		}
+
+		/// <summary>The Sanctum's answer to a leak: everything still on the field loses a share of its full Health.</summary>
+		void ThornPulse()
+		{
+			double share = Game.NodeValue(ForgeId.Sanctum, "thorn_pulse");
+			if (share <= 0 || Phase != RunPhase.Fighting) return;
+			foreach (IEntity entity in EntityManager.GetAllEntities())
+			{
+				if (entity is Monster && !entity.HasLeftField) entity.Hurt(entity.GetStat(StatType.Health) * (ddouble)share);
+			}
 		}
 
 		#endregion Core
@@ -115,12 +137,15 @@ namespace GemTD
 			}
 		}
 
+		/// <summary>Brings up the map without starting anything, so a new player can place a first gem in peace.</summary>
+		public void ShowStage() => board.EnterStage(stage);
+
 		/// <summary>Starts, or carries on, from the round the save left off at.</summary>
 		public void StartRun()
 		{
 			if (Phase != RunPhase.Idle) return;
 			board.EnterStage(stage);
-			if (CoreHealth <= 0) CoreHealth = CoreMaxHealth;
+			board.FillIfEmpty();
 			Rest(Balance.RoundBreather);
 			Changed?.Invoke();
 		}
@@ -152,7 +177,9 @@ namespace GemTD
 			stage = globalStage;
 			RoundInStage = 0;
 			board.EnterStage(stage);
+			board.FillIfEmpty();
 			CoreHealth = CoreMaxHealth;
+			cameBack = false;
 			Rest(Balance.RoundBreather);
 			Changed?.Invoke();
 		}
@@ -221,8 +248,8 @@ namespace GemTD
 		void Fight(float dt)
 		{
 			sinceWave += dt;
-			double regeneration = Game.NodeValue(ForgeId.Sanctum, "core_regen");
-			if (regeneration > 0) CoreHealth = Math.Min(CoreMaxHealth, CoreHealth + regeneration * dt);
+			double mending = Game.NodeValue(ForgeId.Sanctum, "core_regen");
+			if (mending > 0) CoreHealth = Math.Min(CoreMaxHealth, CoreHealth + CoreMaxHealth * mending * dt);
 
 			bool arriving = Waves != null && Waves.MonstersRemainingToSpawn > 0;
 			if (arriving) return;
@@ -243,6 +270,8 @@ namespace GemTD
 			bool lastOfStage = RoundInStage == Balance.RoundsPerStage - 1;
 			bool lastOfZone = lastOfStage && StageInZone == Balance.StagesPerZone - 1;
 			int clearedStage = stage;
+			ZoneDef zone = Zone;
+			bool first = cleared >= BestRound;
 
 			BestRound = Math.Max(BestRound, cleared + 1);
 			if (!lastOfStage) RoundInStage++;
@@ -252,7 +281,11 @@ namespace GemTD
 			if (lastOfStage)
 			{
 				GameEvents.RaiseStageCleared(clearedStage);
-				if (lastOfZone) GameEvents.RaiseZoneCleared(clearedStage / Balance.StagesPerZone);
+				if (lastOfZone)
+				{
+					if (first) GrantTrophy(zone);
+					GameEvents.RaiseZoneCleared(clearedStage / Balance.StagesPerZone);
+				}
 				// A listener may have sent the player somewhere else already.
 				if (stage == clearedStage && Phase == RunPhase.Between)
 				{
@@ -261,6 +294,14 @@ namespace GemTD
 				}
 			}
 			Changed?.Invoke();
+		}
+
+		static void GrantTrophy(ZoneDef zone)
+		{
+			foreach (GemDef def in GemLibrary.All)
+			{
+				if (def.Source == GemSource.Trophy && def.TrophyZone == zone.Id) Game.Inventory?.Grant(def.Id, GrantReason.Trophy);
+			}
 		}
 
 		void Defeat()
@@ -296,8 +337,10 @@ namespace GemTD
 			EnemyDef def = EnemyFactory.DefOf(monster);
 			gone.Add(monster);
 
+			Vector3 at = PositionOf(monster);
 			HurtCore((double)monster.GetStat(StatType.Attack));
-			if (def != null) GameEvents.RaiseEnemyLeaked(def, PositionOf(monster));
+			if (def != null) GameEvents.RaiseEnemyLeaked(def, at);
+			ThornPulse();
 			Changed?.Invoke();
 		}
 

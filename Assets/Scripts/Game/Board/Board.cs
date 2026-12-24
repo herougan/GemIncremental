@@ -39,6 +39,8 @@ namespace GemTD
 
 		// Tiles are one unit and the map's ground is y = 0, for the camera, the picking and the pathing alike.
 		public Vector3 TileToWorld(Vector2Int tile) => new Vector3(tile.x, 0, tile.y);
+		/// <summary>Where a gem stands: on top of its plot (BUILDABLE_TOP in ArtSource/env/kit.py).</summary>
+		public Vector3 PlotToWorld(Vector2Int tile) => new Vector3(tile.x, 0.14f, tile.y);
 		public Vector2Int WorldToTile(Vector3 world) => new Vector2Int(Mathf.RoundToInt(world.x), Mathf.RoundToInt(world.z));
 
 		public static string MapKeyFor(int globalStage)
@@ -53,18 +55,16 @@ namespace GemTD
 		public void EnterStage(int globalStage)
 		{
 			string key = MapKeyFor(globalStage);
-			if (key != mapKey)
-			{
-				Zone = ZoneLibrary.ForRound(globalStage * Balance.RoundsPerStage);
-				Map = MapGenerator.LoadMap(Zone.Maps[MapIndexFor(Zone, globalStage)]);
-				mapKey = key;
-				rocks.Clear();
-				LayOut();
-				Refresh();
-				MapChanged?.Invoke();
-				Changed?.Invoke();
-			}
-			if (!GemsOnBoard().Any()) AutoFill();
+			if (key == mapKey) return;
+
+			Zone = ZoneLibrary.ForRound(globalStage * Balance.RoundsPerStage);
+			Map = MapGenerator.LoadMap(Zone.Maps[MapIndexFor(Zone, globalStage)]);
+			mapKey = key;
+			rocks.Clear();
+			LayOut();
+			Refresh();
+			MapChanged?.Invoke();
+			Changed?.Invoke();
 		}
 
 		void RebuildRoutes()
@@ -164,6 +164,12 @@ namespace GemTD
 			return true;
 		}
 
+		/// <summary>So nobody who's away, or new, meets a wave with nothing standing.</summary>
+		public void FillIfEmpty()
+		{
+			if (!GemsOnBoard().Any()) AutoFill();
+		}
+
 		/// <summary>Puts the strongest stored gems into the free slots, on the best plots left. False if there was nothing to do.</summary>
 		public bool AutoFill()
 		{
@@ -242,11 +248,12 @@ namespace GemTD
 			{
 				shown.Add(gem);
 				Tower tower = GemFactory.TowerOf(gem);
-				if (tower == null) GemFactory.Create(gem, TileToWorld(gem.Tile));
+				Vector3 plot = PlotToWorld(gem.Tile);
+				if (tower == null) GemFactory.Create(gem, plot);
 				else
 				{
 					Transform place = EntityManager.GetTransform(tower);
-					if (place != null && place.position != TileToWorld(gem.Tile)) GemFactory.Move(gem, TileToWorld(gem.Tile));
+					if (place != null && place.position != plot) GemFactory.Move(gem, plot);
 				}
 			}
 		}
