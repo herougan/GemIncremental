@@ -145,6 +145,9 @@ namespace GemTD.UI
 			return string.Join(", ", parts);
 		}
 
+		/// <summary>"Took a tier 1 gem, 40 gold": what a reward's own words look like inside a sentence.</summary>
+		public static string Took(string rewards) => "Took " + (rewards.StartsWith("A ", StringComparison.Ordinal) ? "a" + rewards.Substring(1) : rewards);
+
 		public static string RewardText(Reward reward)
 		{
 			if (reward.Currency is CurrencyKind kind) return $"{Fmt.Num(reward.Amount)} {Look.Name(kind, reward.Amount == 1)}";

@@ -161,7 +161,9 @@ namespace GemTD.UI
 		{
 			if ((what & (Dirty.Money | Dirty.Prefs)) != 0) Money();
 			if ((what & (Dirty.Run | Dirty.Board | Dirty.Prefs | Dirty.Gems)) != 0) Run();
-			if ((what & (Dirty.Gems | Dirty.Board | Dirty.Prefs)) != 0) Wells();
+			// The forges too: a slot, a cabinet or a rock bought at the Architect's Table counts from then on.
+			if ((what & (Dirty.Gems | Dirty.Board | Dirty.Prefs | Dirty.Forges)) != 0) Wells();
+			if ((what & (Dirty.Run | Dirty.Board | Dirty.Prefs | Dirty.Forges | Dirty.Quests)) != 0) RockTool();
 			if ((what & (Dirty.Picks | Dirty.Run)) != 0) Picks();
 			Badges(what);
 		}
@@ -247,8 +249,6 @@ namespace GemTD.UI
 		{
 			IInventory inventory = Game.Inventory;
 			Tray.Show(inventory != null);
-			rocks.Show(Game.Board != null && Game.Board.RockLimit > 0 && (Best > 0 || ui.Guide.Wants("rock")));
-			if (Game.Board != null) rocksLeft.Say($"{Math.Max(0, Game.Board.RockLimit - Game.Board.RocksPlaced)} left");
 			if (inventory == null) return;
 
 			List<GemInstance> spare = inventory.Stored.OrderByDescending(g => g.IsNew).ThenByDescending(g => g.Def.Tier).ThenByDescending(g => g.Level).ToList();
@@ -266,6 +266,12 @@ namespace GemTD.UI
 			trayNote.Show(spare.Count == 0 && !ui.Low);
 			trayNote.Say(inventory.All.Count == 0 ? "Your gems will wait here" : "Every gem is on the field");
 			placed.Say($"{inventory.OnBoard.Count()} of {inventory.BoardSlots}");
+		}
+
+		void RockTool()
+		{
+			rocks.Show(Game.Board != null && Game.Board.RockLimit > 0 && (Best > 0 || ui.Guide.Wants("rock")));
+			if (Game.Board != null) rocksLeft.Say($"{Math.Max(0, Game.Board.RockLimit - Game.Board.RocksPlaced)} left");
 		}
 
 		void Picks()

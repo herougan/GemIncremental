@@ -134,7 +134,9 @@ namespace GemTD.UI
 			bool isNew = def != null && Game.Inventory != null && !Game.Inventory.HasDiscovered(def.Id);
 			VisualElement felt = Ui.Box("card__felt card__felt--gem");
 			if (def != null) felt.Put(Picture(def), Ui.Text(def.Name, "card__big"), Ui.Text($"{Look.Elements(def)}, tier {def.Tier}", "pick__sub"));
-			else felt.Put(Ui.Box("card__gem", Ui.Icon("gem", "icon--xl")), Ui.Text(today == null ? "A gem" : Ui.RewardText(today), "card__big"));
+			else felt.Put(Ui.Box("card__gem", Ui.Icon("gem", "icon--xl")), Ui.Text(today == null || today.RandomGemTier <= 0 ? "A gem" : $"A gem, up to tier {today.RandomGemTier}", "card__big"));
+			// The day's money comes on top of the gem, never instead of it.
+			if (today?.Currency != null) felt.Add(Ui.Text("and " + Ui.RewardText(today), "pick__sub"));
 			string text = $"{(daily.Streak > 0 ? $"Day {daily.Streak + 1} in a row." : "One every day.")}{(isNew ? " You have never owned this one." : "")}";
 			return Card("Today's gem", text, felt, Week(daily), Ui.Btn("Take it", "btn--go btn--wide mt12", () =>
 			{
@@ -148,14 +150,15 @@ namespace GemTD.UI
 		public static VisualElement Week(IDailyGem daily)
 		{
 			VisualElement week = Ui.Box("line");
-			DateTime day = Clock.UtcNow;
+			DateTime day = Clock.UtcNow + Clock.Offset(Clock.UtcNow); // the player's own day, as the calendar counts them
 			for (int i = 0; i < Math.Min(7, daily.Calendar.Count); i++)
 			{
 				Reward reward = daily.Calendar[i];
 				bool known = GemLibrary.TryGet(reward.GemId, out GemDef def);
-				VisualElement picture = known ? Glyph(def, "day__gem", i > 0 && Game.Inventory != null && !Game.Inventory.HasDiscovered(def.Id)) : Ui.Icon(reward.Currency is CurrencyKind kind ? Look.Icon(kind) : "gem", "icon--lg");
-				string below = known ? "T" + def.Tier : reward.Currency != null ? Fmt.Num(reward.Amount) : reward.RandomGemTier > 0 ? "T" + reward.RandomGemTier : "";
-				week.Add(Ui.Box(i == 0 ? "day day--today" : "day", Ui.Text(i == 0 ? "Today" : day.AddDays(i).ToString("ddd", System.Globalization.CultureInfo.InvariantCulture), "small"), picture, Ui.Text(below, "small strong")));
+				VisualElement picture = known ? Glyph(def, "day__gem", i > 0 && Game.Inventory != null && !Game.Inventory.HasDiscovered(def.Id)) : Ui.Icon("gem", "icon--lg");
+				int tier = known ? def.Tier : reward.RandomGemTier;
+				VisualElement extra = reward.Currency is CurrencyKind kind ? Ui.Icon(Look.Icon(kind), "icon--sm") : null;
+				week.Add(Ui.Box(i == 0 ? "day day--today" : "day", Ui.Text(i == 0 ? "Today" : day.AddDays(i).ToString("ddd", System.Globalization.CultureInfo.InvariantCulture), "small"), picture, Ui.Text(tier > 0 ? "T" + tier : "", "small strong"), extra));
 			}
 			return week;
 		}

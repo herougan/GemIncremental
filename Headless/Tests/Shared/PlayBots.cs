@@ -80,6 +80,8 @@ class Beginner
 			global::Play.Tap(badge);
 			return Did(Name(badge));
 		}
+		// Nothing asks for a tap, so what does the gem do if I tap it?
+		if (visited.Add("a gem") && OpenGem(Game.Inventory.OnBoard.OrderBy(g => g.Level).FirstOrDefault())) return true;
 		if (global::Play.Played - lookedAt > 30) { visited.Clear(); lookedAt = global::Play.Played; }
 		return false;
 	}
@@ -215,4 +217,89 @@ class Beginner
 	}
 
 	static string Short(string text) => text.Length > 420 ? text.Substring(0, 420) + "..." : text;
+}
+
+/// <summary>Taps, drags, turns the phone and presses keys without a thought in its head.</summary>
+class Monkey
+{
+	readonly System.Random dice;
+	public int Taps, Drags;
+	public string Last;
+	public Monkey(int seed) => dice = new System.Random(seed);
+
+	static GameUi Ui => global::Play.App;
+	static readonly KeyCode[] keys = { KeyCode.Space, KeyCode.Escape, KeyCode.R, KeyCode.G, KeyCode.F, KeyCode.E, KeyCode.Q, KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3 };
+
+	Vector2Int Tile() => new(dice.Next(-1, Game.Board.Map.Width + 1), dice.Next(-1, Game.Board.Map.Height + 1));
+
+	public void Play(double seconds)
+	{
+		for (double end = global::Play.Played + seconds; global::Play.Played < end;)
+		{
+			Once();
+			global::Play.Pass(dice.Next(1, 12) * 0.1);
+		}
+	}
+
+	void Once()
+	{
+		try { Act(); }
+		catch (Exception e) { global::Play.Fault($"{e.GetType().Name} {e.Message.Split('\n')[0]} after {Last} at {e.StackTrace?.Split('\n').FirstOrDefault(l => l.Contains("GemTD"))?.Trim()}"); }
+	}
+
+	void Act()
+	{
+		switch (dice.Next(20))
+		{
+			case 0:
+				KeyCode key = keys[dice.Next(keys.Length)];
+				Last = $"key {key}";
+				UiSim.Key(Ui.App, key);
+				break;
+			case 1:
+				Last = "turning the phone";
+				(Screen.width, Screen.height) = (Screen.height, Screen.width);
+				Screen.safeArea = new Rect(0, 0, Screen.width, Screen.height);
+				UiSim.Layout(Ui.App, new Rect(0, 0, Ui.Units.x, Ui.Units.y));
+				UiSim.Layout(Ui.Hud.Tray, new Rect(0, 0, Ui.Units.x, 60));
+				UiSim.Scale = Screen.width / Ui.Units.x;
+				break;
+			case 2: case 3: case 4: case 5:
+				Drag();
+				break;
+			case 6: case 7:
+				Vector2Int at = Tile();
+				Last = $"tapping {at}";
+				global::Play.TapTile(at);
+				break;
+			default:
+				List<Button> buttons = global::Play.Buttons().ToList();
+				if (Ui.Cards.Showing) buttons = global::Play.Buttons(Ui.Cards.Layer).ToList();
+				if (buttons.Count == 0) return;
+				Button button = buttons[dice.Next(buttons.Count)];
+				if (Ui.Cards.Name == "wipe" || button.text == "Erase everything") { UiSim.Key(Ui.App, KeyCode.Escape); return; }
+				Last = "tapping " + UiSim.Path(button).Split('>').Last() + " " + UiSim.Texts(button);
+				Taps++;
+				if (dice.Next(3) == 0) global::Play.SlowTap(button); else global::Play.Tap(button);
+				break;
+		}
+	}
+
+	void Drag()
+	{
+		List<GemWell> wells = UiSim.Everything(Ui.Hud.Tray).OfType<GemWell>().Where(w => w.Gem != null).ToList();
+		List<GemInstance> placed = Game.Inventory.OnBoard.ToList();
+		bool tray = wells.Count > 0 && (placed.Count == 0 || dice.Next(2) == 0);
+		if (!tray && placed.Count == 0 || Ui.Cards.Showing) return;
+		VisualElement from = tray ? wells[dice.Next(wells.Count)] : Ui.Field.Surface;
+		Vector2 start = tray ? new Vector2(100, 30) : global::Play.At(placed[dice.Next(placed.Count)].Tile), to = dice.Next(6) == 0 ? new Vector2(120, 30) : global::Play.At(Tile());
+		string kind = dice.Next(2) == 0 ? "touch" : "mouse";
+		Last = $"dragging from {(tray ? "the tray" : "the field")} to {to.x:0},{to.y:0} by {kind}";
+		Drags++;
+		UiSim.Down(from, start, kind);
+		UiSim.Move(from.panel != null ? from : Ui.App, new Vector2(start.x, start.y + 25), kind);
+		global::Play.Pass(dice.Next(1, 40) * 0.1); // held for a while: rounds end, maps change
+		UiSim.Move(Ui.App, to, kind);
+		if (dice.Next(12) == 0) UiSim.Cancel(Ui.App); else UiSim.Up(Ui.App, to, kind);
+	}
 }

@@ -87,7 +87,7 @@ namespace GemTD.UI
 			string reward = Ui.RewardText(goal.Rewards);
 			VisualElement right = goal.Claimed ? Ui.Icon("check") : done ? Ui.Btn("Take", "btn--go", () =>
 			{
-				if (claim(goal)) Owner.Toast("check", string.IsNullOrEmpty(reward) ? goal.Title : "Took " + reward);
+				if (claim(goal)) Owner.Toast("check", string.IsNullOrEmpty(reward) ? goal.Title : Ui.Took(reward));
 				else Owner.Refuse("It can't be taken now");
 				(Owner.Sheet as GoalsSheet)?.Rebuild();
 			}) : null;

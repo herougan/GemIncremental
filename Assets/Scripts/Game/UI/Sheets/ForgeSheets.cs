@@ -46,6 +46,9 @@ namespace GemTD.UI
 			}
 		}
 
+		// The lab's line has a clock in it.
+		public override void Second() => Refresh(Dirty.None);
+
 		static string Line(IForge forge, int inReach)
 		{
 			if (forge is IResearchLab lab)
@@ -57,7 +60,7 @@ namespace GemTD.UI
 			if (inReach > 0) return $"{Fmt.Count(inReach, "upgrade", "upgrades")} in reach";
 			// Nothing affordable: name the price to save for, so the visit still tells something.
 			ForgeNode next = forge.Nodes.Where(n => !n.IsMaxed && forge.IsUnlocked(n)).OrderBy(n => (double)MathsLib.Log10(forge.Cost(n))).FirstOrDefault();
-			return next == null ? forge.Tagline : $"{next.Name}: {Fmt.Num(forge.Cost(next))} {Look.Name(next.Currency)}";
+			return next == null ? forge.Tagline : $"{next.Name}: {Fmt.Num(forge.Cost(next))} {Look.Name(next.Currency, forge.Cost(next) == 1)}";
 		}
 	}
 

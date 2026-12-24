@@ -64,7 +64,7 @@ namespace GemTD.UI
 			Goal step = Step;
 			if (step == null || !Game.Quests.Claim(step)) { ui.Refuse("It can't be taken now"); return; }
 			string got = Ui.RewardText(step.Rewards);
-			if (got != "") ui.Toast("check", "Took " + got);
+			if (got != "") ui.Toast("check", Ui.Took(got));
 			ui.Mark(Dirty.Quests | Dirty.Gems);
 		}
 
