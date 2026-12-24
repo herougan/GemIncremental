@@ -319,11 +319,10 @@ def board(name, opt):
     shoot(os.path.join(final, f'zone_{name}.jpg') if opt.final else os.path.join(opt.out, f'map_{name}{"_top" if opt.top else ""}.jpg'))
 
 
-def traced(name):
-    """Is there a Cycles picture of this zone newer than its models? quick.py marks its own, and those get replaced."""
+def up_to_date(name):
+    """Is Docs/art's picture of this zone newer than its models, whichever renderer made it?"""
     done, folder = os.path.join(ROOT, 'Docs', 'art', f'zone_{name}.jpg'), os.path.join(ART, 'Env', name)
-    if not os.path.exists(done) or Image.open(done).info.get('comment') == b'quick': return False
-    return os.path.getmtime(done) > max(os.path.getmtime(os.path.join(folder, f)) for f in os.listdir(folder))
+    return os.path.exists(done) and os.path.getmtime(done) > max(os.path.getmtime(os.path.join(folder, f)) for f in os.listdir(folder))
 
 
 if __name__ == '__main__':
@@ -349,7 +348,7 @@ if __name__ == '__main__':
     began, longest = time.time(), 0
     for name in ([z for z in PALETTES if z[0] != '_'] if o.names == ['all'] else o.names):
         if o.budget:
-            if traced(name): continue
+            if up_to_date(name): continue
             if time.time() - began + longest > o.budget: sys.exit(3)
         t = time.time()
         (sheet if o.kind == 'sheet' else board)(name, o)

@@ -3,7 +3,7 @@
 ambient, two lamps, exponential-squared fog. No ray tracing, one core, about ten seconds a picture, no render lock needed.
 
 quick.py <zone>|all ... [--size 960x600] [--gems] [--foes] [--top] [--pitch 52] [--turn -14]
---final fills in any Docs/art/zone_<id>.jpg that render.py hasn't made yet.
+--final fills in every Docs/art/zone_<id>.jpg that is missing or older than its models (JPEG comment "quick").
 --sheet shows the pieces side by side instead (also common and projectiles), --only a,b picks some, --spin turns them."""
 import argparse
 import math
@@ -184,4 +184,4 @@ if __name__ == '__main__':
     o = a.parse_args()
     o.size = tuple(int(x) for x in o.size.split('x'))
     for z in ([z for z in R.PALETTES if z[0] != '_'] if o.names == ['all'] else o.names):
-        if not (o.final and R.traced(z)): picture(z, o)
+        if not (o.final and R.up_to_date(z)): picture(z, o)
