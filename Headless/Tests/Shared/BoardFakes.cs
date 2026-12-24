@@ -104,6 +104,9 @@ static class BoardFakes
 		foreach (GameObject old in World.All.ToList()) World.Kill(old);
 		World.Doomed.Clear();
 		foreach (IEntity entity in EntityManager.GetAllEntities()) EntityManager.UnregisterTransform(entity);
+		// Emptied for good, not one by one: a Dictionary fills the holes it's left with first, so what was on the
+		// field last game would decide the order of this one's Towers, and with it who shoots first on a tie.
+		((System.Collections.IDictionary)typeof(EntityManager).GetField("entityTransforms", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null)).Clear();
 		foreach (Type singleton in new[] { typeof(TickManager), typeof(EntityWaveManager), typeof(GameManager), typeof(EntityManager) })
 		{
 			singleton.GetProperty("Instance")?.GetSetMethod(true)?.Invoke(null, new object[] { null });
