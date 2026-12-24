@@ -2,7 +2,7 @@
 """Makes the splash pictures.
 
 splash.py sketch <name>.. [--size 720] [--brush]   a quick look, no Cycles and no lock, to <work>/sk_<name>.jpg
-splash.py render <name>.. [--size 1536] [--samples 24] [--budget 440] [--missing]
+splash.py render <name>.. [--size 1536] [--samples 16] [--budget 440] [--missing]
                                                    Cycles, to <work>/<name>.exr; starts no new one after the budget and then exits with 3
 splash.py paint <name>..                            paints the renders: Assets/Resources/Splash/<name>.jpg and <name>_p.jpg
 splash.py sheet                                     Docs/art/splash.jpg
@@ -23,9 +23,14 @@ sys.path.insert(0, HERE)
 OUT, APP, FULL, WIDE = os.path.join(ROOT, 'Assets', 'Resources', 'Splash'), os.path.join(ROOT, 'Assets', 'AppIcon'), 1920, 1080
 
 
-def crops(name, n):
+def crops(name, c):
+    """The wide and the tall picture out of a square one, 1920 x 1080 and 1080 x 1920 or in proportion."""
     from scenes import CROP
-    cy, cx = CROP[name]; k = WIDE / FULL; y = int(round(np.clip(cy - k / 2, 0, 1 - k) * n)); x = int(round(np.clip(cx - k / 2, 0, 1 - k) * n)); m = int(round(n * k)); return (slice(y, y + m), slice(0, n)), (slice(0, n), slice(x, x + m))
+    n = c.shape[0]; cy, cx, room = CROP[name]; k = WIDE / FULL; h = n * k; y = int(round(np.clip(cy * n - h / 2, 0, n - h))); wide = c[y:y + int(round(h))]
+    th, tw = n * room, n * room * k; x, y = int(round(np.clip(cx * n - tw / 2, 0, n - tw))), int(round((n - th) / 2)); return wide, c[y:y + int(round(th)), x:x + int(round(tw))]
+
+
+def fit(c, w, h): return c if c.shape[:2] == (h, w) else np.clip(cv2.resize(c, (w, h), interpolation=cv2.INTER_AREA if c.shape[0] > h else cv2.INTER_LANCZOS4), 0, 1)
 
 
 def to8(c): return (np.clip(c, 0, 1) * 255 + .5).astype(np.uint8)[..., ::-1]
@@ -43,15 +48,15 @@ def save(path, c, lo=230, hi=430):
 
 def sketch(name, o):
     import paint, scenes, sketch as K, stage
-    t = time.time(); S = stage.Stage(o.size, 1); scenes.SETS[name](S); r = K.sketch(S, o.size // 2 if o.fast else o.size, 2 if o.fast else 1); c, who = scenes.PAINT[name](r, o.size, S.spots())
+    t = time.time(); S = stage.Stage(o.size, 1); S.room = paint.ROOM = scenes.CROP[name][2]; scenes.SETS[name](S); r = K.sketch(S, o.size // 2 if o.fast else o.size, 2 if o.fast else 1); c, who = scenes.PAINT[name](r, o.size, S.spots())
     if o.brush: c = paint.brush(c, who)
-    a, b = crops(name, o.size); wide, tall = c[a], c[b]; h = wide.shape[0]; t2 = cv2.resize(tall, (int(tall.shape[1] * h / tall.shape[0]), h), interpolation=cv2.INTER_AREA)
-    k = c.copy(); cv2.imwrite(os.path.join(o.work, f'sk_{name}.jpg'), to8(np.hstack([wide, t2])), [cv2.IMWRITE_JPEG_QUALITY, 90]); print(name, f'{time.time() - t:.0f}s', flush=True)
+    wide, tall = crops(name, c); h = wide.shape[0]; t2 = cv2.resize(tall, (int(tall.shape[1] * h / tall.shape[0]), h), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(os.path.join(o.work, f'sk_{name}.jpg'), to8(np.hstack([wide, t2])), [cv2.IMWRITE_JPEG_QUALITY, 90]); print(name, f'{time.time() - t:.0f}s', flush=True)
 
 
 def render(name, o):
     import scenes, stage
-    t = time.time(); S = stage.Stage(o.size, o.samples); scenes.SETS[name](S); p = os.path.join(o.work, name); S.shoot(p + '.exr'); json.dump(S.spots(), open(p + '.json', 'w')); print(f'{name} rendered {time.time() - t:.0f}s', flush=True)
+    t = time.time(); S = stage.Stage(o.size, o.samples); S.room = scenes.CROP[name][2]; scenes.SETS[name](S); p = os.path.join(o.work, name); S.shoot(p + '.exr'); json.dump(S.spots(), open(p + '.json', 'w')); print(f'{name} rendered {time.time() - t:.0f}s', flush=True)
 
 
 def app_icon(o):
@@ -67,8 +72,8 @@ def app_icon(o):
 def paintings(name, o):
     if name == 'app_icon': return app_icon(o)
     import paint, scenes, stage
-    t = time.time(); p = os.path.join(o.work, name); r = stage.read(p + '.exr'); c, who = scenes.PAINT[name](r, FULL, json.load(open(p + '.json'))); c = paint.brush(c, who); os.makedirs(OUT, exist_ok=True)
-    a, b = crops(name, FULL); save(os.path.join(OUT, name + '.jpg'), c[a]); save(os.path.join(OUT, name + '_p.jpg'), c[b]); print(f'{name} painted {time.time() - t:.0f}s', flush=True)
+    t = time.time(); p = os.path.join(o.work, name); r = stage.read(p + '.exr'); paint.ROOM = scenes.CROP[name][2]; n = int(round(FULL / paint.ROOM / 8)) * 8; c, who = scenes.PAINT[name](r, n, json.load(open(p + '.json'))); c = paint.brush(c, who, size=paint.ROOM); os.makedirs(OUT, exist_ok=True)
+    wide, tall = crops(name, c); save(os.path.join(OUT, name + '.jpg'), fit(wide, FULL, WIDE)); save(os.path.join(OUT, name + '_p.jpg'), fit(tall, WIDE, FULL)); print(f'{name} painted {time.time() - t:.0f}s', flush=True)
 
 
 def sheet(names):
@@ -81,7 +86,7 @@ def sheet(names):
 
 if __name__ == '__main__':
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument('do', choices=('sketch', 'render', 'paint', 'sheet')); a.add_argument('names', nargs='*'); a.add_argument('--work', default='/tmp/a2d/splash')
-    a.add_argument('--size', type=int, default=0); a.add_argument('--samples', type=int, default=24); a.add_argument('--budget', type=float, default=440); a.add_argument('--brush', action='store_true'); a.add_argument('--fast', action='store_true'); a.add_argument('--missing', action='store_true'); o = a.parse_args()
+    a.add_argument('--size', type=int, default=0); a.add_argument('--samples', type=int, default=16); a.add_argument('--budget', type=float, default=440); a.add_argument('--brush', action='store_true'); a.add_argument('--fast', action='store_true'); a.add_argument('--missing', action='store_true'); o = a.parse_args()
     os.makedirs(o.work, exist_ok=True); from scenes import SETS
     names = list(SETS) if not o.names or o.names == ['all'] else o.names; o.size = o.size or (720 if o.do == 'sketch' else 1536); t = time.time()
     if o.do == 'sheet': sheet([n for n in names if n != 'app_icon']); sys.exit()

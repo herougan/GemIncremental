@@ -1,7 +1,9 @@
 """The splash pictures: for each one a set (what stands where, posed and lit) and a painting (sky, air, light, colour).
 
-The camera stands at y = 0 and looks along +y. Pictures are composed as a square; the wide picture is its middle band
-and the tall one its middle column, so what matters stays inside the middle.
+The camera stands at y = 0 and looks along +y. Pictures are composed as a square; the wide picture is a band of it and the
+tall one its middle column. The interface writes a zone's name on a plate over the lower middle (about 73 to 84% of the way
+down on a desktop), and shows victory and defeat as a 3:1 strip from the middle, so faces and gems stay clear of the one
+and inside the other. `room` makes space for that: it widens the lens without touching the painting's coordinates.
 """
 import math
 import random
@@ -13,9 +15,10 @@ import paint as P
 SETS, PAINT, CROP = {}, {}, {}
 
 
-def scene(name, land=.55, port=.5):
-    """land: height of the middle of the wide crop; port: x of the middle of the tall one."""
-    def keep(fn): SETS[name] = fn; CROP[name] = (land, port); return fn
+def scene(name, land=.55, port=.5, room=1.):
+    """land: height of the middle of the wide crop; port: x of the middle of the tall one. room below 1 shrinks the scene
+    to that share of the square, and the tall crop then takes just that share, so it stays as large as ever."""
+    def keep(fn): SETS[name] = fn; CROP[name] = (land, port, room); return fn
     return keep
 
 
@@ -26,12 +29,17 @@ def painting(name):
 
 def look(S, h=.8, up=6.5, fov=50, x=0, y=0, turn=0, roll=0, far=60, **k):
     """From (x, y, h), tilted up by `up` degrees and turned right by `turn`."""
-    a, b = math.radians(up), math.radians(turn); S.camera((x, y, h), (x + math.sin(b) * math.cos(a) * 10, y + math.cos(b) * math.cos(a) * 10, h + math.sin(a) * 10), fov, roll, far=far, **k)
+    a, b = math.radians(up), math.radians(turn); fov = math.degrees(2 * math.atan(math.tan(math.radians(fov / 2)) / S.room)); S.camera((x, y, h), (x + math.sin(b) * math.cos(a) * 10, y + math.cos(b) * math.cos(a) * 10, h + math.sin(a) * 10), fov, roll, far=far, **k)
 
 
 def fire(pic, at, to, col, hot='#ffffff', k=1., bend=.0, width=.0045):
     """The little gem shoots back: a streak that ends in a burst."""
     g = at['gem']; a = (g[0] + (to[0] - g[0]) * .12, g[1] + (to[1] - g[1]) * .12); pic = P.trail(pic, a, to, col, k, width, bend, hot); pic = P.glow(pic, to, .028, col, 1.5 * k); return P.glow(pic, to, .010, hot, 2.2 * k)
+
+
+def hero(S, zone, id, x, y, col, power, yaw=0, lit=1.3, scale=.95, up=.28):
+    """The zone's little gem, on a build tile of its own, up where the name plate can't cover it."""
+    S.prop(zone, 'buildable', x, y, up); z = up + .14; S.gem(id, x, y, z, yaw, scale, lit=lit * .62); S.lamp(col, power, (x, y - .35, z + 1.05)); S.mark('gem', (x, y, z + .55))
 
 
 # poses, in degrees: see Stage.put
@@ -61,7 +69,7 @@ def scatter(S, zone, pieces, n, xs, ys, z=0, scale=(1, 1.6), seed=1, gap=0, **k)
 
 # ================================================================ 1 Mystic Forest
 
-@scene('zone_forest', land=.56)
+@scene('zone_forest', land=.592, room=.85)
 def _(S):
     S.ambient(('#86b7b0', '#4f7468', '#33402c'), .5)
     S.tiles('forest', ['#####..#####', '####....####', '####....####', '###.....####', '####....####', '####.....###', '#####....###', '####.....###', '###......###', '###.....####', '####....####', '####...#####'], -5.5, 3)
@@ -76,7 +84,7 @@ def _(S):
     for x, y, s in ((-3.6, 5.8, 1.5), (3.7, 6.7, 1.5), (-3.4, 8.7, 1.4), (4.1, 9.6, 1.7)): S.prop('forest', 'prop_3', x, y, .42, x * 50, s * .8)
     S.prop('forest', 'prop_2', 3.1, 5.0, .42, 30, 1.5); S.prop('forest', 'prop_6', -3.9, 7.4, .42, -30, 1.4)
     for x, y, z, s, a in ((-1.9, 2.1, -.1, 1.9, 0), (1.95, 2.0, -.15, 2., 70), (-1.1, 1.5, -.5, 1.2, 30), (1.25, 1.4, -.55, 1.2, 120)): S.prop('forest', 'prop_2', x, y, z, a, s, shade=.22)
-    S.gem('ruby', .55, 5.3, 0, 20, .95, lit=1.3); S.lamp('#ff5a50', 20, (.55, 5.0, 1.05)); S.mark('gem', (.55, 5.1, .55)); S.mark('eyes', (.1, 11.3, 3.0))
+    hero(S, 'forest', 'ruby', .55, 5.6, '#ff5a50', 20, 20, 1.3); S.mark('eyes', (.1, 11.3, 3.0))
     S.sun('#ffdf9a', 4.2, (.62, -.42, -.72), 2); S.spot('#ffe9b0', 2600, (-6, 5, 11), (0, 12, 3.2), 34, .8, .6); S.area('#5fd0b0', 260, (6, 9, 6), (0, 12, 2.5), 4); S.spot('#ffd9a0', 900, (-1.5, 5, 1.6), (0, 12, 3), 26, .9, .5); S.mark('hit', (-.95, 11, 2.0))
     look(S, .95, 7.6, 54)
 
@@ -95,7 +103,7 @@ def _(r, n, at):
 
 # ================================================================ 2 Orchard Uprising
 
-@scene('zone_orchard', land=.56)
+@scene('zone_orchard', land=.578, room=.85)
 def _(S):
     S.ambient(('#9cc8f0', '#a9a08a', '#7a6a40'), .75)
     S.ground(['#6fae3a', '#7dbb3f', '#63a036', '#86c24a'], (-50, 50), (-2, 80), 0, 1.6, .12, shape=lambda x, y: .05 * max(0, y - 14) + .35 * math.sin(x * .25) * (y > 12) + (.35 if abs(x) > 3.4 and y < 14 else 0))
@@ -110,7 +118,7 @@ def _(S):
     for i in range(9): S.prop('orchard', 'prop_6', -11 + i * 2.8, 16.4 + (i % 2) * .2, .35, 0, 2.6)
     for x, y, s, a in ((-2.1, 3.3, 1.75, 20), (2.3, 3.5, 1.8, -20), (-2.9, 4.8, 1.8, 40), (3.3, 5.4, 1.9, 0), (3.9, 7.6, 1.8, 30)): S.prop('orchard', 'prop_2', x, y, .2, a, s)
     S.prop('orchard', 'prop_3', -3.1, 6.4, .35, 10, 1.6); S.prop('orchard', 'prop_3', 4.6, 9.2, .35, 60, 1.6)
-    S.gem('emerald', .42, 4.9, .06, 0, .95, lit=.75); S.lamp('#60ffa0', 10, (.42, 4.7, 1.0)); S.mark('gem', (.42, 4.4, .55))
+    hero(S, 'orchard', 'emerald', .42, 5.6, '#60ffa0', 10, 0, .75)
     S.sun('#fff0c0', 4.6, (.55, .55, -.62), 1.5); S.area('#ffd890', 320, (-7, 15, 8), (0, 12, 4), 4)
     look(S, .9, 8.6, 54)
 
@@ -128,7 +136,7 @@ def _(r, n, at):
 
 # ================================================================ 3 Sunken Desert
 
-@scene('zone_desert', land=.56)
+@scene('zone_desert', land=.592, room=.85)
 def _(S):
     S.ambient(('#9a7a9a', '#a8745a', '#7a4630'), .42)
     dune = lambda x, y: .5 * math.sin(x * .35 + y * .2) * min(1, max(0, (abs(x) - 1.6) / 3)) + .045 * max(0, y - 14) * (1 + .5 * math.sin(x * .3))
@@ -141,7 +149,7 @@ def _(S):
     S.foe('vulture', -3.6, 11, 4.6, 24, 1.5, pose=wings(16)); S.foe('vulture', 4.4, 14, 5.8, -30, 1.4, pose=wings(-14)); S.foe('tomb_raider', -4.1, 10.4, .1, 34, 1.5, pose=run(40, 50))
     S.prop('desert', 'prop_5', 4.5, 8.6, -.1, 30, 2.4); S.prop('desert', 'prop_4', 2.6, 5.2, -.05, 0, 1.2); S.prop('desert', 'prop_2', -3.6, 6.8, 0, 20, 1.8)
     S.prop('desert', 'prop_1', -8, 14, 0, 40, 4.2); S.prop('desert', 'prop_1', 8.6, 15, 0, 100, 4.4)
-    S.gem('sapphire', -.5, 5.3, .05, 10, .95, lit=1.3); S.lamp('#5aa0ff', 30, (-.5, 5.0, 1.1)); S.mark('gem', (-.5, 5.3, .55)); S.mark('hit', (.75, 11.4, 2.3)); S.mark('head', (0, 12.6, 4.4))
+    hero(S, 'desert', 'sapphire', -.5, 5.6, '#5aa0ff', 30, 10, 1.3); S.mark('hit', (.75, 11.4, 2.3)); S.mark('head', (0, 12.6, 4.4))
     S.sun('#ffb464', 4.4, (.12, -1, -.30), 1.5); S.area('#ffcf90', 220, (-6, 4, 5), (0, 12, 3), 4); S.area('#40d8d0', 120, (0, 8.5, .2), (0, 12, 3.4), 2)
     look(S, .85, 7.9, 54)
 
@@ -160,7 +168,7 @@ def _(r, n, at):
 
 # ================================================================ 4 The Hive
 
-@scene('zone_hive', land=.56)
+@scene('zone_hive', land=.578, room=.85)
 def _(S):
     S.ambient(('#a05a30', '#5a2f28', '#2a1420'), .45)
     S.tiles('hive', ['..........', '..........', '###....###', '##.....###', '###....###', '###.....##', '##......##', '###....###', '###....###', '####...###'], -5, 3.4)
@@ -181,7 +189,7 @@ def _(S):
     for x, y, a, s in ((-3.3, 5.6, 20, 1.5), (3.4, 6.2, -10, 1.6), (-3.9, 7.9, 60, 1.6)): S.prop('hive', 'prop_2', x, y, .42, a, s)
     S.prop('hive', 'prop_6', 3.6, 7.8, .42, 0, 1.6); S.prop('hive', 'prop_4', -2.7, 4.8, .3, 10, 1.4); S.prop('hive', 'prop_5', 4.6, 7.4, .4, -20, 2)
     for x, y, z, s in ((-3.4, 6, 6.2, 2.6), (3.6, 7, 6.8, 3), (-1.6, 9, 8.4, 3), (1.4, 8, 7.9, 2.4), (-5.4, 9, 7.4, 3.6), (5.8, 10, 8, 3.8)): S.prop('hive', 'prop_1', x, y, z, 0, s, tilt=(180, 0), shade=.35)
-    S.gem('amethyst', -.35, 5.1, 0, 0, .95, lit=1.2); S.lamp('#b070ff', 24, (-.35, 4.8, 1.05)); S.mark('gem', (-.35, 4.8, .55)); S.mark('heart', (0, 18, 4.6))
+    hero(S, 'hive', 'amethyst', -.35, 5.6, '#b070ff', 24, 0, 1.2); S.mark('heart', (0, 18, 4.6))
     S.area('#ffb040', 1300, (0, 17, 5.4), (0, 9, 2), 5); S.spot('#fff0d8', 1500, (-3.5, 4.5, 6.5), (0, 12.3, 3.7), 26, .8, .5); S.area('#a050ff', 260, (6, 7, 1.5), (0, 12, 2.5), 3)
     look(S, .9, 9, 54)
 
@@ -198,7 +206,7 @@ def _(r, n, at):
 
 # ================================================================ 5 Atlantic Deep
 
-@scene('zone_ocean', land=.55)
+@scene('zone_ocean', land=.592, room=.85)
 def _(S):
     S.ambient(('#4fb0c8', '#1f6078', '#123848'), .5)
     S.ground(['#8fae9a', '#7da292', '#a0b8a0', '#6f988e'], (-50, 50), (-2, 70), 0, 1.4, .10, shape=lambda x, y: .28 * math.sin(x * .5 + y * .25) * min(1, max(0, (abs(x) - 1.5) / 3)) + .03 * max(0, y - 14))
@@ -210,7 +218,7 @@ def _(S):
     scatter(S, 'ocean', ['prop_1', 'prop_2', 'prop_5', 'prop_2'], 16, (-9, 9), (10, 20), 0, (1.6, 3.2), 5, 3.8)
     for x, y, k, s, a in ((-3.3, 4.6, 'prop_1', 2.2, 10), (3.4, 4.9, 'prop_2', 2.4, 0), (-3.9, 6.6, 'prop_5', 1.9, 0), (3.6, 6.9, 'prop_5', 1.8, 60), (4.4, 7.8, 'prop_1', 2.5, 30)): S.prop('ocean', k, x, y, 0, a, s)
     for x, y, s, a in ((-2.2, 2.4, 2.4, 0), (2.3, 2.3, 2.5, 40), (-3.0, 3.2, 3.4, 70)): S.prop('ocean', 'prop_2', x, y, -.4, a, s, shade=.18)
-    S.gem('topaz', .62, 5.2, 0, 0, .95, lit=1.4); S.lamp('#ffd050', 34, (.62, 4.9, 1.0)); S.mark('gem', (.62, 5.2, .55)); S.mark('sting', (2.7, 9.2, 3.45)); S.mark('lure', (1.6, 10.6, 5.2))
+    hero(S, 'ocean', 'topaz', .62, 5.6, '#ffd050', 34, 0, 1.4); S.mark('sting', (2.7, 9.2, 3.45)); S.mark('lure', (1.6, 10.6, 5.2))
     S.spot('#c8fff0', 5200, (-3, 7, 17), (.3, 12, 2.6), 34, .9, .8); S.sun('#8fe0f0', 1.3, (.3, .3, -1), 8); S.area('#30a0d0', 420, (7, 8, 3), (0, 12, 3), 4)
     look(S, .8, 9, 54)
 
@@ -228,7 +236,7 @@ def _(r, n, at):
 
 # ================================================================ 6 Marble and Gold
 
-@scene('zone_marble', land=.56)
+@scene('zone_marble', land=.592, room=.85)
 def _(S):
     S.ambient(('#d8d4e4', '#c0ac94', '#8a7058'), .5)
     for j in range(26):
@@ -243,7 +251,7 @@ def _(S):
         for k in (-1, 1): S.foe('gold_centurion', k * 3.15, 10.2 + j * 3.1, 0, -k * (14 - j), 1.55)
     S.foe('coin_mimic', -2.1, 7.0, .1, 24, 1.45, pose=dict(LegL=(40, 0, 0), LegR=(-40, 0, 0), Head=(-14, 0, 0))); S.foe('marble_hound', 2.0, 8.0, 0, -22, 1.5, pose=gallop(30)); S.foe('cherub', -2.8, 10.6, 4.3, 24, 1.35, pose=wings(16)); S.foe('cherub', 3.2, 13, 5.6, -22, 1.35, pose=wings(-10))
     S.prop('marble', 'prop_4', -3.4, 5.6, 0, 20, 1.6); S.prop('marble', 'prop_4', 3.5, 6.2, 0, -30, 1.8); S.prop('marble', 'prop_3', 3.6, 4.4, 0, -20, 1.7); S.prop('marble', 'prop_2', -3.5, 4.3, 0, 0, 1.8)
-    S.gem('garnet', -.4, 5.3, 0, 10, .95, lit=.9); S.lamp('#ff5070', 14, (-.4, 5.0, 1.05)); S.mark('gem', (-.4, 5.3, .55)); S.mark('door', (0, 31, 6))
+    hero(S, 'marble', 'garnet', -.4, 5.6, '#ff5070', 14, 10, .9); S.mark('door', (0, 31, 6))
     S.sun('#ffe2b0', 4.8, (.72, .28, -.62), 1.5); S.area('#fff0d0', 1500, (0, 27, 8), (0, 10, 1), 7); S.area('#a0b0ff', 200, (6, 5, 3), (0, 13, 3), 4)
     look(S, .8, 8.6, 54)
 
@@ -260,7 +268,7 @@ def _(r, n, at):
 
 # ================================================================ 7 Frozen Reach
 
-@scene('zone_ice', land=.55)
+@scene('zone_ice', land=.578, room=.85)
 def _(S):
     S.ambient(('#4a7ac8', '#3a5a9a', '#2a3a70'), .55)
     S.ground(['#cfe2f8', '#bcd6f4', '#e2eefc', '#aac8ee'], (-50, 50), (-2, 80), .16, 1.6, .10, shape=lambda x, y: (-.4 if abs(x + .4 * math.sin(y * .4)) < 2.1 and y < 16 else .30 * min(1, (abs(x) - 1.6) / 3)) + .05 * max(0, y - 15))
@@ -271,7 +279,7 @@ def _(S):
     for x, y, s in ((-7.6, 13, 4.2), (7.4, 14, 4.6), (-10, 18, 5), (10.6, 19, 5.4), (-5, 22, 5), (5.2, 21, 5.4), (-14, 25, 6), (14, 26, 6), (0, 28, 6)): S.prop('ice', 'prop_1', x, y, .3, x * 20, s)
     for x, y, s, a in ((4.6, 12.6, 3.4, 0), (-4.4, 11.8, 2.8, 30), (3.7, 5.4, 1.5, 20), (-3.6, 4.6, 1.5, 60)): S.prop('ice', 'prop_2', x, y, .1, a, s)
     S.prop('ice', 'prop_5', 3.4, 6.6, .2, 200, 2.3); S.lamp('#ffb050', 60, (3.0, 6.3, 1.9)); S.prop('ice', 'prop_4', 5.0, 9.6, .2, -30, 2.4); S.lamp('#ff9040', 50, (4.4, 8.7, .8)); S.prop('ice', 'prop_3', -3.7, 6.4, .2, 24, 1.6)
-    S.gem('ruby', .4, 5.2, 0, 10, .95, lit=1.5); S.lamp('#ff5a40', 40, (.4, 4.9, 1.05)); S.mark('gem', (.4, 5.2, .55)); S.mark('lamp', (3.1, 6.6, 1.72))
+    hero(S, 'ice', 'ruby', .4, 5.6, '#ff5a40', 40, 10, 1.5); S.mark('lamp', (3.1, 6.6, 1.72))
     S.sun('#8fc0ff', 2.0, (-.5, .35, -.8), 3); S.area('#50ffc0', 900, (-5, 18, 12), (0, 11, 3), 6); S.spot('#cfe8ff', 1700, (5, 5, 9), (0, 12.4, 3.6), 32, .8, .6); S.area('#c060ff', 420, (7, 15, 7), (0, 12, 4), 4)
     look(S, .85, 8.8, 54)
 
@@ -299,7 +307,7 @@ def timber(S, a, b, w=.35, col='#4a3040', **k):
     p = [q + s * u + t * v for q in (a, b) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; return S.mesh([tuple(q) for q in p], [(0, 1, 2, 3), (7, 6, 5, 4), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], col, 'Wood', **k)
 
 
-@scene('zone_haunted', land=.55)
+@scene('zone_haunted', land=.592, room=.85)
 def _(S):
     S.ambient(('#3a3470', '#2a2248', '#1a1228'), .5)
     S.tiles('haunted', ['.............'] * 17, -6, 1.5, 0, floors=('floor', 'floor', 'floor_2', 'floor_3'))
@@ -325,7 +333,7 @@ def _(S):
     S.foe('creepy_doll', 1.9, 7.4, 0, -20, 1.4, pose=dict(ArmL=(-70, 0, 10), ArmR=(-70, 0, -10), Head=(0, 0, 18))); S.foe('attic_rat', 1.25, 5.9, 0, -30, 1.15, pose=gallop(20)); S.foe('candle_wisp', -2.2, 8.3, .1, 16, 1.4); S.lamp('#ffb040', 70, (-2.0, 7.7, 1.7)); S.foe('jack_in_box', 3.4, 9.2, 0, -22, 1.5, pose=dict(Head=(0, 0, -16), Seg1=(0, 0, -8)))
     for p, x, y, a, s in (('prop_1', -4.9, 12.5, 14, 3.4), ('source', 5.4, 15, -18, 3.5), ('prop_3', -4.4, 9.4, 40, 2), ('rock', 4.6, 10.6, -24, 1.9), ('prop_4', 3.3, 5.8, -20, 1.5), ('prop_6', -5.8, 15.5, 40, 2.4), ('prop_5', 4.6, 7.4, -40, 2.4)): S.prop('haunted', p, x, y, 0, a, s)
     S.prop('haunted', 'prop_2', -3.35, 5.4, 0, 0, 1.9); S.lamp('#ffa040', 44, (-3.1, 5.0, 2.2)); S.prop('haunted', 'prop_2', 2.7, 2.7, -.3, 0, 1.8, shade=.4); S.lamp('#50ffb0', 90, (4.9, 14.0, 2.4))
-    S.gem('heliodor', -.35, 5.4, 0, 0, .95, lit=1.4); S.lamp('#ffc040', 46, (-.35, 5.0, .9)); S.mark('gem', (-.35, 5.4, .55)); S.mark('window', (wx, W, wz)); S.mark('candle', (-3.35, 5.4, 1.9)); S.mark('wisp', (-2.2, 8.3, 1.2)); S.mark('door', (5.2, 14.4, 2.6))
+    hero(S, 'haunted', 'heliodor', -.35, 5.6, '#ffc040', 46, 0, 1.4); S.mark('window', (wx, W, wz)); S.mark('candle', (-3.0, 5.4, 1.55)); S.mark('wisp', (-2.2, 8.3, 1.2)); S.mark('door', (5.2, 14.4, 2.6))
     S.spot('#ffb060', 1500, (.3, 6.2, .5), (-.1, 12, 3.2), 62, .6, .12); S.spot('#9ab8ff', 7000, (wx + 4, W + 9, wz + 8), (-1.4, 10, 0), 20, .3, .2); S.area('#5060ff', 260, (6, 8, 7), (0, 12, 3), 4)
     look(S, .8, 9.2, 54, roll=1.5)
 
@@ -343,7 +351,7 @@ def _(r, n, at):
 
 # ================================================================ 9 Security Zone
 
-@scene('zone_security', land=.56)
+@scene('zone_security', land=.592, room=.85)
 def _(S):
     S.ambient(('#33436a', '#2a3048', '#1a1c2a'), .55)
     S.tiles('security', ['...........'] * 16, -5, 1.5, 0, floors=('floor', 'floor', 'floor_2', 'floor_3'))
@@ -354,7 +362,7 @@ def _(S):
     for i, (x, y) in enumerate(((-3.0, 9.0), (-4.2, 10.6), (3.1, 9.2), (4.3, 10.8))): S.foe('riot_shield', x, y, 0, -x * 5, 1.7, pose=walk(20 if i % 2 else -20))
     S.foe('guard_dog', -1.6, 6.9, 0, 24, 1.5, pose=gallop(38)); S.area('#ffe0c0', 130, (-1.5, 3.5, 3), (0, 8, .6), 2); S.foe('security_guard', 2.1, 7.4, 0, -18, 1.5, pose=dict(ArmR=(-60, 0, -8), LegL=(-8, 0, 0), Head=(0, 0, 8))); S.foe('smoke_bomber', -4.6, 8.0, 0, 34, 1.6, pose=dict(ArmR=(0, 0, -140))); S.foe('apc', 6.2, 13.2, 0, -30, 2.2)
     S.prop('security', 'prop_2', 3.5, 5.4, 0, -14, 1.7); S.prop('security', 'prop_3', -3.5, 5.2, 0, 10, 1.6); S.prop('security', 'prop_5', -4.2, 6.9, 0, 24, 2); S.prop('security', 'prop_6', 5.0, 8.4, 0, -34, 2.3); S.prop('security', 'prop_4', -5.4, 12.6, 0, 24, 3.2); S.prop('security', 'rock', 4.0, 7.2, 0, 20, 1.5)
-    S.gem('emerald', .45, 5.3, 0, 0, .95, lit=1.3); S.lamp('#50ff9a', 26, (.45, 5.0, 1.05)); S.mark('gem', (.45, 5.3, .55)); S.mark('hit', (-.5, 10.6, 1.9)); S.mark('gate', (-.4, 19.6, 4)); S.mark('eyeL', (-.5, 10.6, 3.7)); S.mark('eyeR', (.9, 10.6, 3.7)); S.mark('muzzle', (.9, 9.4, 3.8))
+    hero(S, 'security', 'emerald', .45, 5.6, '#50ff9a', 26, 0, 1.3); S.mark('hit', (-.5, 10.6, 1.9)); S.mark('gate', (-.4, 19.6, 4)); S.mark('eyeL', (-.5, 10.6, 3.7)); S.mark('eyeR', (.9, 10.6, 3.7)); S.mark('muzzle', (.9, 9.4, 3.8))
     for x, y, z in ((-3.4, 18.6, 5.6), (2.6, 18.6, 5.6), (0, 18.4, 2)): S.lamp('#ff2a20', 320, (x, y, z))
     S.spot('#dfe8ff', 5200, (-6.0, 15, 5.4), (0, 9, 0), 40, .6, .3); S.spot('#e8f0ff', 6500, (6.2, 5.5, 10), (0, 12.4, 2.6), 30, .7, .5); S.area('#ff3a28', 900, (-7, 15, 5), (0, 12, 2.5), 3); S.area('#4a70ff', 380, (7, 8, 2), (0, 12, 2), 4)
     look(S, .8, 7.6, 54)
@@ -378,7 +386,7 @@ def _(r, n, at):
 
 # ================================================================ 10 Mad Laboratory
 
-@scene('zone_techno', land=.56)
+@scene('zone_techno', land=.592, room=.85)
 def _(S):
     S.ambient(('#4a4aa8', '#38347a', '#20204a'), .5)
     S.tiles('techno', ['....####', '###....###', '###....###', '###....###', '##.....###', '##......##', '###....###', '###.....##', '##......##', '###....###', '###....###', '####..####'], -5, 3); S.tiles('techno', ['##############'] * 4, -7, 15, 0)
@@ -386,7 +394,7 @@ def _(S):
     for x, y, s in ((-4.6, 12.6, 4.3), (4.7, 12.8, 4.3), (-8, 18, 5), (8, 18, 5)): S.prop('techno', 'prop_1', x, y, .4, 0, s); S.mark(f'coil{"L" if x < 0 else "R"}{"" if abs(x) < 6 else 2}', (x, y, .4 + s * 1.0))
     S.foe('big_mech', -3.0, 10.0, 0, 22, 1.65, pose=walk(20, ArmR=(-70, 0, -20))); S.foe('robot_walker', 2.1, 7.7, 0, -20, 1.4, pose=run(40, 50)); S.foe('saw_roller', -1.75, 6.5, 0, 30, 1.25); S.foe('missile_bush', 3.2, 9.6, 0, -18, 1.55); S.foe('scout_drone', 2.9, 10.5, 4.7, -18, 1.8, tilt=(10, 8)); S.foe('scout_drone', -2.9, 11.6, 5.6, 14, 1.7, tilt=(-6, -10))
     for p, x, y, a, s in (('prop_2', -3.9, 7.4, 20, 2), ('prop_3', 3.7, 6.2, -10, 1.6), ('prop_5', -3.6, 5.2, 34, 1.6), ('prop_4', 4.4, 8.4, -40, 2.4), ('prop_6', -5.2, 9.6, 10, 2.4), ('prop_2', 5.6, 10.4, -10, 2.4)): S.prop('techno', p, x, y, .42, a, s)
-    S.gem('citrine', .35, 5.3, 0, 0, .95, lit=1.4); S.lamp('#ffc030', 40, (.35, 5.0, 1.05)); S.mark('gem', (.35, 5.3, .55)); S.mark('portal', (0, 19, 4.6)); S.mark('hair', (0, 11.8, 5.3))
+    hero(S, 'techno', 'citrine', .35, 5.6, '#ffc030', 40, 0, 1.4); S.mark('portal', (0, 19, 4.6)); S.mark('hair', (0, 11.8, 5.3))
     S.area('#30e8ff', 2300, (0, 18, 5), (0, 9, 1.5), 5); S.area('#ff40b0', 800, (-7, 9, 4), (0, 12, 3), 3); S.spot('#e8e0ff', 2000, (4.5, 5, 7), (0, 12, 3.2), 32, .8, .5); S.lamp('#80ffff', 260, (0, 10.6, 6.0)); S.lamp('#ff50c0', 60, (4, 6.5, 2))
     look(S, .85, 8.6, 54)
 
@@ -405,7 +413,7 @@ def _(r, n, at):
 
 # ================================================================ 11 False Beings
 
-@scene('zone_false_beings', land=.56)
+@scene('zone_false_beings', land=.578, room=.85)
 def _(S):
     S.ambient(('#f0c0c8', '#d08a98', '#a05a70'), .6)
     r = random.Random(11); plan = ['  ..#..  ', ' ##....# ', '##....## ', ' ##...###', '##....## ', '###....##', '##....###', ' ##....# ', '##.....##', ' ##...## ', '  #...#  ']; S.tiles('false_beings', plan, -4, 3.2)
@@ -416,7 +424,7 @@ def _(S):
     S.foe('the_first_draft', 0, 12.4, 0, 0, 3.05, pose=dict(ArmL=(-20, 0, 96), ArmR=(-50, 0, -36), LegL=(-20, 0, 0), LegR=(14, 0, 0), Body=(4, 0, -4)))
     S.foe('mirror_self', -3.2, 9.2, .4, 22, 1.7, pose=dict(ArmL=(0, 0, 60))); S.foe('amalgamate', 2.5, 8.4, 0, -20, 1.6, pose=walk(24, 50)); S.foe('homunculus', -1.3, 6.8, 0, 20, 1.3, pose=dict(ArmL=(-90, 0, 6), ArmR=(-86, 0, -6), LegL=(18, 0, 0), LegR=(-18, 0, 0))); S.foe('stitched_angel', 3.3, 11.2, 4.4, -18, 1.6, pose=wings(20)); S.foe('faceless', -4.6, 12.6, .4, 20, 1.9, pose=dict(ArmL=(-20, 0, 20))); S.foe('chimera', 4.4, 12.4, .4, -26, 1.9, pose=dict(LegFR=(-24, 0, 0)))
     for p, x, y, a, s in (('prop_2', 3.3, 5.6, -10, 1.8), ('prop_4', -4.4, 7.2, 24, 2), ('prop_6', -4.2, 13.4, 0, 3.6), ('prop_1', 3.9, 8.0, -20, 1.8), ('prop_5', -3.4, 5.2, 20, 1.6), ('source', .6, 18.6, 0, 5.4), ('prop_6', 5.4, 16, 0, 4)): S.prop('false_beings', p, x, y, .4, a, s)
-    S.gem('aquamarine', .3, 5.3, 0, 0, .95, lit=1.1); S.lamp('#40e0ff', 26, (.3, 5.0, 1.05)); S.mark('gem', (.3, 5.3, .55)); S.mark('head', (0, 12.4, 3.4))
+    hero(S, 'false_beings', 'aquamarine', .3, 5.6, '#40e0ff', 26, 0, 1.1); S.mark('head', (0, 12.4, 3.4))
     S.sun('#fff0e4', 3.6, (.5, .5, -.8), 3); S.area('#ff90b0', 700, (-6, 17, 7), (0, 12, 3), 5); S.area('#70d0ff', 300, (6, 7, 2), (0, 12, 2.5), 4)
     look(S, .85, 8.2, 54, roll=-2.5)
 
@@ -431,7 +439,7 @@ def _(r, n, at):
 
 # ================================================================ 12 The Last Fire
 
-@scene('zone_hell', land=.55)
+@scene('zone_hell', land=.578, room=.85)
 def _(S):
     S.ambient(('#7a2a20', '#5a2018', '#ff6a20'), .35)
     S.tiles('hell', ['####..####', '####..####', '###....###', '###....###', '##.....###', '##......##', '###....###', '###.....##', '##......##', '###....###', '###....###', '####..####'], -5, 3, walls=('wall', 'wall', 'wall_2'), floors=('floor', 'floor_2', 'floor_3', 'floor_3'))
@@ -442,7 +450,7 @@ def _(S):
     S.foe('pit_lord', -3.4, 9.6, 0, 20, 1.75, pose=walk(16)); S.foe('brute_demon', 3.2, 10.2, 0, -20, 1.8, pose=dict(ArmL=(-60, 0, 30), ArmR=(-60, 0, -30))); S.foe('hellhound', 1.9, 7.0, 0, -24, 1.45, pose=gallop(36)); S.foe('imp', -1.6, 7.6, 1.0, 24, 1.3, pose=wings(26, ArmR=(-120, 0, 0))); S.foe('imp', 3.0, 12, 5.0, -24, 1.4, pose=wings(-10)); S.foe('imp', -3.4, 13.4, 5.9, 24, 1.3, pose=wings(20)); S.foe('lava_slug', -2.1, 5.9, 0, 26, 1.2)
     for p, x, y, z, a, s in (('prop_4', -4.7, 12.2, .4, 20, 2.6), ('prop_4', 4.9, 12.4, .4, -20, 2.6), ('prop_5', -2.9, 12.0, 0, 0, 2.7), ('prop_5', 2.9, 12.0, 0, 0, 2.7), ('prop_2', -7.6, 14, 0, 0, 5), ('prop_2', 7.8, 14.6, 0, 60, 5.4), ('prop_2', -5.6, 18, 0, 30, 6.4), ('prop_2', 5.8, 18.6, 0, 10, 6), ('prop_3', -11, 40, -1, 0, 17), ('prop_3', 19, 46, -1, 60, 17), ('prop_6', -3.6, 6.8, .4, 0, 1.9), ('prop_6', 3.9, 7.6, .4, 40, 2), ('prop_1', 3.6, 5.4, .4, 0, 1.9), ('prop_1', -3.4, 4.8, .4, 60, 1.8)): S.prop('hell', p, x, y, z, a, s)
     for x, y in ((-2.9, 11.5), (2.9, 11.5)): S.lamp('#ff8020', 160, (x, y, 3.0))
-    S.gem('diamond', .3, 5.3, 0, 0, .95, lit=1.3); S.lamp('#a0d8ff', 46, (.3, 5.0, 1.05)); S.mark('gem', (.3, 5.3, .55)); S.mark('hit', (-.3, 12, 3.1))
+    hero(S, 'hell', 'diamond', .3, 5.6, '#a0d8ff', 46, 0, 1.3); S.mark('hit', (-.3, 12, 3.1))
     S.area('#ff5a18', 2600, (0, 22, 3), (0, 12, 4), 6); S.area('#ff7a20', 460, (0, 8.6, .1), (0, 14, 4.6), 3); S.area('#ff4a10', 700, (-7, 10, 0), (0, 12, 3), 4); S.area('#8a50ff', 460, (6, 7, 7), (0, 13.6, 4), 3); S.spot('#ffe0c0', 1100, (-3, 5, 7), (0, 13.6, 5), 24, .8, .5)
     look(S, .85, 9.4, 54)
 
@@ -515,7 +523,7 @@ def _(r, n, at):
 
 # ================================================================ defeat: broken, but the light is still on
 
-@scene('defeat', land=.57)
+@scene('defeat', land=.565, room=.80)
 def _(S):
     S.ambient(('#4a5a98', '#3a4070', '#20243e'), .5)
     hill = lambda x, y: .4 * math.sin(x * .3) * min(1, max(0, (y - 11) / 6)) + (1.5 * P.smooth(13, 19, np.float32(y)) if y > 13 else 0)
@@ -547,7 +555,7 @@ def _(r, n, at):
 
 # ================================================================ victory
 
-@scene('victory', land=.565)
+@scene('victory', land=.575, room=.88)
 def _(S):
     S.ambient(('#a0c8f0', '#b0a088', '#7a6a48'), .7)
     S.ground(['#74b04a', '#82bd50', '#68a244', '#8fc85a'], (-50, 50), (-2, 80), 0, 1.6, .10, shape=lambda x, y: .06 * max(0, y - 13) + .3 * math.sin(x * .3) * (y > 12))

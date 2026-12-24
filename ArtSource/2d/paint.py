@@ -29,8 +29,14 @@ def blur(a, s):
     return cv2.resize(cv2.GaussianBlur(cv2.resize(a, (w // k, h // k), interpolation=cv2.INTER_AREA), (0, 0), s / k), (w, h), interpolation=cv2.INTER_CUBIC)
 
 
+ROOM = 1.  # share of the square that the scene as composed takes up (see scenes.py); painting coordinates are the scene's
+
+
 def grid(n):
-    y, x = np.mgrid[0:n, 0:n].astype(np.float32); return (x + .5) / n, (y + .5) / n
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32); return ((x + .5) / n - .5) / ROOM + .5, ((y + .5) / n - .5) / ROOM + .5
+
+
+def spot(p): return (.5 + (p[0] - .5) * ROOM, .5 + (p[1] - .5) * ROOM)
 
 
 def smooth(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
@@ -56,7 +62,7 @@ def warp(a, dx, dy):
 
 def gradient(n, stops):
     """stops: [(height from the top, colour)]."""
-    y = (np.arange(n, dtype=np.float32) + .5) / n; c = np.stack([lin(s[1]) for s in stops]); p = [s[0] for s in stops]
+    y = ((np.arange(n, dtype=np.float32) + .5) / n - .5) / ROOM + .5; c = np.stack([lin(s[1]) for s in stops]); p = [s[0] for s in stops]
     return np.repeat(np.stack([np.interp(y, p, c[:, i]) for i in range(3)], 1)[:, None], n, 1).astype(np.float32)
 
 
@@ -125,7 +131,7 @@ def bloom(pic, over=.8, k=.5, r=.02):
 
 def rim(pic, who, way, col, k=.6, width=.004, channels=(0, 1)):
     """Light drawn along the edges that face `way` (x right, y down), as an illustrator would to lift a figure off its ground."""
-    n = pic.shape[0]; m = np.clip(sum(who[..., c] for c in channels), 0, 1); m = blur(m, n * .0008); d = np.float32(np.array(way) / np.hypot(*way) * width)
+    n = pic.shape[0]; m = np.clip(sum(who[..., c] for c in channels), 0, 1); m = blur(m, n * .0008); d = np.float32(np.array(way) / np.hypot(*way) * width * ROOM * .8)
     out = np.clip(m - warp(m, np.float32(d[0]), np.float32(d[1])), 0, 1) * m; out = blur(out, n * .0009); return pic + (lin(col) * .75 + pic * .8 * lin(col)) * (out * k)[..., None]
 
 
@@ -147,6 +153,8 @@ def specks(pic, seed, count, col, size=(.0008, .003), box=(0, 0, 1, 1), k=1., so
 def bolt(pic, a, b, seed, col, k=1., rough=.16, width=.0022, forks=3):
     """A crackle of electricity from a to b."""
     r, n = np.random.default_rng(seed), pic.shape[0]; m = np.zeros((n, n), np.float32)
+    a, b = spot(a), spot(b)
+
     def run(p, q, w, depth):
         pts = [np.array(p, float), np.array(q, float)]; s = np.hypot(*(pts[1] - pts[0])) * rough
         for _ in range(5): pts = [x for i in range(len(pts) - 1) for x in (pts[i], (pts[i] + pts[i + 1]) / 2 + r.normal(0, s, 2))] + [pts[-1]]; s *= .52
@@ -158,7 +166,7 @@ def bolt(pic, a, b, seed, col, k=1., rough=.16, width=.0022, forks=3):
 
 def trail(pic, a, b, col, k=1., width=.004, bend=.0, hot='#ffffff'):
     """A shot in flight: bright at b, fading back to a."""
-    n = pic.shape[0]; m = np.zeros((n, n), np.float32); a, b = np.array(a, float), np.array(b, float); nrm = np.array([-(b - a)[1], (b - a)[0]]); K = 40
+    n = pic.shape[0]; m = np.zeros((n, n), np.float32); a, b = np.array(spot(a), float), np.array(spot(b), float); nrm = np.array([-(b - a)[1], (b - a)[0]]); K = 40
     P0 = lambda t: a + (b - a) * t + nrm * bend * 4 * t * (1 - t)
     for i in range(K):
         t0, t1 = i / K, (i + 1) / K; cv2.line(m, tuple(np.int32(P0(t0) * n * 16).tolist()), tuple(np.int32(P0(t1) * n * 16).tolist()), float(t1 ** 1.6), max(1, int(width * n * (.25 + .75 * t1))), cv2.LINE_AA, 4)
@@ -170,10 +178,10 @@ def unfinished(c, a, far, who, at, seed):
     leaves the pencil drawing on bare paper. Display values in and out."""
     n = c.shape[0]; x, y = grid(n); g = cv2.GaussianBlur(c @ HOT, (0, 0), n / 1600); e = np.zeros((n, n), np.float32)
     for s in (1.2, 2.6): s = s * n / 1920; q = cv2.GaussianBlur(g, (0, 0), s) - cv2.GaussianBlur(g, (0, 0), s * 1.7); e += np.clip(-q * 26 - .10, 0, 1)
-    grain = .6 + .4 * noise(n, 260, seed, 2, .7); r = np.random.default_rng(seed); lines = np.zeros((n, n), np.float32); p = lambda u, v: (int(u * n * 16), int(v * n * 16))
+    grain = .6 + .4 * noise(n, 260, seed, 2, .7); r = np.random.default_rng(seed); lines = np.zeros((n, n), np.float32); p = lambda u, v: tuple(int(c * n * 16) for c in spot((u, v)))
     for k in range(18): t = r.uniform(0, 2 * math.pi); cv2.line(lines, p(at[0] - math.cos(t) * 1.4, at[1] - math.sin(t) * 1.4), p(at[0] + math.cos(t) * 1.4, at[1] + math.sin(t) * 1.4), .35, 1, cv2.LINE_AA, 4)
-    for k in range(5): cv2.ellipse(lines, (int(at[0] * n), int(at[1] * n)), (int(n * (.21 + .012 * k + r.uniform(0, .006))), int(n * (.25 + .01 * k))), r.uniform(-14, 14), r.uniform(0, 90), r.uniform(290, 420), .45, max(1, n // 1100), cv2.LINE_AA)
-    for yy in np.linspace(.08, .92, 9): cv2.line(lines, p(0, yy + r.uniform(-.004, .004)), p(1, yy + r.uniform(-.004, .004)), .18, 1, cv2.LINE_AA, 4)
+    for k in range(5): cv2.ellipse(lines, tuple(int(c * n) for c in spot(at)), (int(n * ROOM * (.21 + .012 * k + r.uniform(0, .006))), int(n * ROOM * (.25 + .01 * k))), r.uniform(-14, 14), r.uniform(0, 90), r.uniform(290, 420), .45, max(1, n // 1100), cv2.LINE_AA)
+    for yy in np.linspace(.08, .92, 9): cv2.line(lines, p(-.2, yy + r.uniform(-.004, .004)), p(1.2, yy + r.uniform(-.004, .004)), .18, 1, cv2.LINE_AA, 4)
     hatch = (np.sin((x * .8 + y) * n / 5.2) > .35) * smooth(.62, .3, g) * .35; pencil = np.clip(e * .9 + lines + hatch * (a > .5), 0, 1) * grain
     paper = np.array([.985, .945, .905], np.float32) * (1 + noise(n, 180, seed + 3, 3, .7) * .018)[..., None]; sheet = paper * (1 - pencil[..., None] * .72) + np.array([.42, .2, .3], np.float32) * pencil[..., None] * .72
     d = np.sqrt(((x - .5) / .40) ** 2 + ((y - .53) / .42) ** 2) + noise(n, 5, seed + 5, 4, .6, (1, 2.2)) * .16; m = smooth(.86, 1.12, d); keep = np.clip(blur(np.clip(who[..., 0] + who[..., 1], 0, 1), n * .004) * 1.2, 0, 1) * (1 - smooth(1.15, 1.5, d)); m = np.clip(m - keep * .75, 0, 1)[..., None]
@@ -192,7 +200,7 @@ def grade(pic, exposure=1., contrast=1.1, pivot=.36, sat=1.1, shadows=None, ligh
 
 
 def vignette(pic, at=(.5, .5), r=(.62, .62), k=.45, col='#0a0714'):
-    x, y = grid(pic.shape[0]); d = np.sqrt(((x - at[0]) / r[0]) ** 2 + ((y - at[1]) / r[1]) ** 2); m = (smooth(.55, 1.35, d) * k)[..., None]; return pic * (1 - m) + pic * disp(lin(col)) * 1.4 * m
+    x, y = grid(pic.shape[0]); x, y = spot((x, y)); at = (at[0], at[1] + (1 - ROOM) * .3); d = np.sqrt(((x - at[0]) / r[0]) ** 2 + ((y - at[1]) / r[1]) ** 2); m = (smooth(.55, 1.35, d) * k)[..., None]; return pic * (1 - m) + pic * disp(lin(col)) * 1.4 * m
 
 
 # ------------------------------------------------------------ brushwork

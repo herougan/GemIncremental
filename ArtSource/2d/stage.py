@@ -50,7 +50,7 @@ class Stage:
         s.render.resolution_x = s.render.resolution_y = size; s.render.film_transparent = True
         s.render.threads_mode = 'FIXED'; s.render.threads = 2
         s.view_settings.view_transform = 'Standard'
-        self.glow, self.lib, self.mat, self.marks = glow, {}, {}, {}
+        self.glow, self.lib, self.mat, self.marks, self.room = glow, {}, {}, {}, 1.
         w = s.world = bpy.data.worlds.new('w'); w.use_nodes = True; n, l = w.node_tree.nodes, w.node_tree.links; n.clear()
         geo, sep, mp, ramp, bg, out = (n.new('ShaderNode' + k) for k in ('NewGeometry', 'SeparateXYZ', 'MapRange', 'ValToRGB', 'Background', 'OutputWorld'))
         mp.inputs['From Min'].default_value = -1; e = ramp.color_ramp.elements
@@ -196,9 +196,9 @@ class Stage:
         return o
 
     def where(self, p):
-        """Where a point falls in the square picture, as fractions from the top left, for painted light and glows."""
+        """Where a point falls in the picture as composed (0 to 1 from the top left), for painted light and glows."""
         bpy.context.view_layer.update(); q = self.s.camera.matrix_world.inverted() @ Vector(p); k = -q.z * math.tan(self.fov / 2)
-        return (.5 + q.x / k / 2, .5 - q.y / k / 2)
+        return (.5 + q.x / k / 2 / self.room, .5 - q.y / k / 2 / self.room)
 
     def shoot(self, path):
         s, v = self.s, self.s.view_layers[0]
