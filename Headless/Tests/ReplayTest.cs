@@ -1,5 +1,6 @@
 // Films real fights for a page that plays them back with the real models: where every enemy was, what hit
 // it, and when. The whole game runs as it does in the scene; only the drawing is left to the page.
+//   Headless/run.sh ReplayTest content <file>      the names and descriptions of everything, as JSON
 //   Headless/run.sh ReplayTest record <folder> <Assets/Resources> <name:round:slots:rich:seconds>...
 // Without arguments it films a few seconds and checks the film.
 using System;
@@ -20,8 +21,17 @@ static class ReplayTest
 {
 	const int PerSecond = 10;
 
+	static string Quoted(string s) => "\"" + (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+	static string Row(IEnumerable<string> items) => "[" + string.Join(",", items) + "]";
+
+	static string Content() =>
+		"{\"gems\":" + Row(GemLibrary.All.Select(g => $"{{\"id\":\"{g.Id}\",\"name\":{Quoted(g.Name)},\"tier\":{g.Tier},\"element\":\"{g.Element}\",\"second\":\"{(g.Secondary == ElementType.None ? "" : g.Secondary.ToString())}\",\"shape\":\"{g.Shape}\",\"does\":{Quoted(g.Blurb)},\"lore\":{Quoted(g.Lore)},\"from\":{Row(g.Recipe.Select(Quoted))},\"trophy\":\"{g.TrophyZone}\"}}"))
+		+ ",\"enemies\":" + Row(EnemyLibrary.All.Select(e => $"{{\"id\":\"{e.Id}\",\"name\":{Quoted(e.Name)},\"zone\":\"{e.Zone}\",\"role\":\"{e.Role}\",\"body\":\"{e.Body}\",\"does\":{Quoted(e.Blurb)},\"lore\":{Quoted(e.Lore)}}}"))
+		+ ",\"zones\":" + Row(ZoneLibrary.All.Select(z => $"{{\"id\":\"{z.Id}\",\"name\":{Quoted(z.Name)},\"says\":{Quoted(z.Blurb)}}}")) + "}";
+
 	static int Main(string[] args)
 	{
+		if (args.Length == 2 && args[0] == "content") { File.WriteAllText(args[1], Content()); return 0; }
 		if (args.Length >= 4 && args[0] == "record")
 		{
 			foreach (string scene in args.Skip(3))
@@ -52,12 +62,12 @@ static class ReplayTest
 
 	static string Film(string resources, int round, int slots, double rich, double seconds, out string said)
 	{
-		// Models only have to exist, for the board to choose among its floors and props.
-		GameObject any = null;
-		Resources.Loader = (path, type) => resources != null && type == typeof(GameObject) && File.Exists(Path.Combine(resources, path + ".fbx")) ? any : null;
-		typeof(ModelLibrary).GetField("cache", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).FieldType.GetMethod("Clear").Invoke(typeof(ModelLibrary).GetField("cache", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).GetValue(null), null);
+		Resources.Loader = null;
 		Play.NewDevice(round + 3);
-		any = new GameObject("model") { live = false };
+		// Models only have to exist, for the board to choose among its floors and props.
+		GameObject any = new GameObject("model") { live = false };
+		Resources.Loader = (path, type) => resources != null && type == typeof(GameObject) && File.Exists(Path.Combine(resources, path + ".fbx")) ? any : null;
+		((System.Collections.IDictionary)typeof(ModelLibrary).GetField("cache", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).GetValue(null)).Clear();
 		Regular hands = new() { Speed = 1 };
 		if (round > 3)
 		{
@@ -87,6 +97,8 @@ static class ReplayTest
 		(int width, int height) = (board.Map.Width, board.Map.Height);
 		List<string> pieces = Pieces(view).ToList();
 		List<GemInstance> gems = Game.Inventory.OnBoard.ToList();
+		string Text(string s) => "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+		List<string> stood = gems.Select(g => $"{{\"id\":\"{g.DefId}\",\"name\":{Text(g.Def.Name)},\"tier\":{g.Def.Tier},\"level\":{g.Level},\"shape\":\"{g.Def.Shape}\",\"element\":\"{g.Def.Element}\",\"x\":{g.Tile.x},\"y\":{g.Tile.y}}}").ToList();
 		List<EnemyDef> defs = new();
 		Dictionary<EnemyUnit, Track> tracks = new();
 		List<string> hits = new(), lines = new(), areas = new(), deaths = new(), leaks = new(), beats = new(), core = new(), gold = new();
@@ -129,11 +141,10 @@ static class ReplayTest
 		GameEvents.HitLanded -= Hit; GameEvents.LineFired -= Line; GameEvents.AreaStruck -= Area; GameEvents.EnemyKilled -= Death; GameEvents.EnemyLeaked -= Leak; GameEvents.RoundCleared -= Cleared; GameEvents.Defeated -= Lost;
 
 		StringBuilder json = new();
-		string Text(string s) => "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 		string List(IEnumerable<string> items) => "[" + string.Join(",", items) + "]";
 		json.Append($"{{\"zone\":\"{zone.Id}\",\"zoneName\":{Text(zone.Name)},\"round\":{round},\"stage\":{round / 10 % 10 + 1},\"inStage\":{round % 10 + 1},\"width\":{width},\"height\":{height},\"perSecond\":{PerSecond},\"samples\":{core.Count},");
 		json.Append($"\"defs\":{List(defs.Select(d => $"{{\"id\":\"{d.Id}\",\"name\":{Text(d.Name)},\"body\":\"{d.Body}\",\"role\":\"{d.Role}\"}}"))},");
-		json.Append($"\"gems\":{List(gems.Select(g => $"{{\"id\":\"{g.DefId}\",\"name\":{Text(g.Def.Name)},\"tier\":{g.Def.Tier},\"level\":{g.Level},\"shape\":\"{g.Def.Shape}\",\"element\":\"{g.Def.Element}\",\"x\":{g.Tile.x},\"y\":{g.Tile.y}}}"))},");
+		json.Append($"\"gems\":{List(stood)},");
 		json.Append($"\"pieces\":{List(pieces)},");
 		json.Append($"\"enemies\":{List(tracks.Values.Select(t => $"{{\"d\":{t.Def},\"s\":{t.Start},\"k\":{t.Size.ToString("0.##", CultureInfo.InvariantCulture)},\"b\":{(t.Boss ? 1 : 0)},\"p\":{List(t.Points.Select(p => p.ToString()))}}}"))},");
 		json.Append($"\"hits\":{List(hits)},\"lines\":{List(lines)},\"areas\":{List(areas)},\"deaths\":{List(deaths)},\"leaks\":{List(leaks)},\"beats\":{List(beats)},\"core\":{List(core)},\"gold\":{List(gold)}}}");
