@@ -44,6 +44,16 @@ namespace TowerDefence.Entity.Monster
 			if (path != null && path.Count > 0) transform.position = path[0].WorldPosition;
 		}
 
+		/// <summary>Swaps the rest of the route for a new one and walks on from wherever this Monster stands, without snapping: the map changed under it (see GemTD.Board).</summary>
+		public void Reroute(List<Node> route)
+		{
+			path = route;
+			nodeIndex = 0;
+		}
+
+		/// <summary>Off the ground: a map change means nothing to it, so don't reroute it.</summary>
+		public bool Airborne { get; private set; }
+
 		float moveDelay;
 
 		/// <summary>Picks up `other`'s route from wherever it had got to - how a split-off Monster keeps walking its parent's path. `delay` holds it in place that many seconds first, so siblings spawned on one spot spread out instead of walking as one.</summary>

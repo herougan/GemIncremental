@@ -65,11 +65,18 @@ namespace TowerDefence.Projectile
 			if (plan.TrailEffect != null) Instantiate(plan.TrailEffect, transform.position, Quaternion.identity, transform);
 		}
 
-		void Update()
-		{
-			if (plan == null) return; // Launch hasn't run yet
+		// The simulation's own clock, not Update - see TickManager.
+		void OnEnable() => Manager.TickManager.OnTick += Step;
+		void OnDisable() => Manager.TickManager.OnTick -= Step;
 
-			elapsed += Time.deltaTime;
+		// Destroy waits for the end of the frame, and more steps can run before that: a shot lands once.
+		bool spent;
+
+		void Step(float dt)
+		{
+			if (plan == null || spent) return; // Launch hasn't run yet, or it's done
+
+			elapsed += dt;
 			if (elapsed >= plan.TimeToDie)
 			{
 				Expire();
@@ -85,7 +92,7 @@ namespace TowerDefence.Projectile
 				if (targetTransform != null) direction = (targetTransform.position - transform.position).normalized;
 			}
 
-			transform.position += direction * plan.Speed * Time.deltaTime;
+			transform.position += direction * plan.Speed * dt;
 
 			if (willHit && HasReachedTarget()) Arrive();
 		}
@@ -100,6 +107,7 @@ namespace TowerDefence.Projectile
 
 		void Arrive()
 		{
+			spent = true;
 			if (plan.HitEffect != null) Instantiate(plan.HitEffect, transform.position, Quaternion.identity);
 			OnReach?.Invoke(Projectile, target);
 			OnDestroy?.Invoke(Projectile);
@@ -108,6 +116,7 @@ namespace TowerDefence.Projectile
 
 		void Expire()
 		{
+			spent = true;
 			// Either a miss (willHit was false, so HasReachedTarget was never going to fire) or a homing
 			// shot whose target died mid-flight - either way, TimeToDie is what cleans it up.
 			OnPassthrough?.Invoke(Projectile, target);

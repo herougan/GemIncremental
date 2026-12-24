@@ -168,7 +168,8 @@ namespace TowerDefence.Manager
 					// Gold drop - StatType.Reward, already scaled by WorldProgress alongside Health/
 					// Attack/Defence (see EntityManager.ScaleToWorld), so a killed Monster is worth more
 					// the further progression has gone, same as it is tougher to kill.
-					Player.Gold.Add(ctx.Entity.GetStat(StatType.Reward));
+					// In the full game GemTD.Bounties pays this, with the Treasury bonus on top.
+					if (GemTD.Game.Wallet == null) Player.Gold.Add(ctx.Entity.GetStat(StatType.Reward));
 					OnMonsterDeath.Invoke(ctx);
 					break;
 				case TriggerType.OnDeath when ctx.Entity is Tower:
@@ -176,6 +177,7 @@ namespace TowerDefence.Manager
 					break;
 				case TriggerType.OnReached when ctx.Entity is Monster:
 					OnMonsterReached.Invoke(ctx);
+					if (GemTD.Game.Run != null) break; // Core health took over from Lives - see GemTD.RunLoop.
 					bool isBoss = ctx.Entity.Plan is MonsterPlan { IsBoss: true };
 					if (Run.LoseLives(isBoss ? BossLeakCost : LeakCost))
 					{

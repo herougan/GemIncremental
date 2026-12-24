@@ -81,6 +81,22 @@ namespace TowerDefence.Entity
 		/// <summary>Every currently-registered Entity (Monster or Tower) - a snapshot List, not a live view, so TickManager (or anything else) can safely iterate it even if ticking one Entity causes another to die and unregister mid-loop.</summary>
 		public static List<IEntity> GetAllEntities() => entityTransforms.Keys.ToList();
 
+		/// <summary>The same Entities without the copy, for a read-only look. Don't spawn or despawn while enumerating it.</summary>
+		public static Dictionary<IEntity, Transform>.KeyCollection Registered => entityTransforms.Keys;
+
+		static readonly List<IEntity> leavers = new();
+
+		/// <summary>Unregisters everything that has left the field - see TickManager.Step for why this can't wait for OnDestroy.</summary>
+		public static void ForgetLeavers()
+		{
+			foreach (IEntity entity in entityTransforms.Keys)
+			{
+				if (entity.HasLeftField) leavers.Add(entity);
+			}
+			foreach (IEntity entity in leavers) UnregisterTransform(entity);
+			leavers.Clear();
+		}
+
 		/// <summary>
 		/// Every registered Entity within range of position - O(every registered Entity), not real
 		/// spatial partitioning (a quadtree/grid) - fine while entity counts are small, worth revisiting
