@@ -313,7 +313,7 @@ def _(p):
 @icon('forge_architect')
 def _(p):
     p.fill('M2.600 5.200V20.800H18.200Z'); p.cut('M6.500 13V17H10.500Z', .3); p.cutline('M7.500 21.300V20M10.700 21.300V20M13.900 21.300V20', .9, 'butt')
-    q = lambda d: move(d, 4.7, -.9, turn=42)
+    q = lambda d: move(d, 3.6, .1, .92, turn=42)
     p.over(q(join(box(10.2, 6.4, 3.8, 10.6), 'M10.200 17H14L12.100 20.800Z', box(10.2, 2.2, 3.8, 5))), .9, .35); p.cutline(q('M9.500 5.300H14.700'), 1.05); p.cutline(q('M9.500 17H14.700'), 1.)
 
 
@@ -638,7 +638,7 @@ def _(p): p.fill(SKULL); skull_face(p); p.cutline('M10.200 18.700V21.500M13.800 
 @icon('elite')
 def _(p):
     p.fill(move(SKULL, -1.7, 1.9, .85)); skull_face(p, -1.7, 1.9, .85); p.cutline('M8.800 19.500V22M11.800 19.500V22', 1.1)
-    p.over(star(5, 18.4, 5.6, 5.4, 2.5), .9, .35)
+    p.over(star(5, 18, 6, 5., 2.3), .9, .35)
 
 
 @icon('wing')
@@ -727,7 +727,7 @@ def _(p):
 
 
 @icon('masterwork')
-def _(p): gem_side(p, 0, 3.1, .76); p.fill(star(5, 12, 4.6, 4.2, 1.9), .4); p.fill(star(5, 4.4, 6.6, 2.6, 1.2), .3); p.fill(star(5, 19.6, 6.6, 2.6, 1.2), .3)
+def _(p): gem_side(p, 0, 3.1, .76); p.fill(star(5, 12, 5.0, 3.9, 1.8), .4); p.fill(star(5, 4.6, 6.8, 2.5, 1.15), .3); p.fill(star(5, 19.4, 6.8, 2.5, 1.15), .3)
 
 
 @icon('perfection')
@@ -802,7 +802,6 @@ def _(p):
 @icon('kinship')
 def _(p):
     p.line(ngon(6, 8.1, 12, 6.2, 0, 7), 2.2); p.overline(ngon(6, 15.9, 12, 6.2, 0, 7), 2.2, .8)
-    p.fill(diamond(12, 12, 1.7, 2.3), .2)
 
 
 @icon('cartography')
@@ -927,3 +926,31 @@ def _(p): p.fill('M8.300 4.700L12.500 2.200L15.800 4.500L17 19.300H7Z', .4); p.f
 @icon('chorus')
 def _(p):
     p.fill(ngon(8, 7.6, 12, 6.2, 22.5, 7.4)); p.cutline('M6.900 8.200V15.800M6.900 8.700L9.600 10.600L6.900 12.600', 1.5); p.line('M16.200 8.500A5 5 0 0 1 16.200 15.500', 2.1); p.line('M19 5.300A9.300 9.300 0 0 1 19 18.700', 2.1)
+
+
+@icon('fine_tools')
+def _(p):
+    # a graver and a small mallet, crossed
+    p.line('M4.500 20L13.500 10.500', 2.5); p.fill(move(box(9.6, 2.6, 9.4, 5.4, .8), 1.2, 1.8, turn=43, about=(14.3, 5.3)), .4)
+    p.overline('M19.500 20L12 12.500', 2.6, 1.); p.over('M11.300 10.200L9.800 11.800L4.300 7.500L3.400 3.700L7.200 4.500Z', .8, .35)
+
+
+@icon('grand_cut')
+def _(p): gem_side(p, 0, 4., .72); p.fill(move(CROWN, 0, -7.1, .42), .3); p.line('M7.900 9H16.100', 1.4)
+
+
+@icon('lineage')
+def _(p):
+    p.line('M12 9.500V12.500M5.500 16V12.500H18.500V16', 1.8, TONE)
+    p.over(diamond(12, 5.8, 3.5, 4.1), .6, .35); p.over(diamond(5.5, 18.2, 2.7, 3.2), .6, .35); p.over(diamond(18.5, 18.2, 2.7, 3.2), .6, .35); p.half(poly([(12, 1.5), (15.7, 5.8), (12, 10.1)]), 0)
+
+
+@icon('signature')
+def _(p):
+    # a quill, and the line it has written
+    p.fill('M21 2.700C15.500 3 11 6.500 9.200 12.500L8 16.500L12 15.300C17.500 13.500 20.500 8.700 21 2.700Z', .4); p.cutline('M9 15.500L15.500 8.300', 1.2); p.line('M8.800 15.700L6.700 18', 1.6); p.line('M3 21C5 19.300 6.500 22.300 8.700 20.800C10.500 19.500 12 22 14 20.800C15.500 20 17.500 21.500 20.500 20.600', 1.7)
+
+
+@icon('twin_cut')
+def _(p):
+    p.half(move(poly(CUT), -4., -3.6, .62), .3); p.cutline(move('M1.500 10.400H22.500', -4., -3.6, .62), .8); p.cut(move(poly(CUT), 3.4, 3.4, .7), SOFT + 1.); gem_side(p, 3.4, 3.4, .7)
