@@ -57,7 +57,7 @@ namespace GemTD
 		public static ddouble GoldPerMinuteGuess(double g) => GoldScale(g) * (ddouble)(BaseGold * KillsPerRound * 0.6);
 
 		/// <summary>Prisms for the first clear of a stage, and of the last stage of a zone.</summary>
-		public const int StagePrisms = 2, ZonePrisms = 15;
+		public const int StagePrisms = 1, ZonePrisms = 5;
 
 		#endregion Income
 
@@ -66,7 +66,7 @@ namespace GemTD
 		/// <summary>A shorter gap than this is a slow frame or a phone call, not time away.</summary>
 		public const double OfflineMinMinutes = 5;
 		/// <summary>Of the dust the same time would have brought while playing, before OfflineEfficiency: a trickle.</summary>
-		public const double OfflineDustShare = 0.25;
+		public const double OfflineDustShare = 0.05;
 		public const double RoundMinutes = 70.0 / 60;
 		/// <summary>However deep the Treasury goes, being away never beats playing.</summary>
 		public const double OfflineMaxEfficiency = 1;

@@ -32,26 +32,26 @@ namespace GemTD
 			new() { GoldMinutes = 15 },
 			new() { DustRounds = 6 },
 			new() { GoldMinutes = 20 },
-			new() { Prisms = 1 },
-			new() { Prisms = 5, Big = true, Name = "Seventh day" },
+			new() { DustRounds = 9 },
+			new() { Prisms = 3, Big = true, Name = "Seventh day" },
 		};
 
 		/// <summary>Instead of every fourth seventh day. After the thirteenth they start again.</summary>
 		public static readonly Step[] Moons =
 		{
-			new() { Prisms = 12, Big = true, Above = 1, Name = "Kindling Moon" },
-			new() { Prisms = 12, Big = true, Above = 1, Name = "Pebble Moon" },
-			new() { Prisms = 14, Big = true, Above = 1, Name = "Sprout Moon" },
-			new() { Prisms = 14, Big = true, Above = 1, Name = "Lantern Moon" },
-			new() { Prisms = 16, Big = true, Above = 1, Name = "Honey Moon" },
-			new() { Prisms = 16, Big = true, Above = 1, Name = "Tide Moon" },
-			new() { Prisms = 18, Big = true, Above = 1, Name = "Gilded Moon" },
-			new() { Prisms = 18, Big = true, Above = 1, Name = "Frost Moon" },
-			new() { Prisms = 20, Big = true, Above = 1, Name = "Attic Moon" },
-			new() { Prisms = 20, Big = true, Above = 1, Name = "Copper Moon" },
-			new() { Prisms = 22, Big = true, Above = 1, Name = "Mirror Moon" },
-			new() { Prisms = 22, Big = true, Above = 1, Name = "Ember Moon" },
-			new() { Prisms = 30, Big = true, Above = 1, Name = "Whole-Year Moon" },
+			new() { Prisms = 8, Big = true, Above = 1, Name = "Kindling Moon" },
+			new() { Prisms = 8, Big = true, Above = 1, Name = "Pebble Moon" },
+			new() { Prisms = 9, Big = true, Above = 1, Name = "Sprout Moon" },
+			new() { Prisms = 9, Big = true, Above = 1, Name = "Lantern Moon" },
+			new() { Prisms = 10, Big = true, Above = 1, Name = "Honey Moon" },
+			new() { Prisms = 10, Big = true, Above = 1, Name = "Tide Moon" },
+			new() { Prisms = 11, Big = true, Above = 1, Name = "Gilded Moon" },
+			new() { Prisms = 11, Big = true, Above = 1, Name = "Frost Moon" },
+			new() { Prisms = 12, Big = true, Above = 1, Name = "Attic Moon" },
+			new() { Prisms = 12, Big = true, Above = 1, Name = "Copper Moon" },
+			new() { Prisms = 13, Big = true, Above = 1, Name = "Mirror Moon" },
+			new() { Prisms = 13, Big = true, Above = 1, Name = "Ember Moon" },
+			new() { Prisms = 20, Big = true, Above = 1, Name = "Whole-Year Moon" },
 		};
 
 		public const int DaysPerMoon = 28;
@@ -81,7 +81,7 @@ namespace GemTD
 			new[] { "turquoise", "tanzanite", "zircon" },
 		};
 
-		public const int BirthstonePrisms = 5;
+		public const int BirthstonePrisms = 2;
 
 		static readonly ElementType[] elements =
 		{

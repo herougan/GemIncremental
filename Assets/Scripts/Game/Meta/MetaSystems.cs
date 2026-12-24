@@ -67,6 +67,9 @@ namespace GemTD
 		// Its own watch: the game's clocks stop when frozen and race at 3x.
 		readonly Stopwatch watch = Stopwatch.StartNew();
 
+		// Added once the save is loaded: today's quests and last night's earnings are there before the first frame.
+		void Awake() => MetaSystems.Tick(0);
+
 		void Update()
 		{
 			double seconds = watch.Elapsed.TotalSeconds;

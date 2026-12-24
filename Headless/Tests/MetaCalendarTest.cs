@@ -67,7 +67,7 @@ static class MetaCalendarTest
 		t.That("no trophies, nothing out of reach", trophies == 0 && tooHigh == 0, $"{trophies} {tooHigh}");
 		t.That("new types right through the year", freshByQuarter.All(n => n >= 2) && longest <= 30, $"{string.Join(" ", freshByQuarter)}, longest wait {longest}");
 		t.That("a birthstone nearly every month", birthstones >= 9, birthstones);
-		t.That("thirteen moons, each at least as big as the last", moons.Count == 14 && Enumerable.Range(1, 12).All(m => moons[m] >= 12), string.Join(" ", moons.Values));
+		t.That("a moon every 28 days, worth more than twice a seventh day", moons.Count == 14 && moons.Values.All(m => m >= 8), string.Join(" ", moons.Values));
 		Console.WriteLine($"  {fresh} of 400 were new types ({string.Join("/", freshByQuarter)} a quarter), {birthstones} birthstones, {sevenths} Prisms from seventh days");
 	}
 

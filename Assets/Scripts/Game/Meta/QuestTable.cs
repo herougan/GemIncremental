@@ -53,9 +53,9 @@ namespace GemTD
 
 		public static List<Reward> WeeklyRewards(QuestKind kind) => kind switch
 		{
-			QuestKind.Fight => new() { Rewards.Prisms(7), Rewards.GoldMinutes(90) },
-			QuestKind.Build => new() { Rewards.Prisms(7), Rewards.DustRounds(45) },
-			_ => new() { Rewards.Prisms(6), Rewards.FittingGem() },
+			QuestKind.Fight => new() { Rewards.Prisms(3), Rewards.GoldMinutes(90) },
+			QuestKind.Build => new() { Rewards.Prisms(3), Rewards.DustRounds(45) },
+			_ => new() { Rewards.Prisms(2), Rewards.FittingGem() },
 		};
 
 		#endregion Rewards
