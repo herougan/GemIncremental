@@ -44,16 +44,17 @@ namespace GemTD
 			Step("freeze", "Stop the World", "Freeze the game. Do it whenever you like, for as long as you like.", "freeze", "freezes", 1, Gold(2)),
 			Step("frozen_place", "While They Wait", "Move a gem while everything stands still.", "freeze", "frozen_placed", 1, Gold(4)),
 			Step("rock", "The Long Way Round", "Lay a rock on the path. A longer walk means more shots.", "rock", "rocks", 1, Gem(1)).When(() => Game.Board == null || Game.Board.RockLimit > 0),
-			Step("elite", "The Big One at the End", "The fifth wave of every round brings an elite. Bring one down.", "elite", "kills:Elite", 1, Gem(1)),
 			Step("fuse", "Two Become One", "Fuse gems into something new.", "fuse", "fused", 1, Gold(5), Prisms(1)),
 			Step("foundry", "Hot Metal", "Buy an upgrade at the Foundry. It strengthens every gem you own.", "forge_foundry", "forge:Foundry", 1, Gold(5)),
-			Step("stage_1", "Stage One", "Clear all ten rounds of the first stage.", "stage", "best_stage", 1, Prisms(1)),
-			Step("mulligan", "Take Your Pick", "Choose one of the gems offered after a stage.", "gem", "gems:Mulligan", 1, Gold(5)).When(() => Game.Mulligan != null),
-			Step("daily", "See You Tomorrow", "Claim your daily gem. There's a new one every day.", "daily", "daily", 1, Gold(6)),
-
-			// The first day
+			// Things to do while the rest of the stage goes by
 			Step("attunement", "In Your Element", "Strengthen one element at the Attunement Altar.", "forge_attunement", "forge:Attunement", 1, Gold(8)),
 			Step("level_5", "Star Pupil", "Raise one gem to level 5.", "level", "top_level", 5, Gold(8)),
+			Step("daily", "See You Tomorrow", "Claim your daily gem. There's a new one every day.", "daily", "daily", 1, Gold(6)),
+			Step("stage_1", "Stage One", "Clear all ten rounds of the first stage.", "stage", "best_stage", 1, Prisms(1)),
+			Step("mulligan", "Take Your Pick", "Choose one of the gems offered after a stage.", "gem", "gems:Mulligan", 1, Gold(5)).When(() => Game.Mulligan != null),
+			Step("elite", "The Big One at the End", "The fifth wave of every round brings an elite. Bring one down.", "elite", "kills:Elite", 1, Gem(1)).When(() => Game.Run == null || QuestTable.ElitesAbout),
+
+			// The first day
 			Step("store", "The Spare Room", "Put a gem back into storage. It keeps its level and its runes.", "storage", "stored", 1, Dust(3)),
 			Step("quest", "Odd Jobs", "Finish a daily quest and collect the reward.", "quest", "goals:day", 1, Dust(6)),
 			Step("round_20", "Further Along", "Clear twenty rounds.", "round", "best_round", 20, Gem(2)),

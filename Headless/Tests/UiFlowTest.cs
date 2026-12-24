@@ -140,10 +140,13 @@ static class UiFlowTest
 		Tap("Collect"); T("collected", Fake.Did("collect")); T("then today's gem", ui.Cards.Name == "daily" && Has("Beryl") && Has("Day 25 in a row")); Tap("Take it"); T("taken", Fake.Did("daily") && !ui.Cards.Showing);
 		UiSim.Click((Button)ui.Hud.Target("pick")); T("the pick waits until it's asked for", ui.Cards.Name == "pick"); Tap("Choose one"); T("nothing is taken by default", !Fake.Did("pick")); Tap("Reroll, 1 left"); T("one reroll", Fake.Did("reroll") && Has("No rerolls left"));
 		UiSim.Click(Buttons(ui.Cards.Layer).Where(b => b.ClassListContains("pick")).ElementAt(1)); Tap("Take Zircon"); T("the chosen gem is picked", Fake.Log.Contains("pick zircon"), string.Join(", ", Fake.Log)); T("and the next pick is dealt", ui.Cards.Name == "pick"); Tap("Decide later"); T("or left for later", !ui.Cards.Showing && Has("Pick a gem"));
-		GameEvents.RaiseZoneCleared(2); T("a cleared zone names its trophy and what's next", Has("Sunken Desert cleared") && Has("Mirage Topaz") && Has("Next: The Hive"));
-		GameEvents.RaiseZoneCleared(3); T("one card at a time", ui.Cards.Name == "zone2"); Tap("Go to The Hive"); T("the other waited", ui.Cards.Name == "zone3"); ui.Cards.Dismiss();
-		UiSim.Down(InTray("jade"), new Vector2(100, 760), "mouse"); UiSim.Move(ui.App, At(9, 9), "mouse"); GameEvents.RaiseZoneCleared(4); UiSim.Pass(ui.App, 300); T("none opens while a gem is on the finger", !ui.Cards.Showing); UiSim.Cancel(ui.App); UiSim.Pass(ui.App, 200); T("it opens after", ui.Cards.Name == "zone4");
+		Win(2); T("a cleared zone names its trophy and what's next", Has("Sunken Desert cleared") && Has("Mirage Topaz") && Has("Next: The Hive"));
+		GameEvents.RaiseZoneCleared(2); Win(3); T("one card at a time", ui.Cards.Name == "zone2"); Tap("Go to The Hive"); T("the other waited", ui.Cards.Name == "zone3"); ui.Cards.Dismiss();
+		UiSim.Down(InTray("jade"), new Vector2(100, 760), "mouse"); UiSim.Move(ui.App, At(9, 9), "mouse"); Win(4); UiSim.Pass(ui.App, 300); T("none opens while a gem is on the finger", !ui.Cards.Showing); UiSim.Cancel(ui.App); UiSim.Pass(ui.App, 200); T("it opens after", ui.Cards.Name == "zone4");
 	}
+
+	/// <summary>A zone's first clear: its trophy, then the news. A zone cleared again brings no trophy.</summary>
+	static void Win(int zone) { GameEvents.RaiseGemGained(new GemInstance { DefId = GemLibrary.All.First(g => g.TrophyZone == ZoneLibrary.All[zone].Id).Id }, GrantReason.Trophy); GameEvents.RaiseZoneCleared(zone); }
 
 	static void Goals()
 	{
@@ -166,7 +169,7 @@ static class UiFlowTest
 		for (int i = 0; i < 500; i++) Fake.Wallet.Add(CurrencyKind.Gold, 1e7); T("money doesn't redraw by itself", Has("1.28B", ui.Hud.Root)); UiSim.Pass(ui.App, 100); T("but within a tenth of a second", Has("6.28B", ui.Hud.Root), UiSim.Texts(ui.Hud.Root)); T("and nothing was rebuilt for it", row.panel != null && InTray("jade") == gem);
 		// Systems replaced after the interface was made, as a boot in another order or a loaded save would.
 		FakeWallet other = new(); other.Have[CurrencyKind.Gold] = 777; Game.Wallet = other; UiSim.Pass(ui.App, 1100); T("a replaced system is picked up", Has("777", ui.Hud.Root)); other.Add(CurrencyKind.Gold, 1); UiSim.Pass(ui.App, 100); T("and listened to", Has("778", ui.Hud.Root));
-		GameEvents.Clear(); Game.Wallet = new FakeWallet(); UiSim.Pass(ui.App, 1100); GameEvents.RaiseZoneCleared(1); T("and events cleared by a reset are heard again", ui.Cards.Name == "zone1");
+		GameEvents.Clear(); Game.Wallet = new FakeWallet(); UiSim.Pass(ui.App, 1100); Win(1); T("and events cleared by a reset are heard again", ui.Cards.Name == "zone1");
 		for (int i = 0; i < 200; i++) GameEvents.RaiseHitLanded(null, null, 1000, i % 9 == 0, new Vector3(3, 0, 3)); T("damage numbers come from a pool", ui.Floaters.Showing == 24); UiSim.Pass(ui.App, 1500); T("and go", ui.Floaters.Showing == 0);
 		UiPrefs.Numbers = DamageNumbers.Off; GameEvents.RaiseHitLanded(null, null, 1000, true, default); T("or stay off", ui.Floaters.Showing == 0);
 		UiPrefs.Calm = true; ui.Floaters.Confetti(new Vector2(100, 100)); T("calm has no confetti", !UiSim.Everything(ui.Floaters.Layer).Any(e => e.ClassListContains("chipping") && UiSim.Shown(e))); UiPrefs.Calm = false;

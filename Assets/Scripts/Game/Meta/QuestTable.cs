@@ -84,7 +84,7 @@ namespace GemTD
 			yield return Fight("kills_many", "Standing Room Only", "kill", "Defeat {0} enemies", "kills", rounds: By(18, 100), typical: 40);
 			yield return Fight("rounds", "One More Round", "round", "Clear {0} rounds", "rounds", By(10, 60));
 			yield return Fight("rounds_many", "The Long Shift", "round", "Clear {0} rounds", "rounds", By(18, 100));
-			yield return Fight("elites", "Picking on Someone Bigger", "elite", "Defeat {0} elites", "kills:Elite", rounds: By(9, 50), typical: 1);
+			yield return Fight("elites", "Picking on Someone Bigger", "elite", "Defeat {0} elites", "kills:Elite", rounds: By(9, 50), typical: 1, can: () => ElitesAbout);
 			yield return Fight("specials", "Odd Ones Out", "special", "Defeat {0} special enemies", "kills:Special", rounds: By(9, 50), typical: 2, can: () => CanMeet(d => d.Role == EnemyRole.Special));
 			yield return Fight("flyers", "No-Fly Zone", "wing", "Defeat {0} flying enemies", "kills:flying", rounds: By(6, 35), typical: 3, can: () => HereAre(d => d.Flying));
 			yield return Fight("zone", "Local Trouble", "zone", "Defeat {0} enemies in {1}", "kills:zone:{0}", rounds: By(10, 55), typical: 40, can: () => Game.Run?.Zone != null);
@@ -152,11 +152,17 @@ namespace GemTD
 
 		static bool Did(string key) => Tally != null && Tally[key] > 0;
 
+		/// <summary>In the zone the player is in, as far as they've got in it: the later stages bring kinds the first ones don't have.</summary>
 		static bool HereAre(Func<EnemyDef, bool> kind)
 		{
-			string zone = Game.Run?.Zone?.Id;
-			return zone != null && EnemyLibrary.All.Any(d => d.Zone == zone && kind(d));
+			IRunLoop run = Game.Run;
+			if (run?.Zone == null) return false;
+			int stage = run.World > 0 ? Balance.StagesPerZone : Best / Balance.RoundsPerStage - run.GlobalRound / Balance.RoundsPerZone * Balance.StagesPerZone;
+			return EnemyLibrary.All.Any(d => d.Zone == run.Zone.Id && d.FirstStage <= stage && kind(d));
 		}
+
+		/// <summary>The very first stage of the game has no elite yet: the biggest of the pack leads its fifth waves. Every later one has.</summary>
+		public static bool ElitesAbout => Best >= Balance.RoundsPerZone || HereAre(d => d.Role == EnemyRole.Elite);
 
 		/// <summary>In a zone, past its first stages, where the unusual ones start turning up.</summary>
 		static bool CanMeet(Func<EnemyDef, bool> kind) => Best >= 20 && HereAre(kind);

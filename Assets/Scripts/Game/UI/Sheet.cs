@@ -63,9 +63,38 @@ namespace GemTD.UI
 			Body.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
 			Body.contentContainer.With("sheet__pad");
 			Root = Ui.Box("sheet sheet--" + Size.ToString().ToLowerInvariant(), Ui.Box("sheet__head", back, title, note, close), Tools, Body, Foot);
+			Root.RegisterCallback<PointerDownEvent>(e => Press(), TrickleDown.TrickleDown);
+			Root.RegisterCallback<PointerUpEvent>(e => Lift(), TrickleDown.TrickleDown);
+			Root.RegisterCallback<PointerCancelEvent>(e => Lift(), TrickleDown.TrickleDown);
 			Rebuild();
 			return Root;
 		}
+
+		#region A finger on it
+
+		// A tap lasts about a tenth of a second and only counts if the button is still there when it ends. In a
+		// fight something changes several times in that time, so a rebuild waits for the finger to lift.
+		bool pressed;
+		Dirty held;
+		int press;
+
+		void Press()
+		{
+			pressed = true;
+			int mine = ++press;
+			// Should the lift never be heard of (the pointer was taken over by something else), it isn't waited for longer than this.
+			Root.schedule.Execute(() => { if (mine == press) Lift(); }).StartingIn(800);
+		}
+
+		void Lift()
+		{
+			if (!pressed) return;
+			pressed = false;
+			if (held != Dirty.None) Owner?.Mark(held); // The next Flush does it, which is after the click.
+			held = Dirty.None;
+		}
+
+		#endregion A finger on it
 
 		public void Rebuild()
 		{
@@ -102,7 +131,12 @@ namespace GemTD.UI
 
 		public void Refresh(Dirty what)
 		{
-			if ((what & Rebuilds) != 0) { Rebuild(); return; }
+			if ((what & Rebuilds) != 0)
+			{
+				if (pressed) held |= what;
+				else Rebuild();
+				return;
+			}
 			foreach (Action update in updaters.ToArray()) update();
 			Heading();
 		}

@@ -15,7 +15,18 @@ namespace GemTD.UI
 
 		protected override string Title => "Goals";
 		public override string Tab => "goals";
-		protected override Dirty Rebuilds => Dirty.Quests | Dirty.Achievements | Dirty.Daily;
+		/// <summary>In a fight a goal moves with every hit, so progress is only written into the rows there are. A new list, or something to take, needs new ones.</summary>
+		protected override Dirty Rebuilds => Dirty.Daily | (shown == State() ? Dirty.None : Dirty.Quests | Dirty.Achievements);
+		int shown;
+
+		IReadOnlyList<Goal> Listed => (view == 2 ? Game.Achievements?.All : view == 0 ? Game.Quests?.Daily : Game.Quests?.Weekly) ?? Array.Empty<Goal>();
+
+		int State()
+		{
+			int state = 17;
+			foreach (Goal goal in Listed) state = unchecked(state * 31 + goal.Id.GetHashCode() * 4 + (goal.IsDone ? 2 : 0) + (goal.Claimed ? 1 : 0));
+			return state;
+		}
 
 		protected override string Note
 		{
@@ -37,19 +48,10 @@ namespace GemTD.UI
 		{
 			clocks.Clear();
 			Tools.Add(Ui.Seg(new[] { "Today", "Week", "Achievements" }, view, i => { view = i; Rebuild(); Body.scrollOffset = default; }));
-			IReadOnlyList<Goal> goals;
-			Func<Goal, bool> claim;
-			if (view == 2)
-			{
-				goals = Game.Achievements?.All ?? Array.Empty<Goal>();
-				claim = g => Game.Achievements.Claim(g);
-			}
-			else
-			{
-				if (view == 0) Today();
-				goals = (view == 0 ? Game.Quests?.Daily : Game.Quests?.Weekly) ?? Array.Empty<Goal>();
-				claim = g => Game.Quests.Claim(g);
-			}
+			IReadOnlyList<Goal> goals = Listed;
+			shown = State();
+			Func<Goal, bool> claim = view == 2 ? g => Game.Achievements.Claim(g) : g => Game.Quests.Claim(g);
+			if (view == 0) Today();
 
 			if (goals.Count == 0) Add(Ui.Empty("quest", view == 2 ? "No achievements to show." : "Nothing here right now. New ones come tomorrow."));
 			// Ready to take, then closest to done, and what's taken already at the end.
@@ -79,7 +81,7 @@ namespace GemTD.UI
 			Add(box);
 		}
 
-		static VisualElement Line(Goal goal, Func<Goal, bool> claim)
+		VisualElement Line(Goal goal, Func<Goal, bool> claim)
 		{
 			bool done = goal.IsDone;
 			string reward = Ui.RewardText(goal.Rewards);
@@ -91,7 +93,15 @@ namespace GemTD.UI
 			}) : null;
 			VisualElement text = Ui.Box("row__text", Ui.Text(goal.Title, "row__name"), Ui.Text(goal.Description, "row__sub"), goal.Claimed || string.IsNullOrEmpty(reward) ? null : Ui.Text(reward, "row__next"));
 			VisualElement box = Ui.Box(goal.Claimed ? "box box--done" : "box", Ui.Box("line", Ui.Block(UiAssets.Icon(goal.Icon) != null ? goal.Icon : "quest"), text, right));
-			if (!goal.Claimed) box.Add(Ui.Box("line mt8", Ui.Box("grow", Ui.Meter(goal.Target > 0 ? goal.Progress / goal.Target : 0)), Ui.Text(done ? "Done" : $"{Fmt.Num(goal.Progress)} of {Fmt.Num(goal.Target)}", "small strong ml8")));
+			if (goal.Claimed) return box;
+			VisualElement meter = Ui.Meter(0);
+			Label count = Ui.Text("", "small strong ml8");
+			box.Add(Ui.Box("line mt8", Ui.Box("grow", meter), count));
+			Keep(() =>
+			{
+				Ui.SetMeter(meter[0], goal.Target > 0 ? goal.Progress / goal.Target : 0);
+				count.Say(done ? "Done" : $"{Fmt.Num(goal.Progress)} of {Fmt.Num(goal.Target)}");
+			});
 			return box;
 		}
 

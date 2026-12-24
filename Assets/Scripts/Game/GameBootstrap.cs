@@ -69,16 +69,17 @@ namespace GemTD
 			Game.Board = Board = new Board();
 			Game.Run = Run = new RunLoop(Board);
 			Game.Mulligan = Mulligan = new Mulligan();
-			// After the inventory: a loaded board lays out the gems it finds there.
+			Call(typeof(Player.Player).GetProperty("Forges")?.GetValue(GameManager.Instance.Player), "Install"); // Again, now that there's a save to join.
+			// After the inventory: a loaded board lays out the gems it finds there. And after the forges: how many gems
+			// and rocks fit, and how tough the Core is, is theirs to say.
 			foreach (ISaveable part in new ISaveable[] { Board, Run, Mulligan }) Game.Save?.Register(part);
 			Board.Attach();
 			Run.Attach();
 			Manager<EntityWaveManager>(); // After Run has its ear to the ground: see RunLoop.OnReached.
 			Mulligan.Attach();
-			Call(typeof(Player.Player).GetProperty("Forges")?.GetValue(GameManager.Instance.Player), "Install"); // Again, now that there's a save to join.
 
 			bool returning = LoadSave();
-			if (Game.Inventory != null && Game.Inventory.All.Count == 0 && GemLibrary.TryGet("ruby", out _)) Game.Inventory.Grant("ruby", GrantReason.Starter);
+			if (Game.Inventory != null && Game.Inventory.All.Count == 0 && GemLibrary.TryGet(Balance.StarterGem, out _)) Game.Inventory.Grant(Balance.StarterGem, GrantReason.Starter);
 
 			Run.ShowStage();
 			BoardView.Create(Board);

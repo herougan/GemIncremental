@@ -153,13 +153,13 @@ namespace Util.Maths
 				case MathOperation.Add:
 					return a + b;
 				case MathOperation.Exponent:
-					return Mathf.Pow((float)a, (float)b);
+					return math.pow(a, b);
 				case MathOperation.Logarithm:
-					return Mathf.Log((float)a, (float)b);
+					return math.log(a) / math.log(b);
 				case MathOperation.Max:
-					return Mathf.Max((float)a, (float)b);
+					return math.max(a, b);
 				case MathOperation.Min:
-					return Mathf.Min((float)a, (float)b);
+					return math.min(a, b);
 				case MathOperation.Equal:
 					return a == b ? 1 : 0;
 				case MathOperation.NotEqual:
@@ -174,6 +174,22 @@ namespace Util.Maths
 					return a * (1 + b);
 				default:
 					throw new System.Exception("Invalid operation");
+			}
+		}
+
+		/// <summary>The same for numbers past what a double holds. Anything but plain arithmetic is about ordinary numbers anyway.</summary>
+		public static ddouble Operate(ddouble a, ddouble b, MathOperation op)
+		{
+			switch (op)
+			{
+				case MathOperation.Multiply: return a * b;
+				case MathOperation.Add: return a + b;
+				case MathOperation.Exponent: return a ^ b;
+				case MathOperation.Max: return ddouble.Max(a, b);
+				case MathOperation.Min: return ddouble.Min(a, b);
+				case MathOperation.Nothing: return a;
+				case MathOperation.Percent: return a * (1 + b);
+				default: return Operate((double)a, (double)b, op);
 			}
 		}
 

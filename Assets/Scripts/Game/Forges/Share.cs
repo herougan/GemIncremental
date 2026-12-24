@@ -5,6 +5,7 @@ using TowerDefence.Entity.Attack.Damage;
 using TowerDefence.Entity.Monster;
 using TowerDefence.Stats;
 using UnityEngine;
+using Util.Maths;
 
 namespace GemTD
 {
@@ -135,8 +136,8 @@ namespace GemTD
 		static double HealthLeft(IEntity target)
 		{
 			if (target == null) return 1;
-			double most = (double)target.GetStat(StatType.Health);
-			return most > 0 ? (double)target.StatBlock.GetCurrent(StatType.Health) / most : 1;
+			ddouble most = target.GetStat(StatType.Health);
+			return most > 0 ? ddouble.Ratio(target.StatBlock.GetCurrent(StatType.Health), most) : 1; // Never as doubles: late Health is past what one holds.
 		}
 
 		#endregion The hit
