@@ -141,10 +141,7 @@ namespace TowerDefence.Editor
 			whetstoneAura.AuraRange = 6f;
 			whetstoneAura.AuraAffectOthers = true;
 			whetstoneAura.AuraLingerDuration = 2f;
-			// No TargetConditions restricting this to Towers-only (it'll buff a nearby Monster too, which
-			// is thematically wrong) - RaceCondition exists but its constructors are still empty stubs
-			// (never stored a type, and ConditionType.Race isn't handled in EntityUtil.Check either), so
-			// there's no clean "Towers only" condition to reach for yet without building that out too.
+			whetstoneAura.AuraTargets = AuraTargets.Towers;
 
 			// ===== Monsters =====
 

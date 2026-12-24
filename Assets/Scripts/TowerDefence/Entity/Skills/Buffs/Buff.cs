@@ -224,12 +224,9 @@ namespace TowerDefence.Entity.Skills.Buffs
 		}
 
 		/// <summary>
-		/// The real "reapplying this stacks it" path - computes new Duration/Rank/Value via
-		/// BuffStackType.StackValue (this Buff's own MathOperation triple - see StatusStackTypes for the
-		/// named archetypes: Fire/Poison/Debilitating/Disease), then bumps Stacks the same way AddStack
-		/// always did. Previously these were two disconnected mechanisms (this one never touched Stacks,
-		/// AddStack never touched Duration/Value) - unified so Entity.ApplyBuff's StatusBuff branch can
-		/// call just this one method and get both effects.
+		/// The "reapplying this stacks it" path for a Buff that wants one: new Duration/Rank/Value via
+		/// BuffStackType.StackValue (this Buff's own MathOperation triple), and one more on Stacks.
+		/// Nothing uses it by default - Buffs refresh (Entity.ApplyBuff) and statuses have StatusBlock.
 		/// </summary>
 		public void Stack(IBuff buff)
 		{

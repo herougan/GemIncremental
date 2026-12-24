@@ -170,6 +170,8 @@ namespace Util.Maths
 					return a < b ? 1 : 0;
 				case MathOperation.Nothing:
 					return a; // b does nothing happens to a.
+				case MathOperation.Percent:
+					return a * (1 + b);
 				default:
 					throw new System.Exception("Invalid operation");
 			}
@@ -324,6 +326,7 @@ namespace Util.Maths
 			if (op == MathOperation.Add) return true;
 			if (op == MathOperation.Exponent) return true;
 			if (op == MathOperation.Multiply) return true;
+			if (op == MathOperation.Percent) return true;
 
 			return false;
 		}
@@ -619,6 +622,9 @@ namespace Util.Maths
 
 		// Mono
 		Nothing,
+
+		// Last, not beside Add: authored assets store these as numbers.
+		Percent, // +b% of a, as a fraction. Percents on one stat add up with each other before anything multiplies.
 	}
 
 	public enum MathJoin

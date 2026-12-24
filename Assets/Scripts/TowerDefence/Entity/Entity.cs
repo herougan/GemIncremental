@@ -205,6 +205,12 @@ namespace TowerDefence.Entity
 
 		// Status
 		public bool ContainStatus(StatusType statusType);
+		/// <summary>The strongest live value of a status (a slow of 0.3 is -30% speed), 0 if it has none.</summary>
+		public double StatusStrength(StatusType statusType);
+		/// <summary>True if `source` has any status live on this Entity.</summary>
+		public bool HasStatusFrom(IEntity source);
+		/// <summary>Inflicts a status, subject to resistance and to the rules in StatusBlock. False if it didn't take.</summary>
+		public bool ApplyStatus(StatusType type, ddouble value, float seconds, IEntity source = null, ElementType element = ElementType.None);
 
 		// Tags
 		public void AddTag(Tag tag);
@@ -223,7 +229,7 @@ namespace TowerDefence.Entity
 		#endregion Visuals
 	}
 
-	public class Entity : IEntity
+	public partial class Entity : IEntity
 	{
 		#region Information
 		// Meta
@@ -499,13 +505,25 @@ namespace TowerDefence.Entity
 
 		public void Tick(float t)
 		{
+			// Several steps can run before Unity destroys a dead Monster's GameObject; it must not regenerate
+			// or cast in them.
+			if (HasLeftField) return;
 			StatBlock.Tick(t);
 			MileageBlock.Tick(t);
-			foreach (var timer in countdownTimers) timer.Tick(t);
-			// ToList() - a Buff's own Tick can fire OnExpired synchronously (see HandleBuffExpired ->
-			// CleanseBuff -> Buffs.Remove), which would otherwise mutate this collection while it's
-			// still being enumerated.
-			if (Buffs.Count > 0) foreach (IBuff buff in Buffs.ToList()) buff.Tick(t);
+			for (int i = 0; i < countdownTimers.Count; i++) countdownTimers[i].Tick(t);
+			TickBuffs(Buffs, t);
+			TickBuffs(TowerAuras, t);
+			TickBuffs(MonsterAuras, t);
+			statuses?.Tick(t);
+		}
+
+		/// <summary>Backwards, because a Buff that runs out takes itself off this list from inside its own Tick - and others with it, hence the second look at Count.</summary>
+		static void TickBuffs(List<IBuff> buffs, float t)
+		{
+			for (int i = buffs.Count - 1; i >= 0; i--)
+			{
+				if (i < buffs.Count) buffs[i].Tick(t);
+			}
 		}
 
 		public bool HasLeftField { get; private set; }
@@ -517,12 +535,17 @@ namespace TowerDefence.Entity
 			return true;
 		}
 
-		/// <summary>Fires OnDeath exactly once. GameObjects are only destroyed at the end of the frame, so a second hit in the same frame can still reach a dead Entity - LeaveField is what stops it paying out or splitting twice.</summary>
+		/// <summary>Fires OnDeath exactly once, then OnKill on whoever landed the last hit. GameObjects are only destroyed at the end of the frame, so a second hit in the same frame can still reach a dead Entity - LeaveField is what stops it paying out or splitting twice.</summary>
 		public void Die()
 		{
 			if (!LeaveField()) return;
-			RaiseEvent(TriggerType.OnDeath, new TriggerContext { Entity = this });
+			IEntity killer = LastHit?.Attacker;
+			RaiseEvent(TriggerType.OnDeath, new TriggerContext { Entity = this, Damage = LastHit });
+			if (killer != null && killer != this) killer.RaiseEvent(TriggerType.OnKill, new TriggerContext { Entity = killer, Target = this, Damage = LastHit });
 		}
+
+		/// <summary>The most recent Damage to reach this Entity - once it's dead, what killed it.</summary>
+		public Damage LastHit { get; private set; }
 
 		public void Attack(IEntity target, Damage damage = null)
 		{
@@ -646,6 +669,13 @@ namespace TowerDefence.Entity
 		readonly Dictionary<StatType, List<IStatMod>> statMods = new();
 		readonly HashSet<StatType> dirtyStats = new();
 
+		/// <summary>Changes what a stat starts from, before every mod - e.g. a gem gaining a level. StatBlock.SetBase alone leaves GetStat returning its cached value.</summary>
+		public void SetBaseStat(StatType type, ddouble value)
+		{
+			StatBlock.SetBase(type, value);
+			dirtyStats.Add(type);
+		}
+
 		/// <summary>Registers a mod and marks its StatType dirty - the next GetStat(type) call recalculates instead of returning a stale cached value.</summary>
 		public void RegisterStatMod(IStatMod mod)
 		{
@@ -715,34 +745,26 @@ namespace TowerDefence.Entity
 		// Entity Ability method
 		public void ApplyBuff(IBuff buff)
 		{
-			// Same specific Buff (EqualType - Plan identity), not just the same 4-value BuffType, so a
-			// second Poison doesn't collide with an unrelated Burn just because both are StatusBuffs.
+			if (buff is StatusBuff status)
+			{
+				// Statuses have their own rules (resistance, stacking per inflictor, wearing off) and their own list.
+				ApplyStatus(status.StatusType, status.Value, status.Duration, status.Caster, status.Element);
+				return;
+			}
+			buff.SetBearer(this); // On whoever has it, not whoever cast it.
+
+			// Same specific Buff (EqualType - Plan identity), not just the same 4-value BuffType.
 			if (Buffs.Any(b => b.EqualType(buff)))
 			{
 				var existing = Buffs.First(b => b.EqualType(buff));
-				if (existing.BuffType == BuffType.StatusBuff)
-				{
-					// Statuses stack in intensity (unlimited) per the design discussion - unlike Buffs
-					// proper, which never stack, only refresh. CC-style statuses (Stun/Freeze/Paralyse)
-					// don't come through here at all - those go through Resistance's own buildup/
-					// threshold/reset model, not the Buffs list.
-					// Stack (not AddStack) - combines Duration/Rank/Value via this Buff's own
-					// BuffStackType (see StatusStackTypes' named archetypes: Fire/Poison/Debilitating/
-					// Disease) AND bumps Stacks, so which numbers actually change on reapplication depends
-					// on which archetype this StatusType was assigned, not always "just +1 stack."
-					existing.Stack(buff);
-				}
-				else
-				{
-					// No stacking - "buffs of the same name combine such that the duration left
-					// refreshes" per the design discussion. The newly-constructed `buff` argument is
-					// discarded; the existing one just has its countdown reset, so anything already
-					// wired to it (Effects, StatMod contributions) stays exactly as it was, only the
-					// clock restarts. The generic BuffStackType/Stack(IBuff) machinery is still here for
-					// whatever DOES want numeric stacking later (Rank-based buffs) - just not the
-					// default path anymore.
-					existing.Refresh();
-				}
+				// No stacking - "buffs of the same name combine such that the duration left
+				// refreshes" per the design discussion. The newly-constructed `buff` argument is
+				// discarded; the existing one just has its countdown reset, so anything already
+				// wired to it (Effects, StatMod contributions) stays exactly as it was, only the
+				// clock restarts. The generic BuffStackType/Stack(IBuff) machinery is still here for
+				// whatever DOES want numeric stacking later (Rank-based buffs) - just not the
+				// default path anymore.
+				existing.Refresh();
 				RaiseEvent(TriggerType.OnBuffStacked, new TriggerContext { Entity = this, Expirable = existing });
 			}
 			else
@@ -806,17 +828,30 @@ namespace TowerDefence.Entity
 		public void ApplyAuraInstance(IAura instance)
 		{
 			List<IBuff> list = AuraListFor(instance);
-			if (list.Any(b => b.EqualType(instance)))
-			{
-				// Already have a copy of this exact Aura (e.g. a second source's identical Aura overlapping
-				// range) - refresh rather than double-apply, same "same Plan = same slot" rule ApplyBuff uses.
-				list.First(b => b.EqualType(instance)).Refresh();
-				return;
-			}
-
-			list.Add((IBuff)instance);
-			instance.RegisterCallbacks();
+			instance.SetBearer(this);
 			instance.OnExpired += HandleAuraInstanceExpired;
+			list.Add(instance);
+			SettleAuras(list, instance);
+		}
+
+		/// <summary>
+		/// Of all the copies of one Aura held here (two sources of the same kind overlapping), only the
+		/// strongest is live - same "same Plan = same slot, no stacking" rule ApplyBuff uses. The rest wait
+		/// in the list, so when the live one's source leaves, the next takes over instead of the bonus
+		/// vanishing while a second source still stands in range.
+		/// </summary>
+		void SettleAuras(List<IBuff> list, IBuff kind)
+		{
+			IBuff best = null;
+			foreach (IBuff held in list)
+			{
+				if (held.EqualType(kind) && (best == null || held.Value > best.Value)) best = held;
+			}
+			for (int i = 0; i < list.Count; i++)
+			{
+				if (list[i] != best && list[i].IsLive && list[i].EqualType(kind)) DeregisterSkill(list[i]);
+			}
+			best?.RegisterCallbacks();
 		}
 
 		void HandleAuraInstanceExpired(IExpirable expirable)
@@ -830,10 +865,11 @@ namespace TowerDefence.Entity
 		public void RemoveAuraInstance(IAura instance)
 		{
 			List<IBuff> list = AuraListFor(instance);
-			if (!list.Remove((IBuff)instance)) return;
+			if (!list.Remove(instance)) return;
 
 			instance.OnExpired -= HandleAuraInstanceExpired;
 			DeregisterSkill(instance);
+			SettleAuras(list, instance);
 		}
 
 		// STUB - placeholder tuning constant for EntityUtil.Mitigate's curve, not a balanced number.
@@ -842,6 +878,7 @@ namespace TowerDefence.Entity
 		public void ApplyDamage(Damage damage)
 		{
 			if (HasLeftField) return;
+			LastHit = damage;
 
 			// Runs the full modifier tree (Player/Map/Game/Boss - see DamageCalculator) fresh for this
 			// one hit before it touches Health. damage.Value itself is left untouched - Calculate reads
@@ -854,7 +891,7 @@ namespace TowerDefence.Entity
 			// (untagged = Physical, per Tag.cs) against Defence. See EntityUtil.Mitigate for the curve;
 			// MitigationConstant is a placeholder tuning number, not a balanced one.
 			StatType defenceType = damage.HasTag(Tag.Magic) ? StatType.MagicResist : StatType.Defence;
-			incoming = Util.Game.EntityUtil.Mitigate(incoming, GetStat(defenceType), MitigationConstant);
+			if (!damage.HasTag(Tag.ArmorPiercing)) incoming = Util.Game.EntityUtil.Mitigate(incoming, GetStat(defenceType), MitigationConstant);
 
 			// Absorb order: Nullifier (by damage School) first, then Shield, then whatever's left hits
 			// Health - "first deplete Shield, then the remaining amount hits Health," with
@@ -919,11 +956,6 @@ namespace TowerDefence.Entity
 		}
 
 		public bool CheckMeta(MetaType metaType, string data)
-		{
-			throw new NotImplementedException();
-		}
-
-		public bool ContainStatus(StatusType statusType)
 		{
 			throw new NotImplementedException();
 		}

@@ -1,4 +1,5 @@
 using System;
+using TowerDefence.Entity.Skills.Buffs;
 using UnityEngine;
 
 namespace TowerDefence.Entity.Monster
@@ -20,6 +21,16 @@ namespace TowerDefence.Entity.Monster
 		#endregion Information
 
 		#region Game
+
+		/// <summary>False while Towers can't aim at it: burrowed, in smoke, not spotted yet.</summary>
+		public bool Targetable = true;
+		/// <summary>Towers only pick it when nothing else is in range.</summary>
+		public bool TargetedLast;
+
+		/// <summary>0 takes the full effect of a status, 1 is immune. From the Plan's StatusEntries, or changed during a fight with SetStatusResist.</summary>
+		public double StatusResist(StatusType type) =>
+			StatBlock.StatusMap.TryGetValue(type, out var resistance) ? resistance.Resist : 0;
+
 		#endregion Game
 
 		#region Event

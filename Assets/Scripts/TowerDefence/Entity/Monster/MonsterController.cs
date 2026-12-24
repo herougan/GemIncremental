@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using TowerDefence.Context;
 using TowerDefence.Entity.Skills;
+using TowerDefence.Entity.Skills.Buffs;
 using TowerDefence.Manager;
 using TowerDefence.Map;
 using TowerDefence.Stats;
@@ -101,6 +102,57 @@ namespace TowerDefence.Entity.Monster
 			}
 
 			if (nodeIndex >= path.Count) ReachedDestination();
+		}
+
+		#region Distance left
+
+		// Distance from each Node to the end, worked out once per path. Keyed on the list itself, so
+		// whoever swaps the path (a reroute, a split-off sibling) doesn't have to remember to refresh it.
+		List<Node> measured;
+		float[] fromNode;
+
+		/// <summary>Tiles left to the Destination along the route - "closest to the end" for Tower.Targetting.distance, and comparable between walkers and flyers. float.MaxValue without a path.</summary>
+		public float RemainingDistance
+		{
+			get
+			{
+				if (path == null) return float.MaxValue;
+				if (nodeIndex >= path.Count) return 0f;
+				if (measured != path) Measure();
+				return Vector3.Distance(transform.position, path[nodeIndex].WorldPosition) + fromNode[nodeIndex];
+			}
+		}
+
+		void Measure()
+		{
+			measured = path;
+			fromNode = new float[path.Count];
+			for (int i = path.Count - 2; i >= 0; i--) fromNode[i] = fromNode[i + 1] + Vector3.Distance(path[i].WorldPosition, path[i + 1].WorldPosition);
+		}
+
+		#endregion Distance left
+
+		/// <summary>Knocked back the way it came, along its own route rather than through walls. Knockback resistance shortens it.</summary>
+		public void PushBack(float tiles)
+		{
+			if (path == null) return;
+			float remaining = tiles * (1f - Mathf.Clamp01((float)monster.StatusResist(StatusType.Knockback)));
+
+			while (remaining > 0f)
+			{
+				Vector3 back = path[Mathf.Max(0, nodeIndex - 1)].WorldPosition;
+				Vector3 toBack = back - transform.position;
+				float distance = toBack.magnitude;
+				if (distance > remaining)
+				{
+					transform.position += toBack / distance * remaining;
+					return;
+				}
+				transform.position = back;
+				remaining -= distance;
+				if (nodeIndex <= 1) return;
+				nodeIndex--;
+			}
 		}
 
 		/// <summary>

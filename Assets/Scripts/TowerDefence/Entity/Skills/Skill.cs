@@ -20,6 +20,12 @@ namespace TowerDefence.Entity.Skills
 		SkillPlan Plan { get; }
 		bool IsPositive { get; }
 
+		/// <summary>Who this lives on: what its triggers listen to and its Passives change. The Caster, unless another Entity granted it (a received Aura, a debuff).</summary>
+		IEntity Bearer { get; }
+		void SetBearer(IEntity bearer);
+		/// <summary>True between RegisterCallbacks and Deregister.</summary>
+		bool IsLive { get; }
+
 		// Data
 		public ddouble Scale { get; }
 
@@ -41,8 +47,8 @@ namespace TowerDefence.Entity.Skills
 
 		/// <summary>
 		/// Walks this skill's Plan.Effects -> Triggers, and subscribes a WrappedAction onto the
-		/// matching event on Caster (or a CountdownTimer, for OnPeriodic) for each one. This is what
-		/// actually makes a learned skill "live" - call once the skill has a Caster.
+		/// matching event on its Bearer (or a CountdownTimer, for OnPeriodic) for each one. This is what
+		/// actually makes a learned skill "live" - call once the skill has a Bearer.
 		/// </summary>
 		public void RegisterCallbacks();
 
@@ -52,7 +58,7 @@ namespace TowerDefence.Entity.Skills
 		public void Deregister();
 
 		/// <summary>
-		/// Applies this Skill's own Plan.Passives directly onto Caster's stats - "the Skill would either
+		/// Applies this Skill's own Plan.Passives directly onto its Bearer's stats - "the Skill would either
 		/// do nothing, or loop through its Passives and just apply them" per the design discussion.
 		/// Called automatically at the end of RegisterCallbacks, so a Skill's Passives go live the
 		/// moment it's learned (at Spawn, or later via ApplyBuffActionHandler) without a separate step -
@@ -97,6 +103,14 @@ namespace TowerDefence.Entity.Skills
 
 		public IEntity Caster { get; protected set; }
 
+		// Everything used to hang off Caster, so an aura's bonus landed on the gem casting it and a debuff
+		// weakened whoever inflicted it.
+		IEntity bearer;
+		public IEntity Bearer => bearer ?? Caster;
+		public void SetBearer(IEntity bearer) => this.bearer = bearer;
+
+		public bool IsLive { get; private set; }
+
 		public Skill(SkillPlan plan, IEntity caster = null, ddouble scale = default(ddouble))
 		{
 			Plan = plan;
@@ -123,11 +137,13 @@ namespace TowerDefence.Entity.Skills
 		// codebase, so it's the correct single hook rather than a second parallel lifecycle.
 		public virtual void RegisterCallbacks()
 		{
-			if (Caster == null)
+			if (Bearer == null)
 			{
-				Util.Debug.LogManager.Instance.LogWarning($"Skill {Plan?.Name} has no Caster - cannot register its triggers.");
+				Util.Debug.LogManager.Instance.LogWarning($"Skill {Plan?.Name} has no Bearer - cannot register its triggers.");
 				return;
 			}
+			if (IsLive) return; // Spawn registers InitBuffs once as it applies them and again with everything else.
+			IsLive = true;
 			foreach (IEffect effect in Plan.Effects)
 			{
 				foreach (ITrigger trigger in effect.Triggers)
@@ -135,49 +151,52 @@ namespace TowerDefence.Entity.Skills
 					RegisterTrigger(trigger, effect);
 				}
 			}
-			OnLearned?.Invoke(Caster);
-			Caster.RaiseEvent(TriggerType.OnSkillLearned, new TriggerContext { Entity = Caster, Source = this });
+			OnLearned?.Invoke(Bearer);
+			Bearer.RaiseEvent(TriggerType.OnSkillLearned, new TriggerContext { Entity = Bearer, Source = this });
 			ApplyPassive();
 		}
 
-		// Every IStatMod this Skill has registered onto Caster, so UnapplyPassive can remove exactly
+		// Every IStatMod this Skill has registered onto its Bearer, so UnapplyPassive can remove exactly
 		// those (by reference) without needing to know anything about what else is registered for the
 		// same StatType - see Entity.RegisterStatMod/DeregisterStatMod.
 		readonly List<IStatMod> registeredStatMods = new();
 
-		public void ApplyPassive()
+		/// <summary>Registers a mod on the Bearer and remembers it, so UnapplyPassive takes it off again.</summary>
+		protected void AddStatMod(IStatMod mod)
 		{
-			if (Caster == null || Plan?.Passives == null) return;
+			registeredStatMods.Add(mod);
+			Bearer.RegisterStatMod(mod);
+		}
+
+		public virtual void ApplyPassive()
+		{
+			if (Bearer == null || Plan?.Passives == null) return;
 
 			foreach (IPassive passive in Plan.Passives)
 			{
-				if (passive.Conditions != null && !EntityUtil.Check(Caster, passive.Conditions)) continue;
+				if (passive.Conditions != null && !EntityUtil.Check(Bearer, passive.Conditions)) continue;
 
 				// A Passive's Multiplier/Bonus decompose into up to two StatMods, both sourced from this
-				// Skill - Multiply and Add are separate entries in Caster's registry (see
+				// Skill - Multiply and Add are separate entries in the Bearer's registry (see
 				// EntityUtil.ApplyStatMods) rather than one combined "multiply-then-add" mod, so they
 				// correctly bucket alongside every other source's Add/Multiply mods on the same stat,
 				// not just this Passive's own two.
 				if (passive.Multiplier != 1)
 				{
-					IStatMod multiplyMod = new StatMod(passive.Multiplier, passive.Type, MathOperation.Multiply, this);
-					registeredStatMods.Add(multiplyMod);
-					Caster.RegisterStatMod(multiplyMod);
+					AddStatMod(new StatMod(passive.Multiplier, passive.Type, MathOperation.Multiply, this));
 				}
 				if (passive.Bonus != 0)
 				{
-					IStatMod addMod = new StatMod(passive.Bonus, passive.Type, MathOperation.Add, this);
-					registeredStatMods.Add(addMod);
-					Caster.RegisterStatMod(addMod);
+					AddStatMod(new StatMod(passive.Bonus, passive.Type, MathOperation.Add, this));
 				}
 			}
 		}
 
 		public void UnapplyPassive()
 		{
-			if (Caster == null) return;
+			if (Bearer == null) return;
 
-			foreach (IStatMod mod in registeredStatMods) Caster.DeregisterStatMod(mod);
+			foreach (IStatMod mod in registeredStatMods) Bearer.DeregisterStatMod(mod);
 			registeredStatMods.Clear();
 		}
 
@@ -189,8 +208,8 @@ namespace TowerDefence.Entity.Skills
 				// Periodic triggers aren't an Entity event - they're driven by their own timer.
 				CountdownTimer timer = new CountdownTimer(trigger.Parameter, true);
 				Timers.Add(timer);
-				Caster.AddTimer(timer);
-				wrapped = new WrappedAction(Caster, timer, ctx => EffectController.ApplyAction(ctx, Caster, effect), this);
+				Bearer.AddTimer(timer);
+				wrapped = new WrappedAction(Bearer, timer, ctx => EffectController.ApplyAction(ctx, Bearer, effect), this);
 			}
 			else
 			{
@@ -198,22 +217,27 @@ namespace TowerDefence.Entity.Skills
 				// yet" (true for its first-ever subscriber) - every TriggerType has a real dictionary
 				// slot now, so there's nothing to gate on; SubscribeEvent (inside WrappedAction) handles
 				// both the first-subscriber and already-has-subscribers cases.
-				wrapped = new WrappedAction(Caster, trigger.Type, ctx => EffectController.ApplyAction(ctx, Caster, effect), this);
+				wrapped = new WrappedAction(Bearer, trigger.Type, ctx => EffectController.ApplyAction(ctx, Bearer, effect), this);
 			}
 			WrappedActions.Add(wrapped);
-			Caster.WrappedActions.Add(wrapped);
+			Bearer.WrappedActions.Add(wrapped);
 		}
 
 		public virtual void Deregister()
 		{
+			if (!IsLive) return;
+			IsLive = false;
 			foreach (WrappedAction wrapped in WrappedActions)
 			{
 				wrapped.Detach();
-				Caster?.WrappedActions.Remove(wrapped);
+				Bearer.WrappedActions.Remove(wrapped);
 			}
 			WrappedActions.Clear();
+			// The Bearer ticks these, so a periodic Buff that ended used to leave its timer running there for good.
+			foreach (CountdownTimer timer in Timers) Bearer.RemoveTimer(timer);
+			Timers.Clear();
 			UnapplyPassive();
-			Caster?.RaiseEvent(TriggerType.OnSkillUnlearned, new TriggerContext { Entity = Caster, Source = this });
+			Bearer.RaiseEvent(TriggerType.OnSkillUnlearned, new TriggerContext { Entity = Bearer, Source = this });
 		}
 
 		#endregion Methods
