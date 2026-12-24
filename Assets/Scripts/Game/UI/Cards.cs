@@ -87,6 +87,13 @@ namespace GemTD.UI
 		static VisualElement Card(string title, string text, params VisualElement[] children) =>
 			Ui.Box("card", Ui.Text(title, "card__title"), string.IsNullOrEmpty(text) ? null : Ui.Text(text, "card__text")).Put(children);
 
+		/// <summary>The card with a painted strip across its top, if there is one of that name.</summary>
+		static VisualElement Under(string picture, VisualElement card)
+		{
+			if (Splash.Banner(picture) is VisualElement banner) card.Insert(0, banner);
+			return card;
+		}
+
 		static VisualElement Picture(GemDef def) => Ui.Box("card__gem", Glyph(def, "card__glyph"));
 		static GemGlyph Glyph(GemDef def, string classes, bool dim = false) { GemGlyph glyph = new GemGlyph().With(classes); glyph.Show(def, dim); return glyph; }
 
@@ -116,11 +123,11 @@ namespace GemTD.UI
 			string text = report.Counted < report.Away ? $"{Fmt.Time(report.Counted)} counted of the {Fmt.Time(report.Away)} you were gone. The Treasury raises that." : $"You were gone for {Fmt.Time(report.Away)}.";
 			VisualElement felt = Ui.Box("card__felt", Ui.Box("line line--center", Ui.Icon("gold", "icon--xl"), Ui.Text(Fmt.Num(report.Gold), "card__big ml8")));
 			if (report.Dust > 0) felt.Add(Ui.Box("line line--center mt8", Ui.Icon("dust", "icon--lg"), Ui.Text(Fmt.Num(report.Dust), "h2 ml8")));
-			return Card("While you were away", text, felt, Ui.Btn("Collect", "btn--go btn--wide", () =>
+			return Under("offline", Card("While you were away", text, felt, Ui.Btn("Collect", "btn--go btn--wide", () =>
 			{
 				Game.Offline?.Collect();
 				Close();
-			}));
+			})));
 		}
 
 		public void ShowDaily() => Add("daily", Daily);
@@ -138,12 +145,12 @@ namespace GemTD.UI
 			// The day's money comes on top of the gem, never instead of it.
 			if (today?.Currency != null) felt.Add(Ui.Text("and " + Ui.RewardText(today), "pick__sub"));
 			string text = $"{(daily.Streak > 0 ? $"Day {daily.Streak + 1} in a row." : "One every day.")}{(isNew ? " You have never owned this one." : "")}";
-			return Card("Today's gem", text, felt, Week(daily), Ui.Btn("Take it", "btn--go btn--wide mt12", () =>
+			return Under("daily", Card("Today's gem", text, felt, Week(daily), Ui.Btn("Take it", "btn--go btn--wide mt12", () =>
 			{
 				GemInstance gem = daily.Claim();
 				Close();
 				if (gem != null) ui.Toast("gem", $"{gem.Def.Name} is in storage");
-			}));
+			})));
 		}
 
 		/// <summary>Today and the six days after it, as far as they're known.</summary>
@@ -236,7 +243,7 @@ namespace GemTD.UI
 			int world = zones.Count > 0 ? (globalZone + 1) / zones.Count : 0;
 			bool worldDone = zones.Count > 0 && (globalZone + 1) % zones.Count == 0;
 			VisualElement card = Card(worldDone ? $"World {world} is yours" : $"{cleared?.Name ?? "Zone"} cleared", worldDone ? "You held the Core through every zone there is. The road starts over with everything stronger, and pays more for it." : trophy == null ? null : "Its trophy is yours, and the way on is open.");
-			if (worldDone && Splash.Banner("victory") is VisualElement picture) card.Insert(0, picture);
+			if (worldDone) Under("victory", card);
 			if (trophy != null) card.Add(Ui.Box("card__felt card__felt--gem", Picture(trophy), Ui.Text(trophy.Name, "card__big"), Ui.Text($"Trophy gem, tier {trophy.Tier}", "pick__sub")));
 			string onward = next == null ? null : next.Name + (world > 0 ? " " + Look.Roman(world + 1) : "");
 			if (next != null) card.Add(Ui.Row(Ui.Block("push"), $"Next: {onward}", next.Blurb));
@@ -274,9 +281,7 @@ namespace GemTD.UI
 					Game.Run.StartRun();
 					ui.Mark(Dirty.Run);
 				});
-				VisualElement card = Card("The Core broke", "You keep every gem, coin and upgrade. The stage starts again from its first round.", felt, Ui.Box("line", farm, again));
-				if (Splash.Banner("defeat") is VisualElement picture) card.Insert(0, picture);
-				return card;
+				return Under("defeat", Card("The Core broke", "You keep every gem, coin and upgrade. The stage starts again from its first round.", felt, Ui.Box("line", farm, again)));
 			});
 		}
 
