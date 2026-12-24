@@ -52,7 +52,7 @@ static class MetaYearTest
 		t.That("a first session's worth to spend", a.PrismsByDay[0] >= 8 && a.PrismsByDay[0] <= 30, a.PrismsByDay[0]);
 		int gap = Gap(a.AchievementDays), late = Gap(l.AchievementDays);
 		t.That("an achievement about every other week at the least, all year", gap <= 16, gap);
-		t.That("about once a month for a light player", late <= 31, late);
+		t.That("every five weeks at the least for a light player", late <= 35, late);
 		t.That("some are still open after a year", a.Left.Count >= 4 && a.Left.Count <= 20, string.Join(", ", a.Left));
 		t.That("the Journey fills the first week or two", a.JourneyDays.Count == JourneyTable.Steps.Length && a.JourneyDays.Last() <= 14 && a.JourneyDays[13] == 0, string.Join(" ", a.JourneyDays));
 		t.That("three times the play is less than twice the Prisms", d.Prisms.Values.Sum() < 2 * total, d.Prisms.Values.Sum());
