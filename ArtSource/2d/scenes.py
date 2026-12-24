@@ -181,7 +181,7 @@ def _(S):
             lit = d < 5.6 and r.random() < .85 - d * .07; q = .84
             S.mesh([(x + a * q, y, z + b * q) for a, b in hexa] + [(x + a * q * .74, y - .25, z + b * q * .74) for a, b in hexa] + [(x + a * q * .66, y + .5, z + b * q * .66) for a, b in hexa],
                    [(k, (k + 1) % 6, 6 + (k + 1) % 6, 6 + k) for k in range(6)] + [(6 + k, 6 + (k + 1) % 6, 12 + (k + 1) % 6, 12 + k) for k in range(6)] + [tuple(range(12, 18))], ['#8a4414'] * 6 + ['#5a2a12'] * 6 + [r.choice(['#ffb52e', '#ffc850', '#f59a1c']) if lit else r.choice(['#4a2010', '#5a2a12', '#3a180e'])], 'Glow' if lit else 'Wax', lit=1.0 if lit else 1)
-    S.foe('hive_queen', 0, 12.4, .5, 0, 2.7, pose=dict(ArmL=(-40, 0, 46), ArmR=(-40, 0, -46), WingL=(0, -18, 24), WingR=(0, 18, -24), Head=(10, 0, 4)))
+    S.foe('hive_queen', 0, 12.4, .5, 0, 2.7, pose=dict(ArmL=(-8, 0, 40), ArmR=(-8, 0, -40), WingL=(0, -18, 24), WingR=(0, 18, -24), Head=(10, 0, 4)))
     S.foe('hive_guard', -2.7, 10, 0, 16, 1.75, pose=dict(LegL=(8, 0, 0))); S.foe('hive_guard', 2.8, 10.2, 0, -16, 1.75, pose=dict(LegR=(8, 0, 0)))
     S.foe('glow_moth', -3.1, 11.6, 3.9, 20, 1.5, pose=wings(14)); S.foe('glow_moth', 3.6, 12.8, 4.5, -24, 1.4, pose=wings(-12)); S.foe('buzz_fly', 1.95, 7.5, 1.9, -30, 1.2, pose=wings(20))
     S.foe('worker_ant', -1.6, 6.6, 0, 26, 1.35); S.foe('bombardier_bug', 1.75, 7.8, 0, -24, 1.35)
@@ -190,7 +190,7 @@ def _(S):
     S.prop('hive', 'prop_6', 3.6, 7.8, .42, 0, 1.6); S.prop('hive', 'prop_4', -2.7, 4.8, .3, 10, 1.4); S.prop('hive', 'prop_5', 4.6, 7.4, .4, -20, 2)
     for x, y, z, s in ((-3.4, 6, 6.2, 2.6), (3.6, 7, 6.8, 3), (-1.6, 9, 8.4, 3), (1.4, 8, 7.9, 2.4), (-5.4, 9, 7.4, 3.6), (5.8, 10, 8, 3.8)): S.prop('hive', 'prop_1', x, y, z, 0, s, tilt=(180, 0), shade=.35)
     hero(S, 'hive', 'amethyst', -.35, 5.6, '#b070ff', 24, 0, 1.2); S.mark('heart', (0, 18, 4.6))
-    S.area('#ffb040', 1300, (0, 17, 5.4), (0, 9, 2), 5); S.spot('#fff0d8', 1500, (-3.5, 4.5, 6.5), (0, 12.3, 3.7), 26, .8, .5); S.area('#a050ff', 260, (6, 7, 1.5), (0, 12, 2.5), 3)
+    S.area('#ffb040', 1300, (0, 17, 5.4), (0, 9, 2), 5); S.spot('#fff0d8', 3800, (-2.6, 3.5, 4.2), (0, 12.3, 4.6), 18, .9, .5); S.area('#a050ff', 260, (6, 7, 1.5), (0, 12, 2.5), 3)
     look(S, .9, 9, 54)
 
 
@@ -594,12 +594,12 @@ def slab(S, x, y, z, w, d, h, col, role='Wood', edge=None, bev=.05):
     f = [(k, (k + 1) % 4, 4 + (k + 1) % 4, 4 + k) for k in range(4)] + [(4 + k, 4 + (k + 1) % 4, 8 + (k + 1) % 4, 8 + k) for k in range(4)] + [(8, 9, 10, 11)]; return S.mesh(v, f, [col] * 4 + [edge or col] * 4 + [col], role)
 
 
-@scene('daily', land=.57)
+@scene('daily', land=.60, room=.9)
 def _(S):
     S.ambient(('#b0a8c8', '#a08878', '#6a4a38'), .42); r = random.Random(6)
     for j in range(14): slab(S, 0, 3.0 + j * .82, -.4, 18, .80, .4, r.choice(['#d8a468', '#e0b078', '#cc985c', '#dca86e']), edge='#f0cc98')
     slab(S, 0, 7.7, 0, 4.4, 3.3, .1, '#1d4046', 'Cloth', '#2c5a61')
-    S.put('Env/common/chest.fbx', 0, 8.4, .1, 0, 2.7, pose=dict(Lid=(-66, 0, 0))); S.gem('sapphire', 0, 7.7, 1.6, 0, 2.7, lit=.85, hide=('Base',)); S.mark('gem', (0, 7.7, 2.7)); S.lamp('#ffe0a0', 150, (0, 8.0, 1.5), .3); S.lamp('#e0e8ff', 130, (-.8, 6.0, 3.6), .4)
+    S.put('Env/common/chest.fbx', 0, 8.4, .1, 0, 2.7, pose=dict(Lid=(-66, 0, 0))); S.gem('sapphire', 0, 7.7, 1.6, 0, 2.7, lit=.85, hide=('Base',)); S.mark('gem', (0, 7.7, 2.7)); S.lamp('#ffd890', 70, (0, 8.6, 1.3), .3); S.lamp('#e0e8ff', 130, (-.8, 6.0, 3.6), .4)
     # six felt wells, some filled
     for i, (x, y, g) in enumerate(((-2.5, 7.7, 'ruby'), (-3.3, 9.4, 'emerald'), (-1.0, 6.2, 'topaz'), (2.5, 7.7, 'amethyst'), (3.5, 9.4, 'opal'), (1.0, 6.2, None))):
         slab(S, x, y, 0, 1.5, 1.4, .16, '#9a6431', edge='#c99a5e'); slab(S, x, y, .1, 1.24, 1.14, .08, '#12292e', 'Cloth', '#1d4046')
@@ -609,6 +609,7 @@ def _(S):
     for x in (-3.4, 0, 3.4): timber(S, (x, 15.6, 0), (x, 15.6, 9.4), .34 if x else .24, '#8a5a34')
     for z in (.9, 4.9, 9.0): timber(S, (-3.6, 15.6, z), (3.6, 15.6, z), .34 if z != 4.9 else .24, '#8a5a34')
     for a, b in ((-12, -3.5), (3.5, 12)): S.mesh([(a, 15.8, -1), (b, 15.8, -1), (b, 15.8, 14), (a, 15.8, 14)], [(0, 1, 2, 3)], '#8a5c48', 'Wood')
+    S.mesh([(-3.6, 15.8, -1), (3.6, 15.8, -1), (3.6, 15.8, .95), (-3.6, 15.8, .95)], [(0, 1, 2, 3)], '#7a4e3c', 'Wood')
     S.mesh([(-3.6, 15.8, 9.1), (3.6, 15.8, 9.1), (3.6, 15.8, 14), (-3.6, 15.8, 14)], [(0, 1, 2, 3)], '#8a5c48', 'Wood')
     for a in (-1, 1): S.mesh([(a * 3.2, 15.3, .5), (a * 4.9, 15.0, .3), (a * 5.2, 15.0, 9.6), (a * 3.3, 15.3, 9.6)], [(0, 1, 2, 3)], '#c8485a', 'Cloth')
     S.sun('#ffd090', 5.0, (-.12, -1, -.42), 1.5); S.area('#ffe0b8', 420, (-6, 2, 8), (0, 8, 1), 4); S.area('#8a90ff', 200, (7, 4, 5), (0, 8, 1), 4); S.mark('window', (0, 15.6, 5))
@@ -628,15 +629,18 @@ def _(r, n, at):
 
 # ================================================================ offline: they keep watch while you sleep
 
-@scene('offline', land=.565)
+@scene('offline', land=.575, room=.88)
 def _(S):
     S.ambient(('#33509a', '#2a3a70', '#1a2040'), .6)
     hill = lambda x, y: .95 * float(P.smooth(1.0, 0.0, np.float32(math.hypot(x, (y - 9) * .9) / 6.5))) - .03 * max(0, y - 14) ** 1.2 + .15 * math.sin(x * .5)
     S.ground(['#3a5a68', '#446a72', '#324e60', '#4e7478'], (-50, 50), (-2, 80), 0, 1.4, .08, shape=hill)
-    S.core(0, 9.2, 1.0, 0, 1.75, lit=.95); S.mark('core', (0, 9.2, 2.65)); S.lamp('#ffb070', 260, (0, 8.0, 2.4), .4); S.lamp('#ff9a70', 160, (0, 10.4, 2.6), .4)
-    for g, x, y, a, c in (('ruby', -1.55, 7.6, 20, '#ff5040'), ('topaz', 1.6, 7.6, -20, '#ffd040'), ('sapphire', -2.75, 9.2, 40, '#4a90ff'), ('emerald', 2.75, 9.2, -40, '#40f090'), ('amethyst', -2.4, 11.4, 0, '#a060ff'), ('moonstone', 2.5, 11.5, 0, '#a0c8ff')): S.gem(g, x, y, hill(x, y), a, 1.0, lit=1.15); S.lamp(c, 16, (x, y - .45, hill(x, y) + .9)); S.mark(g, (x, y, hill(x, y) + .6))
+    S.core(0, 9.2, 1.0, 0, 1.75, lit=.85); S.mark('core', (0, 9.2, 2.65)); S.lamp('#ffb070', 90, (0, 7.8, 2.0), .4); S.lamp('#ff9a70', 150, (0, 10.6, 2.6), .4)
+    for g, x, y, a, c in (('ruby', -1.55, 7.6, 20, '#ff5040'), ('topaz', 1.6, 7.6, -20, '#ffd040'), ('sapphire', -2.75, 10.2, 40, '#4a90ff'), ('emerald', 2.75, 9.2, -40, '#40f090'), ('amethyst', -2.4, 11.4, 0, '#a060ff'), ('moonstone', 2.5, 11.5, 0, '#a0c8ff')): S.gem(g, x, y, hill(x, y), a, 1.0, lit=1.15); S.lamp(c, 16, (x, y - .45, hill(x, y) + .9)); S.mark(g, (x, y, hill(x, y) + .6))
     # the enemy has nodded off
-    S.foe('yeti_cub', -2.75, 6.9, .45, 70, 1.35, tilt=(-80, 0), pose=dict(ArmL=(0, 0, 60), ArmR=(0, 0, -40), LegL=(-20, 0, 0))); S.foe('slimey', 2.75, 6.7, .02, -26, 1.2, squash=.72); S.foe('guard_dog', -4.4, 9.4, .25, 70, 1.6, tilt=(0, 80), pose=dict(LegFR=(-30, 0, 0), LegBL=(20, 0, 0))); S.foe('tomato_trooper', 4.2, 9.1, .5, -20, 1.5, tilt=(-70, 0), pose=cheer(70)); S.foe('frost_owl', 5.4, 12.6, 2.05, -20, 1.5); S.prop('ice', 'prop_6', 5.4, 12.8, 0, 0, 2.2)
+    for id, x, y, a, k, lift, t, p in (('yeti_cub', -3.55, 8.2, 30, 1.5, -.12, (-26, 10), dict(LegL=(-70, 0, 12), LegR=(-70, 0, -12), ArmL=(10, 0, 14), ArmR=(10, 0, -14), Head=(26, 0, 16))),
+                                       ('tomato_trooper', 3.45, 7.9, -28, 1.5, -.1, (-24, -8), dict(LegL=(-70, 0, 10), LegR=(-70, 0, -10), ArmL=(0, 0, 20), ArmR=(0, 0, -20)))):
+        S.foe(id, x, y, hill(x, y) + lift, a, k, tilt=t, pose=p)
+    S.foe('slimey', -2.35, 7.0, hill(-2.35, 7.0) - .04, 24, 1.15, squash=.74); S.foe('frost_owl', 5.0, 12.6, 2.05, -20, 1.5, pose=dict(WingL=(0, 0, -50), WingR=(0, 0, 50))); S.prop('ice', 'prop_6', 5.0, 12.8, 0, 0, 2.2)
     for x, y, a, s in ((-.6, 6.5, 10, 1.15), (.65, 6.6, 60, 1.25), (.0, 6.1, 120, .95)): S.prop('marble', 'prop_4', x, y, hill(x, y) - .03, a, s, shade=1.5); S.lamp('#ffd890', 9, (x, y - .7, hill(x, y) + .9))
     for x, y, s in ((-9, 17, 4.6), (-12.5, 21, 5.2), (9.6, 18, 4.8), (13, 22, 5.4), (-6, 22, 4.8), (6.6, 23, 5)): S.prop('forest', 'prop_1', x, y, -.4, x * 23, s, shade=.8)
     S.sun('#a0c0ff', 2.2, (-.35, -.8, -.6), 3); S.area('#6a8aff', 460, (-6, 1, 9), (0, 9, 1), 5); S.mark('moon', (0, 0, 0))
@@ -649,7 +653,7 @@ def _(r, n, at):
     x, y = P.grid(n); inside = (np.hypot(x - m[0], y - m[1]) < .0845)[..., None]; spots = P.smooth(.1, .8, P.noise(n, 9, 4, 3))[..., None] * .16; sky = np.where(inside, sky * (1 - spots) + P.lin('#d8b878') * spots, sky)
     sky = P.clouds(sky, 33, '#a8c0f0', '#2a3f80', 2.6, -.12, .3, (1, 3.6), .16, .58, .8); sky = P.ridge(sky, .565, '#3a5a94', 5, .05, 5, .003, .02, foot='#6a94c0')
     pic, a, far, who = P.compose(r, n, sky, '#5a86c0', .2, .45, .8, 1.3, .35); back = P.smooth(.16, .3, far)
-    pic = P.glow(pic, at['core'], .16, '#ffa860', .34); pic = P.rim(pic, who, (.1, -1), '#c8dcff', 1.4, .0034)
+    pic = P.glow(pic, at['core'], .16, '#ff9850', .2); pic = P.rim(pic, who, (.1, -1), '#c8dcff', 1.4, .0034)
     for g, c in (('ruby', '#ff4030'), ('sapphire', '#4080ff'), ('emerald', '#30f080'), ('topaz', '#ffc030'), ('amethyst', '#9050ff'), ('moonstone', '#b0d0ff')): pic = P.glow(pic, at[g], .045, c, .3)
     pic = P.specks(pic, 5, 90, ['#ffe080', '#c0ff90'], (.0010, .0034), (.05, .4, .95, .85), 1.0)
     c = P.grade(P.bloom(pic, .9, .5), 1.2, 1.12, sat=1.1, shadows='#121a5a', lights='#fff0c8', split=.14); return P.vignette(c, (.5, .53), (.62, .62), .55, '#040820'), who
