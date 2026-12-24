@@ -443,6 +443,8 @@ namespace GemTD
 		public static event Action<Goal> GoalDone, GoalClaimed;
 		/// <summary>Attacker's gem, victim, amount, crit, world position: damage numbers and hit effects.</summary>
 		public static event Action<GemInstance, EnemyDef, ddouble, bool, Vector3> HitLanded;
+		/// <summary>A gem let fly, from where: once per attack, however many shots are in it.</summary>
+		public static event Action<GemInstance, Vector3> ShotFired;
 
 		public static void RaiseRoundStarted(int g) => RoundStarted?.Invoke(g);
 		public static void RaiseRoundCleared(int g) => RoundCleared?.Invoke(g);
@@ -464,6 +466,7 @@ namespace GemTD
 		public static void RaiseGoalDone(Goal goal) => GoalDone?.Invoke(goal);
 		public static void RaiseGoalClaimed(Goal goal) => GoalClaimed?.Invoke(goal);
 		public static void RaiseHitLanded(GemInstance gem, EnemyDef def, ddouble amount, bool crit, Vector3 at) => HitLanded?.Invoke(gem, def, amount, crit, at);
+		public static void RaiseShotFired(GemInstance gem, Vector3 from) => ShotFired?.Invoke(gem, from);
 
 		/// <summary>Static events survive a scene reload (and a test), so a fresh boot drops the old listeners.</summary>
 		public static void Clear()
@@ -480,6 +483,7 @@ namespace GemTD
 			Defeated = null;
 			GoalDone = GoalClaimed = null;
 			HitLanded = null;
+			ShotFired = null;
 		}
 	}
 
