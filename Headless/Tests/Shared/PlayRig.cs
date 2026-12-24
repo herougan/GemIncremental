@@ -45,7 +45,7 @@ static class Play
 	public static DateTime Now = new(2027, 3, 1, 17, 0, 0, DateTimeKind.Utc);
 	public static TimeSpan Zone = TimeSpan.FromHours(1);
 	/// <summary>Real seconds this game has been open, over all sessions.</summary>
-	public static double Played;
+	public static double Played, Total;
 	public static string Folder;
 
 	static Play()
@@ -155,6 +155,7 @@ static class Play
 			}
 			Now = Now.AddSeconds(Step);
 			Played += Step;
+			Total += Step;
 			if (frame % 5 == 0) UiSim.Pass(App.App, 100);
 			if (frame % 13 == 0) MetaSystems.Tick(13 * Step);
 		}
@@ -305,6 +306,28 @@ static class Play
 			}
 		}
 	}
+
+	/// <summary>Drawing the whole interface again must change nothing on it either: if it does, something moved and the screen wasn't told.</summary>
+	public static void Redraw()
+	{
+		bool was = Run.Frozen;
+		Run.Frozen = true;
+		Pass(1.2); // badges are only counted once a second
+		string before = Drawn();
+		App.Mark(Dirty.All);
+		App.Flush();
+		string after = Drawn();
+		if (before != after)
+		{
+			string[] a = before.Split('|'), b = after.Split('|');
+			int at = 0;
+			while (at < a.Length && at < b.Length && a[at] == b[at]) at++;
+			Fault($"the screen was behind: '{string.Join("|", a.Skip(at).Take(4)).Trim()}' should have been '{string.Join("|", b.Skip(at).Take(4)).Trim()}' ({App.Sheet?.GetType().Name ?? "no sheet"})");
+		}
+		Run.Frozen = was;
+	}
+
+	static string Drawn() => UiSim.Texts(App.Hud.Root) + (App.Sheet == null ? "" : " | " + UiSim.Texts(App.Sheet.Root));
 
 	static readonly string[] nonsense = { "NaN", "Infinity", "∞", "{0}", "{1}", "System.", "GemTD.", "-1 " };
 	/// <summary>Nothing on screen a player shouldn't read.</summary>

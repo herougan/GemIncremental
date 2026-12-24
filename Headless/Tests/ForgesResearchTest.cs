@@ -52,7 +52,8 @@ static class ForgesResearchTest
 		T("and the lab is free again", all.Set.Research.Affordable(all.Set.Research.Node("curator")) > 0 && all.Set.Research.Start(all.Set.Research.Node("curator")) && all.Set.Research.Running[0].StartedUtc == all.Now);
 
 		Bench back = new Bench(best: 60) { Now = b.Now.AddDays(-2) }; back.Set.Research.Load(saved); Bench.Tick();
-		T("a clock set back finishes nothing and loses nothing", back.Set.Research.Running.Count == 5 && back.Set.Research.Save() == saved);
+		T("a clock set back finishes nothing and loses nothing", back.Set.Research.Running.Count == 5 && back.Set.Research.Nodes.Sum(n => n.Level) == 3);
+		T("and the plan keeps its order and its lengths, but starts now rather than in two days", back.Set.Research.Running.Select(p => p.DoneUtc.AddDays(2)).SequenceEqual(due) && back.Set.Research.Running[0].StartedUtc == back.Now);
 	}
 
 	static void Desk()
