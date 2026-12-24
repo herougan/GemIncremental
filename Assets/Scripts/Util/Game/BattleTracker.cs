@@ -40,6 +40,7 @@ namespace Util.Game
 			// Subscribe(OnHit, ...), not OnAnyEvent - this only ever cared about one TriggerType, so it
 			// no longer runs (and immediately bails) on every other event in the game.
 			Util.Events.EntityEventBus.Subscribe(TriggerType.OnHit, HandleHit);
+			Util.Events.EntityEventBus.Subscribe(TriggerType.OnDOT, HandleHit);
 			subscribed = true;
 		}
 
@@ -47,6 +48,7 @@ namespace Util.Game
 		{
 			if (!subscribed) return;
 			Util.Events.EntityEventBus.Unsubscribe(TriggerType.OnHit, HandleHit);
+			Util.Events.EntityEventBus.Unsubscribe(TriggerType.OnDOT, HandleHit);
 			subscribed = false;
 		}
 

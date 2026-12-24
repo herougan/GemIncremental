@@ -73,8 +73,16 @@ namespace TowerDefence.Entity
 		// IEntity it's holding, e.g. ProjectileActionHandler wiring up a homing shot's target.
 		static readonly Dictionary<IEntity, Transform> entityTransforms = new();
 
-		public static void RegisterTransform(IEntity entity, Transform transform) => entityTransforms[entity] = transform;
-		public static void UnregisterTransform(IEntity entity) => entityTransforms.Remove(entity);
+		public static void RegisterTransform(IEntity entity, Transform transform)
+		{
+			entityTransforms[entity] = transform;
+			if (entity is MonsterEntity monster) Battlefield.Add(monster, transform);
+		}
+		public static void UnregisterTransform(IEntity entity)
+		{
+			entityTransforms.Remove(entity);
+			if (entity is MonsterEntity monster) Battlefield.Remove(monster);
+		}
 		public static Transform GetTransform(IEntity entity) =>
 			entityTransforms.TryGetValue(entity, out var t) ? t : null;
 
@@ -83,19 +91,25 @@ namespace TowerDefence.Entity
 
 		/// <summary>
 		/// Every registered Entity within range of position - O(every registered Entity), not real
-		/// spatial partitioning (a quadtree/grid) - fine while entity counts are small, worth revisiting
-		/// once TowerAttackController is actually scanning this every frame for every Tower against
-		/// every Monster on screen.
+		/// spatial partitioning. Fine now and then (auras, abilities); anything that looks for Monsters
+		/// every step wants Battlefield instead.
 		/// </summary>
 		public static List<IEntity> GetEntitiesInRange(Vector3 position, float range)
 		{
 			List<IEntity> result = new();
+			GetEntitiesInRange(position, range, result);
+			return result;
+		}
+
+		/// <summary>Same, into a list the caller keeps, which is cleared first.</summary>
+		public static void GetEntitiesInRange(Vector3 position, float range, List<IEntity> result)
+		{
+			result.Clear();
 			foreach (var kv in entityTransforms)
 			{
 				if (kv.Value == null) continue;
 				if (Vector3.Distance(kv.Value.position, position) <= range) result.Add(kv.Key);
 			}
-			return result;
 		}
 
 		/// <summary>Takes an Entity out of play without killing it: no OnDeath, no Gold, no on-death Skills. For fusion ingredients and clearing the field between runs.</summary>
@@ -104,6 +118,9 @@ namespace TowerDefence.Entity
 			if (!entity.LeaveField()) return;
 			foreach (ISkill skill in entity.Skills) entity.DeregisterSkill(skill);
 			foreach (ISkill buff in entity.Buffs) entity.DeregisterSkill(buff);
+			// Received ones too, or the wait-in-line rule (Entity.SettleAuras) would wake another on the way out.
+			entity.TowerAuras.Clear();
+			entity.MonsterAuras.Clear();
 
 			Transform entityTransform = GetTransform(entity);
 			UnregisterTransform(entity); // Now rather than on Destroy, so nothing targets or ticks it for the rest of this frame.

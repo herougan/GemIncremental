@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using TowerDefence.Entity;
+using TowerDefence.Entity.Skills.Buffs;
+using TowerDefence.Entity.Tower;
 using TowerDefence.Stats;
 using UnityEngine;
 using Util.Maths;
@@ -443,6 +446,10 @@ namespace GemTD
 		public static event Action<Goal> GoalDone, GoalClaimed;
 		/// <summary>Attacker's gem, victim, amount, crit, world position: damage numbers and hit effects.</summary>
 		public static event Action<GemInstance, EnemyDef, ddouble, bool, Vector3> HitLanded;
+		/// <summary>A burn or poison ticking, twice a second at most per gem and enemy: gem that inflicted it, victim, which, amount, world position. Not a HitLanded: no shot landed.</summary>
+		public static event Action<GemInstance, EnemyDef, StatusType, ddouble, Vector3> StatusHurt;
+		/// <summary>A status took hold of an Entity (true) or has worn off completely (false): for tints, icons and sounds.</summary>
+		public static event Action<IEntity, StatusType, bool> StatusChanged;
 
 		public static void RaiseRoundStarted(int g) => RoundStarted?.Invoke(g);
 		public static void RaiseRoundCleared(int g) => RoundCleared?.Invoke(g);
@@ -465,6 +472,13 @@ namespace GemTD
 		public static void RaiseGoalClaimed(Goal goal) => GoalClaimed?.Invoke(goal);
 		public static void RaiseHitLanded(GemInstance gem, EnemyDef def, ddouble amount, bool crit, Vector3 at) => HitLanded?.Invoke(gem, def, amount, crit, at);
 
+		public static void RaiseStatusHurt(IEntity source, IEntity victim, StatusType status, ddouble amount)
+		{
+			if (StatusHurt == null) return;
+			StatusHurt.Invoke((source as Tower)?.Gem, EnemyFactory.DefOf(victim), status, amount, Battlefield.Of(victim)?.Position ?? default);
+		}
+		public static void RaiseStatusChanged(IEntity entity, StatusType status, bool on) => StatusChanged?.Invoke(entity, status, on);
+
 		/// <summary>Static events survive a scene reload (and a test), so a fresh boot drops the old listeners.</summary>
 		public static void Clear()
 		{
@@ -480,6 +494,8 @@ namespace GemTD
 			Defeated = null;
 			GoalDone = GoalClaimed = null;
 			HitLanded = null;
+			StatusHurt = null;
+			StatusChanged = null;
 		}
 	}
 

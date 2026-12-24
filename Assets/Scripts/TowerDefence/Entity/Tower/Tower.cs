@@ -21,6 +21,12 @@ namespace TowerDefence.Entity.Tower
 			_plan = plan;
 		}
 
+		/// <summary>The owned gem this Tower stands for, null for one built straight from a Plan. Set before Spawn: it's how the forges know its element, type and runes.</summary>
+		public GemTD.GemInstance Gem { get; set; }
+
+		/// <summary>How it attacks. Null falls back to the first projectile among its Skills - see TowerController.</summary>
+		public IWeapon Weapon;
+
 		// ===== Lineage =====
 		public List<Tower> Children { get; private set; }// Set on fusion
 
@@ -46,6 +52,9 @@ namespace TowerDefence.Entity.Tower
 		// is genuinely Tower-only (not a combat stat) but isn't read anywhere yet either - left as a
 		// placeholder for whenever the Mulligan/shop layer needs a price.
 		public double cost;
+
+		/// <summary>Knocked out for a moment by an enemy: it doesn't shoot while this is set. See GemTD.TowerHexes, which sets it and always clears it again.</summary>
+		public bool Disabled;
 
 		#endregion Stats
 
@@ -100,6 +109,10 @@ namespace TowerDefence.Entity.Tower
 			debuffed,
 			distance,
 			proximity,
+			/// <summary>Most health left.</summary>
+			strongest,
+			/// <summary>Not yet carrying one of this Tower's statuses, then closest to the Core: spreads them around instead of piling onto the leader.</summary>
+			fresh,
 		}
 		public enum BulletCurve
 		{

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using TowerDefence.Entity.Skills.Effects;
 using Util.Game;
 
@@ -25,6 +24,9 @@ namespace TowerDefence.Entity.Skills.Buffs
 
 		/// <summary>See Aura.Propagate - AuraPropagationService calls this once per tick interval with exactly the candidates already known to be within this Aura's own Range.</summary>
 		void Propagate(IEntity source, IEnumerable<IEntity> candidatesInRange);
+
+		/// <summary>Takes this Aura back from everyone it reached, at once and without lingering. For when its source leaves play, or its strength changes.</summary>
+		void RevokeAll();
 	}
 
 	public class Aura : Buff, IAura
@@ -77,22 +79,38 @@ namespace TowerDefence.Entity.Skills.Buffs
 		{
 			if (!IsAffectOthers) return; // This aura never leaves its caster - nothing to propagate.
 
-			HashSet<IEntity> qualifying = new();
+			qualifying.Clear();
 			foreach (IEntity candidate in candidatesInRange)
 			{
-				if (!PassesConditions(candidate)) continue;
+				if (!Accepts(candidate)) continue;
 				qualifying.Add(candidate);
 				if (!affected.ContainsKey(candidate)) Grant(source, candidate);
 			}
 
-			// Snapshot via ToList - Leave() mutates `affected` (via RemoveAuraInstance's own bookkeeping
-			// on the way back, indirectly), which would otherwise be modifying this dictionary's key set
-			// while still enumerating it.
-			foreach (IEntity previous in affected.Keys.Except(qualifying).ToList())
+			// Collected first - Leave() takes them out of `affected`.
+			leaving.Clear();
+			foreach (IEntity previous in affected.Keys)
 			{
-				Leave(previous);
+				if (!qualifying.Contains(previous)) leaving.Add(previous);
 			}
+			foreach (IEntity previous in leaving) Leave(previous);
 		}
+
+		// Kept between calls: every Aura on the field runs Propagate four times a second.
+		readonly HashSet<IEntity> qualifying = new();
+		readonly List<IEntity> leaving = new();
+
+		/// <summary>Whether this Aura is for candidate at all, however near it stands.</summary>
+		protected virtual bool Accepts(IEntity candidate)
+		{
+			if (candidate.HasLeftField) return false;
+			if (Plan.AuraTargets == AuraTargets.Towers && candidate is not Tower.Tower) return false;
+			if (Plan.AuraTargets == AuraTargets.Monsters && candidate is not Monster.Monster) return false;
+			return PassesConditions(candidate);
+		}
+
+		/// <summary>The copy a recipient holds.</summary>
+		protected virtual Aura CreateInstance(IEntity source) => new Aura(Plan, source, Range, IsAffectSelf, IsAffectOthers, isInstance: true, AuraSpreading, LingerDuration);
 
 		/// <summary>"Conditionally" grant - reuses whatever TargetConditions this Aura's own Plan.Effects already declare (same ConditionsMet gate EffectController uses for a normal Effect's Target), rather than inventing a second condition system just for Auras. No conditions on any Effect = no restriction.</summary>
 		bool PassesConditions(IEntity candidate)
@@ -106,7 +124,7 @@ namespace TowerDefence.Entity.Skills.Buffs
 
 		void Grant(IEntity source, IEntity candidate)
 		{
-			Aura instance = new Aura(Plan, source, Range, IsAffectSelf, IsAffectOthers, isInstance: true, AuraSpreading, LingerDuration);
+			Aura instance = CreateInstance(source);
 			affected[candidate] = instance;
 			candidate.ApplyAuraInstance(instance);
 		}
@@ -128,6 +146,12 @@ namespace TowerDefence.Entity.Skills.Buffs
 			}
 		}
 
+		public void RevokeAll()
+		{
+			foreach (var held in affected) held.Key.RemoveAuraInstance(held.Value);
+			affected.Clear();
+		}
+
 		#endregion Spatial propagation
 
 		#region Lifecycle
@@ -135,14 +159,19 @@ namespace TowerDefence.Entity.Skills.Buffs
 		/// <summary>Registers with AuraPropagationService too - only the source's own copy (IsInstance == false) drives propagation; a received instance doesn't scan for anyone itself (see AuraSpreading's own still-unbuilt relay note above).</summary>
 		public override void RegisterCallbacks()
 		{
+			if (IsLive) return;
 			base.RegisterCallbacks();
-			if (!IsInstance) AuraPropagationService.Register(Caster);
+			if (!IsInstance) AuraPropagationService.Register(Bearer);
 		}
 
 		public override void Deregister()
 		{
+			bool wasLive = IsLive;
 			base.Deregister();
-			if (!IsInstance) AuraPropagationService.Unregister(Caster);
+			if (IsInstance || !wasLive) return;
+			AuraPropagationService.Unregister(Bearer);
+			// Its recipients would otherwise keep the bonus for good: nothing else knows they have it.
+			RevokeAll();
 		}
 
 		#endregion Lifecycle

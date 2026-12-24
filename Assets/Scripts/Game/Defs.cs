@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TowerDefence.Entity;
 using TowerDefence.Entity.Skills;
 using TowerDefence.Entity.Skills.Buffs;
+using TowerDefence.Entity.Tower;
 using TowerDefence.Stages;
 using TowerDefence.Stats;
 
@@ -61,6 +62,8 @@ namespace GemTD
 		public GemSource Source = GemSource.Fusion;
 		/// <summary>Ingredient ids, duplicates allowed. Empty for basics and trophies.</summary>
 		public string[] Recipe = Array.Empty<string>();
+		/// <summary>A second way to make it, which spends a zone trophy. Empty for most. FusionOption covers both alike.</summary>
+		public string[] AltRecipe = Array.Empty<string>();
 		/// <summary>Zone whose first clear grants it, for trophies.</summary>
 		public string TrophyZone;
 
@@ -75,12 +78,23 @@ namespace GemTD
 		public double CritDamage = 1.5;
 		public List<OnHit> OnHits = new();
 		public List<GemAura> Auras = new();
-		/// <summary>Extra behaviour implemented in code, by key. Empty for most.</summary>
+		/// <summary>Whom it shoots first.</summary>
+		public Tower.Targetting Targets = Tower.Targetting.distance;
+		/// <summary>Extra behaviour implemented in code, by key. Empty for most. See GemSpecials.</summary>
 		public string Special;
+		/// <summary>The Special's own numbers: how strong, and how often or how many. What they mean is up to each.</summary>
+		public double SpecialValue;
+		public int SpecialCount;
 		/// <summary>One line: what it does, in player words.</summary>
 		public string Blurb = "";
 		/// <summary>One line of flavour.</summary>
 		public string Lore = "";
+
+		/// <summary>Either of its two elements: what "Fire gems" means for auras.</summary>
+		public bool IsOf(ElementType element) => element != ElementType.None && (Element == element || Secondary == element);
+		/// <summary>True if its hits are stopped by magic resistance, false if by armour.</summary>
+		public bool IsMagic => GemRules.IsMagic(Element);
+		public bool Shoots => Shape != AttackShape.Support;
 	}
 
 	public enum EnemyRole { Common, Special, Elite, Boss }

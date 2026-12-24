@@ -25,5 +25,8 @@ namespace TowerDefence.Entity {
 			AoE,
 			SingleTarget,
 			Slow,
+
+			// On Damage: a status ticking (burn, poison), not a hit. Can't be dodged and sets nothing else off.
+			OverTime,
 		}
 }

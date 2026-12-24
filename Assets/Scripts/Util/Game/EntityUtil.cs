@@ -83,20 +83,34 @@ namespace Util.Game
 
 		/// <summary>
 		/// Applies every mod to baseValue, Operation-bucketed rather than insertion-ordered: every Add
-		/// mod first, then every Multiply, then every Exponent - so the result only depends on which
-		/// bucket each mod is in, never on what order they were registered/deregistered in (which
-		/// matters, since sources register/deregister independently of each other - see Entity's
-		/// StatType -> List&lt;IStatMod&gt; registry). Any other MathOperation is skipped - Geq/Leq/Abs*/etc.
-		/// don't mean anything as a stat modifier, only as a comparison (see MathsLib.Compare).
+		/// mod first, then the sum of every Percent, then every Multiply, then every Exponent - so the
+		/// result only depends on which bucket each mod is in, never on what order they were registered/
+		/// deregistered in (which matters, since sources register/deregister independently of each other -
+		/// see Entity's StatType -> List&lt;IStatMod&gt; registry). Any other MathOperation is skipped - Geq/Leq/
+		/// Abs*/etc. don't mean anything as a stat modifier, only as a comparison (see MathsLib.Compare).
+		///
+		/// Percent is for bonuses that should add up with each other (two +20% auras make +40%), Multiply
+		/// for ones that should compound.
 		/// </summary>
-		public static ddouble ApplyStatMods(ddouble baseValue, IEnumerable<IStatMod> mods)
+		public static ddouble ApplyStatMods(ddouble baseValue, List<IStatMod> mods)
 		{
 			ddouble value = baseValue;
-			List<IStatMod> modList = mods.ToList();
+			ddouble percent = 0;
+			bool hasPercent = false, hasMultiply = false, hasExponent = false;
 
-			foreach (IStatMod mod in modList.Where(m => m.Operation == MathOperation.Add)) value += mod.Value;
-			foreach (IStatMod mod in modList.Where(m => m.Operation == MathOperation.Multiply)) value *= mod.Value;
-			foreach (IStatMod mod in modList.Where(m => m.Operation == MathOperation.Exponent)) value = value ^ mod.Value;
+			foreach (IStatMod mod in mods)
+			{
+				switch (mod.Operation)
+				{
+					case MathOperation.Add: value += mod.Value; break;
+					case MathOperation.Percent: percent += mod.Value; hasPercent = true; break;
+					case MathOperation.Multiply: hasMultiply = true; break;
+					case MathOperation.Exponent: hasExponent = true; break;
+				}
+			}
+			if (hasPercent) value *= percent + 1;
+			if (hasMultiply) foreach (IStatMod mod in mods) if (mod.Operation == MathOperation.Multiply) value *= mod.Value;
+			if (hasExponent) foreach (IStatMod mod in mods) if (mod.Operation == MathOperation.Exponent) value = value ^ mod.Value;
 
 			return value;
 		}
@@ -111,7 +125,7 @@ namespace Util.Game
 		/// </summary>
 		public static ddouble Mitigate(ddouble incoming, ddouble defence, ddouble mitigationConstant)
 		{
-			if ((double)incoming <= 0 || (double)defence <= 0) return incoming;
+			if (incoming <= 0 || defence <= 0) return incoming;
 			return incoming * (mitigationConstant / (mitigationConstant + defence));
 		}
 

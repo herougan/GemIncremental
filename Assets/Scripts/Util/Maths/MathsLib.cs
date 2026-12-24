@@ -170,6 +170,8 @@ namespace Util.Maths
 					return a < b ? 1 : 0;
 				case MathOperation.Nothing:
 					return a; // b does nothing happens to a.
+				case MathOperation.Percent:
+					return a * (1 + b);
 				default:
 					throw new System.Exception("Invalid operation");
 			}
@@ -324,6 +326,7 @@ namespace Util.Maths
 			if (op == MathOperation.Add) return true;
 			if (op == MathOperation.Exponent) return true;
 			if (op == MathOperation.Multiply) return true;
+			if (op == MathOperation.Percent) return true;
 
 			return false;
 		}
@@ -394,6 +397,24 @@ namespace Util.Maths
 		{
 			return !(a == b);
 		}
+		// Ordering without going through double: past 1e308 that turned both sides into infinity, so a
+		// late World's Health was never "greater than" the hit it had just taken. Scaling b to a's
+		// exponent keeps it exact when they match, and still right when one side dwarfs the other.
+		static double Difference(ddouble a, ddouble b)
+		{
+			if (b.Mantissa == 0) return a.Mantissa;
+			if (a.Mantissa == 0) return -b.Mantissa;
+			return a.Exponent == b.Exponent ? a.Mantissa - b.Mantissa : a.Mantissa - b.Mantissa * math.pow(10, b.Exponent - a.Exponent);
+		}
+		public static bool operator <(ddouble a, ddouble b) => Difference(a, b) < 0;
+		public static bool operator >(ddouble a, ddouble b) => Difference(a, b) > 0;
+		public static bool operator <=(ddouble a, ddouble b) => Difference(a, b) <= 0;
+		public static bool operator >=(ddouble a, ddouble b) => Difference(a, b) >= 0;
+		public static ddouble Min(ddouble a, ddouble b) => a < b ? a : b;
+		public static ddouble Max(ddouble a, ddouble b) => a > b ? a : b;
+		/// <summary>a / b as a plain number, for bars and thresholds: safe however large both are. 0 if b is 0.</summary>
+		public static double Ratio(ddouble a, ddouble b) => b.Mantissa == 0 ? 0 : a.Mantissa / b.Mantissa * math.pow(10, a.Exponent - b.Exponent);
+
 		public override bool Equals(object obj)
 		{
 			if (!(obj is ddouble)) return false;
@@ -601,6 +622,9 @@ namespace Util.Maths
 
 		// Mono
 		Nothing,
+
+		// Last, not beside Add: authored assets store these as numbers.
+		Percent, // +b% of a, as a fraction. Percents on one stat add up with each other before anything multiplies.
 	}
 
 	public enum MathJoin

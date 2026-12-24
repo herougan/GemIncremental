@@ -41,6 +41,8 @@ namespace TowerDefence.Entity.Attack.Damage
 		// hurt" - what a reflect/mirror effect (see ReflectActionHandler) should read.
 		public ddouble FinalValue { get; private set; }
 		public ISource Source { get; private set; }
+		/// <summary>The target dodged, blocked or was out of reach: nothing landed, so nothing that rides on a hit should either.</summary>
+		public bool Evaded { get; private set; }
 
 		public Damage(StatType statType, ddouble value, IEntity attacker)
 		{
@@ -70,6 +72,8 @@ namespace TowerDefence.Entity.Attack.Damage
 		{
 			this.FinalValue = value;
 		}
+
+		public void Evade() => Evaded = true;
 
 		public void SetSource(ISource source)
 		{
