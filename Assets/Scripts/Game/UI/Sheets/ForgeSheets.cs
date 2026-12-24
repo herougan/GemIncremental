@@ -22,7 +22,9 @@ namespace GemTD.UI
 			_ => new ForgeSheet(id),
 		};
 
-		static bool Buyable(IForge forge, ForgeNode node) => !node.IsMaxed && forge.IsUnlocked(node) && forge.Affordable(node) > 0;
+		// One level is all that's asked, so no working out how many would go. The lab is the exception: it also has to have a place left.
+		static bool Buyable(IForge forge, ForgeNode node) => !node.IsMaxed && forge.IsUnlocked(node)
+			&& (forge is IResearchLab ? forge.Affordable(node) > 0 : Game.Wallet != null && Game.Wallet.CanAfford(node.Currency, forge.Cost(node)));
 		static int InReach(IForge forge) => forge.Nodes.Count(n => Buyable(forge, n));
 
 		/// <summary>Worth a visit: something can be bought, and for research, there's a free place to put it.</summary>
@@ -31,23 +33,27 @@ namespace GemTD.UI
 		protected override void Fill()
 		{
 			if (Game.Forges.Count == 0) { Add(Ui.Empty("forge", "The forges are cold. Clear a round to light them.")); return; }
+			tiles.Clear();
 			VisualElement grid = Add(Ui.Box("flow"));
 			foreach (IForge forge in Game.Forges.Values.OrderBy(f => f.Id))
 			{
 				Label sub = Ui.Text("", "tile__sub"), badge = Ui.Text("", "badge");
 				grid.Add(Ui.Tap("tile", () => Owner.Open(For(forge.Id)), Ui.Block(Look.Icon(forge.Id)), Ui.Text(forge.Name, "tile__name"), sub, badge));
-				Keep(() =>
+				void Tell()
 				{
 					int n = InReach(forge);
 					sub.Say(Line(forge, n));
 					badge.Show(n > 0 && HasWork(forge));
 					badge.Say(n > 99 ? "99" : n.ToString());
-				});
+				}
+				Tell();
+				tiles.Add(Tell);
 			}
 		}
 
-		// The lab's line has a clock in it.
-		public override void Second() => Refresh(Dirty.None);
+		// Every price of every forge, so once a second and not with every coin. The lab's line has a clock in it too.
+		readonly List<Action> tiles = new();
+		public override void Second() { foreach (Action tell in tiles) tell(); }
 
 		static string Line(IForge forge, int inReach)
 		{

@@ -382,6 +382,7 @@ namespace Util.Maths
 			// so zero is its own case and the exponent always comes from the magnitude, with the sign
 			// left on the mantissa. Without this 0 and every negative number silently became NaN.
 			if (d == 0) return new ddouble(0, 0);
+			if (d == 1) return new ddouble(1, 0); // the usual multiplier, and the same answer without two logs
 			double exponent = math.log10(math.abs(d));
 			return new ddouble(d / math.pow(10, exponent), exponent);
 		}

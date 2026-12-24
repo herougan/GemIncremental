@@ -109,9 +109,14 @@ namespace TowerDefence.Stats
 			}
 		}
 
+		float unsaid;
+
+		/// <summary>In whole seconds: every Entity comes through here on every step.</summary>
 		public void Tick(float t)
 		{
-			MileageStats[MileageType.Lifetime].Add(t);
+			if ((unsaid += t) < 1f) return;
+			MileageStats[MileageType.Lifetime].Add(unsaid);
+			unsaid = 0f;
 		}
 
 		public void Reset()

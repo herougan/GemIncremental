@@ -444,9 +444,11 @@ namespace GemTD
 		public static double NodeValue(ForgeId forge, string nodeId)
 		{
 			if (!Forges.TryGetValue(forge, out IForge f)) return 0;
-			foreach (ForgeNode node in f.Nodes)
+			// By index: the run loop asks on every step and the Core's bonuses on every hit, and an enumerator is garbage each time.
+			IReadOnlyList<ForgeNode> nodes = f.Nodes;
+			for (int i = 0; i < nodes.Count; i++)
 			{
-				if (node.Id == nodeId) return node.Value;
+				if (nodes[i].Id == nodeId) return nodes[i].Value;
 			}
 			return 0;
 		}

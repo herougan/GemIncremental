@@ -23,7 +23,7 @@ namespace Player
 	///
 	/// IDamageModifier: Player is one of the top-level nodes DamageCalculator walks for every hit
 	/// (Player, Map, Game, Boss per the intended design - Map/Boss don't exist as systems yet, so
-	/// they're not registered as roots until they do; see DamageCalculator.GetRoots). Player's own
+	/// they're not registered as roots until they do; see DamageCalculator.Calculate). Player's own
 	/// GetMultiplier is the player-global flat multiplier (e.g. "player has 2x dmg"); Compendium and the
 	/// forges are its children, so type-matchup and conditional bonuses stack underneath it automatically.
 	/// </summary>
@@ -90,14 +90,9 @@ namespace Player
 
 		public ddouble GetMultiplier(Damage damage) => GlobalDamageMultiplier;
 
-		public System.Collections.Generic.IEnumerable<IDamageModifier> Children
-		{
-			get
-			{
-				yield return Compendium;
-				foreach (Forge forge in Forges.All) yield return forge;
-			}
-		}
+		/// <summary>The same list for as long as this Player lives, so it's made once: every hit walks it.</summary>
+		public System.Collections.Generic.IEnumerable<IDamageModifier> Children => children ??= System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Prepend(System.Linq.Enumerable.Cast<IDamageModifier>(Forges.All), Compendium));
+		IDamageModifier[] children;
 
 		#endregion IDamageModifier
 	}

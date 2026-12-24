@@ -26,8 +26,8 @@ namespace TowerDefence.Entity.Attack.Damage
 	/// decides applies - "hitting the top node of the tree (Player, Map, Game, Boss) then they
 	/// promulgate and total the effects from there," per the design discussion.
 	///
-	/// Map and Boss aren't systems that exist yet, so they're not registered as roots below - add them
-	/// to GetRoots the moment they do; nothing else in this pipeline needs to change, since Walk
+	/// Map and Boss aren't systems that exist yet, so they're not roots - add them
+	/// to Calculate the moment they do; nothing else in this pipeline needs to change, since Walk
 	/// recurses through whatever Children a root reports.
 	/// </summary>
 	public static class DamageCalculator
@@ -35,39 +35,39 @@ namespace TowerDefence.Entity.Attack.Damage
 		/// <summary>
 		/// Applies every applicable modifier to damage.Value and returns the final number - does not
 		/// mutate damage or deplete anything itself. `roots` defaults to the real GameManager/Player
-		/// tree (GetRoots) - pass it explicitly to exercise specific nodes without needing a live
+		/// tree - pass it explicitly to exercise specific nodes without needing a live
 		/// GameManager singleton/scene, e.g. from a plain-C# test.
 		/// </summary>
 		public static ddouble Calculate(Damage damage, IEnumerable<IDamageModifier> roots = null)
 		{
 			ddouble multiplier = 1;
-			foreach (IDamageModifier root in roots ?? GetRoots())
+			if (roots != null) foreach (IDamageModifier root in roots) multiplier *= Walk(root, damage);
+			else
 			{
-				multiplier *= Walk(root, damage);
+				// What the target carries counts in every fight, with or without a GameManager.
+				multiplier *= Walk(targetStatuses, damage);
+				GameManager game = GameManager.Instance;
+				if (game != null)
+				{
+					if (game.Player != null) multiplier *= Walk(game.Player, damage);
+					multiplier *= Walk(game, damage); // the "Game" root - see GameManager's IDamageModifier implementation
+				}
 			}
 			return damage.Value * multiplier;
 		}
 
+		// Runs for every hit, so no enumerators where an array will do.
 		static ddouble Walk(IDamageModifier node, Damage damage)
 		{
 			ddouble total = node.GetMultiplier(damage);
-			foreach (IDamageModifier child in node.Children)
+			if (node.Children is IDamageModifier[] children)
 			{
-				total *= Walk(child, damage);
+				for (int i = 0; i < children.Length; i++) total *= Walk(children[i], damage);
 			}
+			else foreach (IDamageModifier child in node.Children) total *= Walk(child, damage);
 			return total;
 		}
 
-		// What the target carries counts in every fight, with or without a GameManager.
 		static readonly IDamageModifier targetStatuses = new Skills.Buffs.StatusBlock.Modifier();
-
-		static IEnumerable<IDamageModifier> GetRoots()
-		{
-			yield return targetStatuses;
-			if (GameManager.Instance == null) yield break;
-
-			if (GameManager.Instance.Player != null) yield return GameManager.Instance.Player;
-			yield return GameManager.Instance; // the "Game" root - see GameManager's IDamageModifier implementation
-		}
 	}
 }

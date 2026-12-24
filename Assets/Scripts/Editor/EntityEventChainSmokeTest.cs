@@ -247,7 +247,7 @@ namespace TowerDefence.Editor
 
 			// Explicit root, not GameManager.Instance.Player - this test never creates a GameManager/
 			// scene. In a real match, GameManager.Instance.Player would be this same node automatically
-			// (see DamageCalculator.GetRoots), no call-site changes needed.
+			// (see DamageCalculator.Calculate), no call-site changes needed.
 			var player = new Player.Player { GlobalDamageMultiplier = 2 };
 
 			var damage = new Damage(StatType.Health, 10, tower);
