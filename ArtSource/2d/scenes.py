@@ -146,7 +146,7 @@ def _(S):
     for x, y, s, a in ((-3.6, 13.4, 3.7, 0), (3.6, 13.4, 3.7, 0), (-6.6, 17.5, 4.4, 6), (6.6, 17.5, 4.4, -6), (-10.5, 23, 5, 0), (10.5, 23, 5, 0)): S.prop('desert', 'prop_3', x, y, -.3, a, s)
     S.foe('mummy', -2.6, 9.8, -.25, 18, 1.6, pose=dict(ArmL=(-84, 0, 6), ArmR=(-96, 0, -8), Head=(6, 0, 14), LegL=(22, 0, 0), LegR=(-18, 0, 0))); S.foe('mummy', 2.9, 10, -.45, -20, 1.55, pose=dict(ArmL=(-100, 0, 14), ArmR=(-80, 0, -10), Head=(0, 0, -12)))
     S.foe('dust_djinn', 2.0, 7.4, .35, -20, 1.35, pose=dict(ArmL=(-20, 0, 50), ArmR=(-40, 0, -60), Head=(4, 0, 0))); S.foe('sand_scarab', -2.5, 6.4, .02, 36, 1.25)
-    S.foe('vulture', -3.6, 11, 4.6, 24, 1.5, pose=wings(16)); S.foe('vulture', 4.4, 14, 5.8, -30, 1.4, pose=wings(-14)); S.foe('tomb_raider', -4.1, 10.4, .1, 34, 1.5, pose=run(40, 50))
+    S.foe('vulture', -3.6, 11, 3.2, 24, 1.5, pose=wings(16)); S.foe('vulture', 7.6, 19, 6.6, -30, 1.4, pose=wings(-14)); S.foe('tomb_raider', -4.1, 10.4, .1, 34, 1.5, pose=run(40, 50))
     S.prop('desert', 'prop_5', 4.5, 8.6, -.1, 30, 2.4); S.prop('desert', 'prop_4', 2.6, 5.2, -.05, 0, 1.2); S.prop('desert', 'prop_2', -3.6, 6.8, 0, 20, 1.8)
     S.prop('desert', 'prop_1', -8, 14, 0, 40, 4.2); S.prop('desert', 'prop_1', 8.6, 15, 0, 100, 4.4)
     hero(S, 'desert', 'sapphire', -.5, 5.6, '#5aa0ff', 30, 10, 1.3); S.mark('hit', (.75, 11.4, 2.3)); S.mark('head', (0, 12.6, 4.4))
@@ -211,8 +211,8 @@ def _(S):
     S.ambient(('#4fb0c8', '#1f6078', '#123848'), .5)
     S.ground(['#8fae9a', '#7da292', '#a0b8a0', '#6f988e'], (-50, 50), (-2, 70), 0, 1.4, .10, shape=lambda x, y: .28 * math.sin(x * .5 + y * .25) * min(1, max(0, (abs(x) - 1.5) / 3)) + .03 * max(0, y - 14))
     S.foe('atlantic_leviathan', .1, 12.6, 0, 10, 2.75, pose=snake(8, .13, .9, 1.4, Head=(20, 0, -6)))
-    S.foe('hammer_shark', -4.4, 14, 5.4, 60, 2.1, pose=dict(Tail=(0, 18, 0)), tilt=(0, -8)); S.foe('hammer_shark', 6.2, 22, 8.2, -70, 2.2, pose=dict(Tail=(0, -18, 0)))
-    for x, y, z, s in ((-2.9, 10.6, 3.6, 1.6), (3.6, 13, 5.7, 1.5), (-5.6, 17, 6.6, 1.7), (2.7, 9.2, 3.0, 1.25)): S.foe('jelly_drifter', x, y, z, x * 8, s, tilt=(8, x * 2)); S.lamp('#ff7ad0', 16 * s, (x, y - .8, z + .7))
+    S.foe('hammer_shark', -7.8, 20, 5.8, 60, 2.1, pose=dict(Tail=(0, 18, 0)), tilt=(0, -8)); S.foe('hammer_shark', 6.2, 22, 6.6, -70, 2.2, pose=dict(Tail=(0, -18, 0)))
+    for x, y, z, s in ((-2.9, 10.6, 2.9, 1.6), (3.6, 13, 4.0, 1.5), (-8.6, 17, 4.9, 1.8), (2.7, 9.2, 3.0, 1.25)): S.foe('jelly_drifter', x, y, z, x * 8, s, tilt=(8, x * 2)); S.lamp('#ff7ad0', 16 * s, (x, y - .8, z + .7))
     S.foe('siren', -3.05, 9.0, .55, 26, 1.6, pose=dict(ArmL=(-20, 0, 20))); S.foe('drowned_sailor', 2.9, 8.8, 0, -24, 1.45, pose=walk(ArmR=(-110, 0, -20))); S.foe('puffer', 1.9, 6.9, 1.35, -34, 1.05); S.foe('reef_crab', -1.6, 6.4, 0, 20, 1.15, pose=dict(ArmL=(-30, 0, 20), ArmR=(-30, 0, -20)))
     S.prop('ocean', 'source', -6.6, 18, .2, 24, 6.4); S.prop('ocean', 'prop_6', 5.4, 15, 0, -20, 5, tilt=(0, 14)); S.prop('ocean', 'prop_4', 4.4, 10.8, 0, -24, 2.4, tilt=(0, 10)); S.prop('ocean', 'rock', -3.1, 9.2, -.1, 0, 1.8)
     scatter(S, 'ocean', ['prop_1', 'prop_2', 'prop_5', 'prop_2'], 16, (-9, 9), (10, 20), 0, (1.6, 3.2), 5, 3.8)
@@ -249,7 +249,7 @@ def _(S):
     S.foe('colossus_of_aurum', 0, 13.4, 0, 6, 2.75, pose=dict(LegL=(-30, 0, 0), LegR=(24, 0, 0), ArmL=(34, 0, 24), ArmR=(-52, 0, -26), Head=(8, 0, 0), Body=(5, 0, 0)))
     for j in range(5):
         for k in (-1, 1): S.foe('gold_centurion', k * 3.15, 10.2 + j * 3.1, 0, -k * (14 - j), 1.55)
-    S.foe('coin_mimic', -2.1, 7.0, .1, 24, 1.45, pose=dict(LegL=(40, 0, 0), LegR=(-40, 0, 0), Head=(-14, 0, 0))); S.foe('marble_hound', 2.0, 8.0, 0, -22, 1.5, pose=gallop(30)); S.foe('cherub', -2.8, 10.6, 4.3, 24, 1.35, pose=wings(16)); S.foe('cherub', 3.2, 13, 5.6, -22, 1.35, pose=wings(-10))
+    S.foe('coin_mimic', -2.1, 7.0, .1, 24, 1.45, pose=dict(LegL=(40, 0, 0), LegR=(-40, 0, 0), Head=(-14, 0, 0))); S.foe('marble_hound', 2.0, 8.0, 0, -22, 1.5, pose=gallop(30)); S.foe('cherub', 3.2, 13, 4.4, -22, 1.35, pose=wings(-10))
     S.prop('marble', 'prop_4', -3.4, 5.6, 0, 20, 1.6); S.prop('marble', 'prop_4', 3.5, 6.2, 0, -30, 1.8); S.prop('marble', 'prop_3', 3.6, 4.4, 0, -20, 1.7); S.prop('marble', 'prop_2', -3.5, 4.3, 0, 0, 1.8)
     hero(S, 'marble', 'garnet', -.4, 5.6, '#ff5070', 14, 10, .9); S.mark('door', (0, 31, 6))
     S.sun('#ffe2b0', 4.8, (.72, .28, -.62), 1.5); S.area('#fff0d0', 1500, (0, 27, 8), (0, 10, 1), 7); S.area('#a0b0ff', 200, (6, 5, 3), (0, 13, 3), 4)
@@ -263,7 +263,7 @@ def _(r, n, at):
     pic = pic + P.glow(pic * 0, at['door'], .24, '#ffe4a8', .6) * back[..., None]
     pic = P.beam(pic, P.shafts(n, (-.12, -.12), 12, (28, 74), 9, .5, 1.6, .5), '#ffe8b0', .30, .14 + .86 * back)
     pic = P.rim(pic, who, (-1, -.7), '#fff4c8', 1.3, .0034); pic = P.specks(pic, 5, 130, ['#fff0b0', '#ffd860'], (.0007, .0026), (.03, .08, .97, .9), .8)
-    c = P.grade(P.bloom(pic, 1., .4), .80, 1.2, sat=1.16, shadows='#3a2a6a', lights='#ffe8a8', split=.15); return P.vignette(c, (.5, .5), (.64, .64), .5, '#1a1024'), who
+    c = P.grade(P.bloom(pic, 1., .4), .74, 1.2, sat=1.16, shadows='#3a2a6a', lights='#ffe8a8', split=.15); return P.vignette(c, (.5, .5), (.64, .64), .5, '#1a1024'), who
 
 
 # ================================================================ 7 Frozen Reach
@@ -275,7 +275,7 @@ def _(S):
     S.tiles('ice', ['....'] * 14, -1.5, 2, 0, floors=('floor', 'floor', 'floor_2', 'floor_3'))
     S.foe('frost_wyrm', -.2, 12.4, .1, 16, 2.9, pose=snake(10, .16, .62, 2.2, WingL=(0, 40, -6), WingR=(0, -40, 6), Head=(16, -14, 4)))
     S.foe('yeti_cub', -2.95, 8.8, .15, 22, 1.65, pose=dict(ArmR=(0, 0, -150), ArmL=(-20, 0, 24), LegL=(-10, 0, 0))); S.foe('icicle_lancer', 2.35, 8.6, .1, -20, 1.55, pose=walk(18)); S.foe('icicle_lancer', 3.4, 10.4, .2, -18, 1.55, pose=walk(-18)); S.foe('frostling', -1.55, 6.3, 0, 22, 1.2, pose=cheer(60))
-    S.foe('frost_owl', -3.4, 11.4, 4.8, 22, 1.4, pose=wings(18)); S.foe('woolly_mammoth', -5.8, 15.6, .3, 26, 2.6); S.foe('aurora_wisp', 3.5, 13, 5.4, -20, 1.6)
+    S.foe('frost_owl', -3.4, 11.4, 4.0, 22, 1.4, pose=wings(18)); S.foe('woolly_mammoth', -5.8, 15.6, .3, 26, 2.6); S.foe('aurora_wisp', 3.5, 13, 4.1, -20, 1.6)
     for x, y, s in ((-7.6, 13, 4.2), (7.4, 14, 4.6), (-10, 18, 5), (10.6, 19, 5.4), (-5, 22, 5), (5.2, 21, 5.4), (-14, 25, 6), (14, 26, 6), (0, 28, 6)): S.prop('ice', 'prop_1', x, y, .3, x * 20, s)
     for x, y, s, a in ((4.6, 12.6, 3.4, 0), (-4.4, 11.8, 2.8, 30), (3.7, 5.4, 1.5, 20), (-3.6, 4.6, 1.5, 60)): S.prop('ice', 'prop_2', x, y, .1, a, s)
     S.prop('ice', 'prop_5', 3.4, 6.6, .2, 200, 2.3); S.lamp('#ffb050', 60, (3.0, 6.3, 1.9)); S.prop('ice', 'prop_4', 5.0, 9.6, .2, -30, 2.4); S.lamp('#ff9040', 50, (4.4, 8.7, .8)); S.prop('ice', 'prop_3', -3.7, 6.4, .2, 24, 1.6)
@@ -329,8 +329,8 @@ def _(S):
         timber(S, (-6.5, y, 7.4 if y < 16 else 5.0), (6.5, y, 7.4 if y < 16 else 5.0), .42, '#4e3440') if y > 9 else None
     for k in (-1, 1): S.mesh([(k * 10.2, 2, .8), (0, 2, 11.8), (0, 18, 11.8), (k * 10.2, 18, .8)], [(0, 1, 2, 3)], '#3a2a48', 'Wood')
     S.foe('the_landlord', -.1, 12, 0, 4, 2.6, pose=dict(ArmL=(-62, 0, 34), ArmR=(-20, 0, -40), LegL=(-18, 0, 0), LegR=(14, 0, 0), Head=(10, 0, 0)))
-    S.foe('sheet_ghost', -3.1, 10.2, 3.6, 24, 1.6, pose=cheer(40)); S.foe('sheet_ghost', 3.7, 12.6, 2.9, -24, 1.7, pose=cheer(60)); S.foe('sheet_ghost', -4.4, 14.5, 5.5, 20, 1.5, pose=cheer(20))
-    for x, y, z in ((-3.1, 9.6, 4.2), (3.7, 12, 3.6)): S.lamp('#50ffd0', 30, (x, y, z))
+    S.foe('sheet_ghost', -3.1, 10.2, 2.9, 24, 1.6, pose=cheer(40)); S.foe('sheet_ghost', 3.7, 12.6, 2.9, -24, 1.7, pose=cheer(60)); S.foe('sheet_ghost', -4.4, 14.5, 4.6, 20, 1.5, pose=cheer(20))
+    for x, y, z in ((-3.1, 9.6, 3.5), (3.7, 12, 3.6)): S.lamp('#50ffd0', 30, (x, y, z))
     S.foe('creepy_doll', 1.9, 7.4, 0, -20, 1.4, pose=dict(ArmL=(-70, 0, 10), ArmR=(-70, 0, -10), Head=(0, 0, 18))); S.foe('attic_rat', 1.25, 5.9, 0, -30, 1.15, pose=gallop(20)); S.foe('candle_wisp', -2.2, 8.3, .1, 16, 1.4); S.lamp('#ffb040', 70, (-2.0, 7.7, 1.7)); S.foe('jack_in_box', 3.4, 9.2, 0, -22, 1.5, pose=dict(Head=(0, 0, -16), Seg1=(0, 0, -8)))
     for p, x, y, a, s in (('prop_1', -4.9, 12.5, 14, 3.4), ('source', 5.4, 15, -18, 3.5), ('prop_3', -4.4, 9.4, 40, 2), ('rock', 4.6, 10.6, -24, 1.9), ('prop_4', 3.3, 5.8, -20, 1.5), ('prop_6', -5.8, 15.5, 40, 2.4), ('prop_5', 4.6, 7.4, -40, 2.4)): S.prop('haunted', p, x, y, 0, a, s)
     S.prop('haunted', 'prop_2', -3.35, 5.4, 0, 0, 1.9); S.lamp('#ffa040', 44, (-3.1, 5.0, 2.2)); S.prop('haunted', 'prop_2', 2.7, 2.7, -.3, 0, 1.8, shade=.4); S.lamp('#50ffb0', 90, (4.9, 14.0, 2.4))
@@ -393,7 +393,7 @@ def _(S):
     S.tiles('techno', ['....####', '###....###', '###....###', '###....###', '##.....###', '##......##', '###....###', '###.....##', '##......##', '###....###', '###....###', '####..####'], -5, 3); S.tiles('techno', ['##############'] * 4, -7, 15, 0)
     S.prop('techno', 'source', 0, 19.5, .3, 0, 7.4); S.foe('mad_scientist', 0, 12.2, 0, -6, 2.75, pose=dict(ArmL=(-10, 0, 46), ArmR=(-6, 0, -40), Head=(0, 0, 8), Body=(-4, 0, 0)))
     for x, y, s in ((-4.6, 12.6, 4.3), (4.7, 12.8, 4.3), (-8, 18, 5), (8, 18, 5)): S.prop('techno', 'prop_1', x, y, .4, 0, s); S.mark(f'coil{"L" if x < 0 else "R"}{"" if abs(x) < 6 else 2}', (x, y, .4 + s * 1.0))
-    S.foe('big_mech', -3.0, 10.0, 0, 22, 1.65, pose=walk(20, ArmR=(-70, 0, -20))); S.foe('robot_walker', 2.1, 7.7, 0, -20, 1.4, pose=run(40, 50)); S.foe('saw_roller', -1.75, 6.5, 0, 30, 1.25); S.foe('missile_bush', 3.2, 9.6, 0, -18, 1.55); S.foe('scout_drone', 2.9, 10.5, 4.7, -18, 1.8, tilt=(10, 8)); S.foe('scout_drone', -2.9, 11.6, 5.6, 14, 1.7, tilt=(-6, -10))
+    S.foe('big_mech', -3.0, 10.0, 0, 22, 1.65, pose=walk(20, ArmR=(-70, 0, -20))); S.foe('robot_walker', 2.1, 7.7, 0, -20, 1.4, pose=run(40, 50)); S.foe('saw_roller', -1.75, 6.5, 0, 30, 1.25); S.foe('missile_bush', 3.2, 9.6, 0, -18, 1.55); S.foe('scout_drone', 2.9, 10.5, 3.4, -18, 1.8, tilt=(10, 8))
     for p, x, y, a, s in (('prop_2', -3.9, 7.4, 20, 2), ('prop_3', 3.7, 6.2, -10, 1.6), ('prop_5', -3.6, 5.2, 34, 1.6), ('prop_4', 4.4, 8.4, -40, 2.4), ('prop_6', -5.2, 9.6, 10, 2.4), ('prop_2', 5.6, 10.4, -10, 2.4)): S.prop('techno', p, x, y, .42, a, s)
     hero(S, 'techno', 'citrine', .35, 5.6, '#ffc030', 40, 0, 1.4); S.mark('portal', (0, 19, 4.6)); S.mark('hair', (0, 11.8, 5.3))
     S.area('#30e8ff', 2300, (0, 18, 5), (0, 9, 1.5), 5); S.area('#ff40b0', 800, (-7, 9, 4), (0, 12, 3), 3); S.spot('#e8e0ff', 2000, (4.5, 5, 7), (0, 12, 3.2), 32, .8, .5); S.lamp('#80ffff', 260, (0, 10.6, 6.0)); S.lamp('#ff50c0', 60, (4, 6.5, 2))
@@ -423,7 +423,7 @@ def _(S):
         if abs(x) < 3.4 and z < 7.4 and y < 16: continue
         S.prop('false_beings', r.choice(['floor', 'wall', 'prop_3', 'floor_2', 'prop_3', 'prop_5']), x, y, z, r.uniform(0, 360), r.uniform(.8, 1.6), tilt=(r.uniform(-70, 70), r.uniform(-70, 70)))
     S.foe('the_first_draft', 0, 12.4, 0, 0, 3.05, pose=dict(ArmL=(-20, 0, 96), ArmR=(-50, 0, -36), LegL=(-20, 0, 0), LegR=(14, 0, 0), Body=(4, 0, -4)))
-    S.foe('mirror_self', -3.2, 9.2, .4, 22, 1.7, pose=dict(ArmL=(0, 0, 60))); S.foe('amalgamate', 2.5, 8.4, 0, -20, 1.6, pose=walk(24, 50)); S.foe('homunculus', -1.3, 6.8, 0, 20, 1.3, pose=dict(ArmL=(-90, 0, 6), ArmR=(-86, 0, -6), LegL=(18, 0, 0), LegR=(-18, 0, 0))); S.foe('stitched_angel', 3.3, 11.2, 4.4, -18, 1.6, pose=wings(20)); S.foe('faceless', -4.6, 12.6, .4, 20, 1.9, pose=dict(ArmL=(-20, 0, 20))); S.foe('chimera', 4.4, 12.4, .4, -26, 1.9, pose=dict(LegFR=(-24, 0, 0)))
+    S.foe('mirror_self', -3.2, 9.2, .4, 22, 1.7, pose=dict(ArmL=(0, 0, 60))); S.foe('amalgamate', 2.5, 8.4, 0, -20, 1.6, pose=walk(24, 50)); S.foe('homunculus', -1.3, 6.8, 0, 20, 1.3, pose=dict(ArmL=(-90, 0, 6), ArmR=(-86, 0, -6), LegL=(18, 0, 0), LegR=(-18, 0, 0))); S.foe('stitched_angel', 3.3, 11.2, 3.3, -18, 1.6, pose=wings(20)); S.foe('faceless', -4.6, 12.6, .4, 20, 1.9, pose=dict(ArmL=(-20, 0, 20))); S.foe('chimera', 4.4, 12.4, .4, -26, 1.9, pose=dict(LegFR=(-24, 0, 0)))
     for p, x, y, a, s in (('prop_2', 3.3, 5.6, -10, 1.8), ('prop_4', -4.4, 7.2, 24, 2), ('prop_6', -4.2, 13.4, 0, 3.6), ('prop_1', 3.9, 8.0, -20, 1.8), ('prop_5', -3.4, 5.2, 20, 1.6), ('source', .6, 18.6, 0, 5.4), ('prop_6', 5.4, 16, 0, 4)): S.prop('false_beings', p, x, y, .4, a, s)
     hero(S, 'false_beings', 'aquamarine', .3, 5.6, '#40e0ff', 26, 0, 1.1); S.mark('head', (0, 12.4, 3.4))
     S.sun('#fff0e4', 3.6, (.5, .5, -.8), 3); S.area('#ff90b0', 700, (-6, 17, 7), (0, 12, 3), 5); S.area('#70d0ff', 300, (6, 7, 2), (0, 12, 2.5), 4)
@@ -448,7 +448,7 @@ def _(S):
     # steps up to where it stands
     for i, (w, z) in enumerate(((3.2, -.1), (2.6, .15), (2.0, .4))): S.mesh([(-w, 11 + i * .7, z), (w, 11 + i * .7, z), (w, 19, z), (-w, 19, z), (-w, 11 + i * .7, z + .28), (w, 11 + i * .7, z + .28), (w, 19, z + .28), (-w, 19, z + .28)], [(0, 1, 5, 4), (4, 5, 6, 7), (0, 3, 7, 4), (1, 2, 6, 5)], ['#5a3438', '#7a4a48', '#4a2a30', '#4a2a30'])
     S.foe('archfiend', 0, 12.9, .75, 0, 2.75, pose=dict(WingL=(0, -26, 10), WingR=(0, 26, -10), ArmL=(-30, 0, 74), ArmR=(-36, 0, -58), Head=(12, 0, 0), LegL=(-10, 0, 4), LegR=(8, 0, -4)))
-    S.foe('pit_lord', -3.4, 9.6, 0, 20, 1.75, pose=walk(16)); S.foe('brute_demon', 3.2, 10.2, 0, -20, 1.8, pose=dict(ArmL=(-60, 0, 30), ArmR=(-60, 0, -30))); S.foe('hellhound', 1.9, 7.0, 0, -24, 1.45, pose=gallop(36)); S.foe('imp', -1.6, 7.6, 1.0, 24, 1.3, pose=wings(26, ArmR=(-120, 0, 0))); S.foe('imp', 3.0, 12, 5.0, -24, 1.4, pose=wings(-10)); S.foe('imp', -3.4, 13.4, 5.9, 24, 1.3, pose=wings(20)); S.foe('lava_slug', -2.1, 5.9, 0, 26, 1.2)
+    S.foe('pit_lord', -3.4, 9.6, 0, 20, 1.75, pose=walk(16)); S.foe('brute_demon', 3.2, 10.2, 0, -20, 1.8, pose=dict(ArmL=(-60, 0, 30), ArmR=(-60, 0, -30))); S.foe('hellhound', 1.9, 7.0, 0, -24, 1.45, pose=gallop(36)); S.foe('imp', -1.6, 7.6, 1.0, 24, 1.3, pose=wings(26, ArmR=(-120, 0, 0))); S.foe('imp', -3.4, 13.4, 5.1, 24, 1.3, pose=wings(20)); S.foe('lava_slug', -2.1, 5.9, 0, 26, 1.2)
     for p, x, y, z, a, s in (('prop_4', -4.7, 12.2, .4, 20, 2.6), ('prop_4', 4.9, 12.4, .4, -20, 2.6), ('prop_5', -2.9, 12.0, 0, 0, 2.7), ('prop_5', 2.9, 12.0, 0, 0, 2.7), ('prop_2', -7.6, 14, 0, 0, 5), ('prop_2', 7.8, 14.6, 0, 60, 5.4), ('prop_2', -5.6, 18, 0, 30, 6.4), ('prop_2', 5.8, 18.6, 0, 10, 6), ('prop_3', -11, 40, -1, 0, 17), ('prop_3', 19, 46, -1, 60, 17), ('prop_6', -3.6, 6.8, .4, 0, 1.9), ('prop_6', 3.9, 7.6, .4, 40, 2), ('prop_1', 3.6, 5.4, .4, 0, 1.9), ('prop_1', -3.4, 4.8, .4, 60, 1.8)): S.prop('hell', p, x, y, z, a, s)
     for x, y in ((-2.9, 11.5), (2.9, 11.5)): S.lamp('#ff8020', 160, (x, y, 3.0))
     hero(S, 'hell', 'diamond', .3, 5.6, '#a0d8ff', 46, 0, 1.3); S.mark('hit', (-.3, 12, 3.1))
@@ -501,7 +501,7 @@ def _(S):
     F('pumpkin_knight', -2.3, 16, 2.1, pose=run(36, 70)); F('closet_monster', 2.3, 16.4, 2.1, pose=run(36, 70)); F('guard_dog', -.9, 19, 2.1, pose=gallop(44)); F('creepy_doll', .9, 18.6, 2.1, pose=cheer(60))
     crowd = ['jungle_spearman', 'grape_cluster', 'cactus_walker', 'worker_ant', 'reef_crab', 'icicle_lancer', 'attic_rat', 'smoke_bomber', 'saw_roller', 'homunculus', 'brute_demon', 'drowned_sailor', 'snow_hare', 'onion_weeper', 'missile_bush', 'frostling', 'clay_double', 'marble_hound', 'octo_brawler', 'sand_golem', 'gold_centurion', 'hive_guard', 'riot_shield']
     for i in range(44): x, y = r.uniform(-11, 11), r.uniform(16.5, 29); F(crowd[i % len(crowd)], x, y, r.uniform(1.9, 2.5))
-    for id, x, y, z, s in (('gloom_bat', -3.9, 12, 5.9, 1.6), ('vulture', 4.3, 13, 6.6, 1.7), ('sheet_ghost', -5.4, 14, 4.8, 1.8), ('buzz_fly', 5.8, 14, 5.0, 1.7), ('cherub', 2.6, 17, 8.8, 1.9), ('scout_drone', -2.4, 18, 9.2, 2.2)): F(id, x, y, s, z, pose=wings(20) if id not in ('sheet_ghost', 'scout_drone') else None)
+    for id, x, y, z, s in (('gloom_bat', -3.9, 12, 5.9, 1.6), ('vulture', 4.3, 13, 6.6, 1.7), ('sheet_ghost', -5.4, 14, 3.9, 1.8), ('buzz_fly', 5.8, 14, 5.0, 1.7), ('cherub', 2.6, 17, 8.8, 1.9), ('scout_drone', -2.4, 18, 9.2, 2.2)): F(id, x, y, s, z, pose=wings(20) if id not in ('sheet_ghost', 'scout_drone') else None)
     # the big ones, over the hill
     for id, x, y, z, s, a, p in (('elder_treant', -8.6, 28, .7, 5.2, 14, dict(ArmR=(-30, 0, -70), ArmL=(-50, 0, 40))), ('melon_king', 8.8, 29, .8, 5.2, -14, dict(ArmL=(0, 0, 110))), ('the_landlord', -17, 34, 1, 6, 26, None), ('frost_wyrm', 17.5, 34, 1, 6.6, -26, None)): S.foe(id, x, y, z, a, s, pose=p)
     S.sun('#ffb878', 3.4, (.35, -.9, -.42), 3); S.area('#ffd8a8', 1100, (-8, -1, 9), (0, 9, 1), 5); S.area('#7a70ff', 700, (10, 4, 6), (3, 12, 1), 5)
