@@ -39,12 +39,14 @@ namespace TowerDefence.Stages
 		{
 			Util.Events.EntityEventBus.Subscribe(TriggerType.OnDeath, OnMonsterLeftTheField);
 			Util.Events.EntityEventBus.Subscribe(TriggerType.OnReached, OnMonsterLeftTheField);
+			TowerDefence.Manager.TickManager.OnTick += Step;
 		}
 
 		void OnDisable()
 		{
 			Util.Events.EntityEventBus.Unsubscribe(TriggerType.OnDeath, OnMonsterLeftTheField);
 			Util.Events.EntityEventBus.Unsubscribe(TriggerType.OnReached, OnMonsterLeftTheField);
+			TowerDefence.Manager.TickManager.OnTick -= Step;
 		}
 
 		// Current wave's bookkeeping - SpawnChains/MonsterCount are the existing RoundContext fields,
@@ -54,7 +56,7 @@ namespace TowerDefence.Stages
 		public RoundContext CurrentRound { get; private set; } = new RoundContext();
 
 		/// <summary>How many of this wave's Monsters haven't been spawned yet - what RoundManager waits on before it's even possible for the wave to be "cleared."</summary>
-		public int MonstersRemainingToSpawn => pending.Sum(p => p.Remaining);
+		public int MonstersRemainingToSpawn => pending.Sum(p => p.Remaining) + groups.Sum(g => g.Remaining);
 
 		// The Monsters themselves, not a bare counter: Monsters that were never part of a wave (a debug
 		// spawn, a hand-placed prefab) also raise OnDeath/OnReached, and used to drive the count negative.
@@ -85,6 +87,7 @@ namespace TowerDefence.Stages
 		public void ClearWave()
 		{
 			pending.Clear();
+			groups.Clear();
 			alive.Clear();
 		}
 
@@ -93,7 +96,15 @@ namespace TowerDefence.Stages
 			// OnDeath (killed) and OnReached (walked to the Destination - see MonsterController.
 			// ReachedDestination) are both "no longer active on the field," so both decrement - this one
 			// handler is subscribed to both TriggerTypes above rather than checking ctx.TriggerType itself.
-			if (ctx.Entity is Monster monster) alive.Remove(monster);
+			if (ctx.Entity is not Monster monster) return;
+			alive.Remove(monster);
+
+			GemTD.EnemyDef def = GemTD.EnemyFactory.DefOf(monster);
+			if (def == null) return;
+			Transform place = EntityManager.GetTransform(monster);
+			Vector3 at = place != null ? place.position : Vector3.zero;
+			if (ctx.TriggerType == TriggerType.OnDeath) GemTD.GameEvents.RaiseEnemyKilled(def, at);
+			else GemTD.GameEvents.RaiseEnemyLeaked(def, at);
 		}
 
 		/// <summary>
@@ -149,12 +160,37 @@ namespace TowerDefence.Stages
 			}
 		}
 
-		void Update()
+		class PendingGroup
 		{
+			public GemTD.WaveSpawn Spawn;
+			public int GlobalRound, Remaining;
+			public float TimeUntilNext;
+		}
+		readonly List<PendingGroup> groups = new();
+
+		/// <summary>The full game's waves (see GemTD.WaveComposer), scaled by global round instead of WorldProgress. Waves may overlap: a second call adds to whatever is still coming.</summary>
+		public void SpawnWave(List<GemTD.WaveSpawn> wave, int globalRound)
+		{
+			foreach (GemTD.WaveSpawn spawn in wave) groups.Add(new PendingGroup { Spawn = spawn, GlobalRound = globalRound, Remaining = spawn.Count, TimeUntilNext = spawn.Offset });
+		}
+
+		void Step(float dt)
+		{
+			for (int i = groups.Count - 1; i >= 0; i--)
+			{
+				PendingGroup group = groups[i];
+				group.TimeUntilNext -= dt;
+				if (group.TimeUntilNext > 0 || routes.Count == 0) continue;
+				alive.Add(GemTD.EnemyFactory.Spawn(group.Spawn.Enemy, group.GlobalRound, routes[nextRoute]));
+				nextRoute = (nextRoute + 1) % routes.Count;
+				group.TimeUntilNext += group.Spawn.Period;
+				if (--group.Remaining <= 0) groups.RemoveAt(i);
+			}
+
 			for (int i = pending.Count - 1; i >= 0; i--)
 			{
 				PendingSpawn spawn = pending[i];
-				spawn.TimeUntilNext -= Time.deltaTime;
+				spawn.TimeUntilNext -= dt;
 				if (spawn.TimeUntilNext > 0) continue;
 
 				SpawnOne(spawn);

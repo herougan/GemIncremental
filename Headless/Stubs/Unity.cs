@@ -30,8 +30,8 @@ namespace UnityEngine {
  public static class Random{ public static System.Random R=new(1); public static float value=>(float)R.NextDouble(); public static int Range(int a,int b)=>R.Next(a,b); public static float Range(float a,float b)=>a+(b-a)*value; }
  public static partial class Time{ public static float deltaTime=0.02f,fixedDeltaTime=0.02f,time; }
  public static partial class Application{ public static bool isPlaying=true; }
- public static class Screen{ public static int width=1920,height=1080; }
- public static class Input{ public static bool click; public static Vector3 mousePosition; public static bool GetMouseButtonDown(int i)=>click; }
+ public static partial class Screen{ public static int width=1920,height=1080; }
+ public static partial class Input{ public static bool click; public static Vector3 mousePosition; public static bool GetMouseButtonDown(int i)=>click; }
  public static class Resources{ public static Func<string,Type,Object> Loader; public static T Load<T>(string p) where T:Object=>Loader?.Invoke(p,typeof(T)) as T; }
  public static class Debug{ public static int warns; public static Dictionary<string,int> W=new(); public static Action<string> Listener; public static void Log(object o){ Listener?.Invoke(o?.ToString());  if(!o.ToString().StartsWith("Modified")) Console.WriteLine("  log: "+o);} public static void LogWarning(object o){warns++; W[o.ToString()]=W.GetValueOrDefault(o.ToString())+1;} public static void LogError(object o){ Listener?.Invoke("ERROR "+o); Console.WriteLine("  ERR: "+o); } }
  public class Sprite:Object{} public class Texture2D:Object{} public class AudioClip:Object{} public partial class Material:Object{ public Color color; }
@@ -44,7 +44,7 @@ namespace UnityEngine {
  public class ScriptableObject:Object{ public static T CreateInstance<T>() where T:ScriptableObject,new()=>new T(); }
  public partial class Component:Object{ public GameObject gameObject; public Transform transform=>gameObject.transform; public T GetComponent<T>()=>gameObject.GetComponent<T>(); public T GetComponentInChildren<T>()=>gameObject.GetComponentInChildren<T>(); }
  public class Behaviour:Component{ public bool enabled=true; } public class MonoBehaviour:Behaviour{ internal bool started; } public class Collider:Component{} public partial class Renderer:Component{ public Material material=new(); }
- public class Transform:Component{ public Vector3 position,localScale; public Quaternion rotation; public Transform parent; public List<Transform> kids=new(); public int childCount=>kids.Count; public Transform GetChild(int i)=>kids[i]; public void SetParent(Transform t,bool keep)=>SetParent(t); public void SetParent(Transform t){ parent=t; t.kids.Add(this);} }
+ public partial class Transform:Component{ public Vector3 position,localScale; public Quaternion rotation; public Transform parent; public List<Transform> kids=new(); public int childCount=>kids.Count; public Transform GetChild(int i)=>kids[i]; public void SetParent(Transform t,bool keep)=>SetParent(t); public void SetParent(Transform t){ parent=t; t.kids.Add(this);} }
  public struct Ray{ public Vector3 o; public Vector3 GetPoint(float d)=>o; } public struct Plane{ public Plane(Vector3 a,Vector3 b){} public bool Raycast(Ray r,out float d){d=0;return true;} }
  // Test camera: "screen pixels" are world units * 40, so a click position maps straight to a tile.
  public partial class Camera:Behaviour{ public static Camera main; public bool orthographic; public float orthographicSize; public Vector3 WorldToScreenPoint(Vector3 w)=>new(w.x*40+300,w.z*40+100,1); public Ray ScreenPointToRay(Vector3 s)=>new(){o=new((s.x-300)/40,0,(s.y-100)/40)}; }

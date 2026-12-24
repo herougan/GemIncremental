@@ -12,7 +12,7 @@ namespace UnityEngine {
   public static Color HSVToRGB(float h,float s,float v){ float F(float n){ float k=(n+h*6)%6; return v-v*s*Math.Max(0,Math.Min(Math.Min(k,4-k),1)); } return new(F(5),F(3),F(1)); } }
  public static partial class Mathf{ public const float PI=(float)Math.PI; public static float Sqrt(float a)=>(float)Math.Sqrt(a); public static float Sin(float a)=>(float)Math.Sin(a); public static float Cos(float a)=>(float)Math.Cos(a); public static int Clamp(int a,int b,int c)=>Math.Clamp(a,b,c);
   public static float Lerp(float a,float b,float t)=>a+(b-a)*Clamp01(t); public static float LerpAngle(float a,float b,float t){ float d=((b-a)%360+540)%360-180; return a+d*Clamp01(t);} public static float SmoothStep(float a,float b,float t){ t=Clamp01(t); return a+(b-a)*t*t*(3-2*t);} public static float MoveTowards(float a,float b,float d)=>Math.Abs(b-a)<=d?b:a+Math.Sign(b-a)*d; }
- public static partial class Time{ public static float unscaledDeltaTime=0.02f,unscaledTime; }
+ public static partial class Time{ public static float unscaledTime; }
  public static partial class Application{ public static bool isMobilePlatform; }
 
  public class Shader:Object{ }
@@ -24,7 +24,7 @@ namespace UnityEngine {
  public class MeshRenderer:Renderer{ public uint User; public void SetShaderUserValue(uint v)=>User=v; } public class SkinnedMeshRenderer:Renderer{ public uint User; public void SetShaderUserValue(uint v)=>User=v; }
 
  public partial class Component{ public T GetComponentInParent<T>(){ for(var t=transform;t is not null;t=t.parent){ var c=t.gameObject.GetComponent<T>(); if(c!=null) return c; } return default; } public T[] GetComponentsInChildren<T>(bool all=false)=>gameObject.GetComponentsInChildren<T>(all); }
- public partial class GameObject{ partial void Added(Component c){ if(c is ParticleSystem) AddComponent(typeof(ParticleSystemRenderer)); } public T GetComponentInParent<T>()=>transform.GetComponentInParent<T>(); public bool activeSelf=true; public void SetActive(bool on)=>activeSelf=on; public T[] GetComponentsInChildren<T>(bool all=false)=>comps.OfType<T>().Concat(tf.kids.SelectMany(k=>k.gameObject.GetComponentsInChildren<T>(all))).ToArray(); }
+ public partial class GameObject{ partial void Added(Component c){ if(c is ParticleSystem) AddComponent(typeof(ParticleSystemRenderer)); } public T GetComponentInParent<T>()=>transform.GetComponentInParent<T>(); public T[] GetComponentsInChildren<T>(bool all=false)=>comps.OfType<T>().Concat(tf.kids.SelectMany(k=>k.gameObject.GetComponentsInChildren<T>(all))).ToArray(); }
  public static partial class World{ public static void LateFrame(){ foreach(var m in Active()) if(!m.dead&&m.enabled) Call(m,"LateUpdate"); Time.unscaledTime+=Time.unscaledDeltaTime; ParticleSystem.Advance(Time.deltaTime,Time.unscaledDeltaTime); } }
 
  public enum CameraClearFlags{ Skybox=1, SolidColor=2 } public partial class Camera{ public float nearClipPlane=0.3f; public CameraClearFlags clearFlags; public bool allowMSAA=true; public Color backgroundColor; }

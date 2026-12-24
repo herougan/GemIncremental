@@ -111,7 +111,7 @@ namespace Util.Game
 		/// </summary>
 		public static ddouble Mitigate(ddouble incoming, ddouble defence, ddouble mitigationConstant)
 		{
-			if ((double)incoming <= 0 || (double)defence <= 0) return incoming;
+			if (incoming <= 0 || defence <= 0) return incoming;
 			return incoming * (mitigationConstant / (mitigationConstant + defence));
 		}
 

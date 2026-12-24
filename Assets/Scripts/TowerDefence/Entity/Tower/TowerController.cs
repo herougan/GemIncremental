@@ -67,9 +67,13 @@ namespace TowerDefence.Entity.Tower
 			}
 		}
 
-		void Update()
+		// The simulation's own clock, not Update: that's what makes 3x the same fight as 1x, and frozen mean frozen.
+		void OnEnable() => TowerDefence.Manager.TickManager.OnTick += Step;
+		void OnDisable() => TowerDefence.Manager.TickManager.OnTick -= Step;
+
+		void Step(float dt)
 		{
-			if (attackTimer == null) return; // Init hasn't run yet
+			if (attackTimer == null || tower.HasLeftField) return; // Init hasn't run yet, or it's gone and only waiting to be destroyed
 
 			IEntity target = FindTarget();
 
@@ -89,7 +93,7 @@ namespace TowerDefence.Entity.Tower
 				paused = false;
 			}
 
-			attackTimer.Tick(Time.deltaTime);
+			attackTimer.Tick(dt);
 		}
 
 		void OnRing(CountdownTimer timer)

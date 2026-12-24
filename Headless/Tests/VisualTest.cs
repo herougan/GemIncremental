@@ -374,6 +374,35 @@ static class VisualTest
 		World.Kill(holder);
 	}
 
+	/// <summary>The real game this time, started the way the scene starts it.</summary>
+	static void WholeGame()
+	{
+		foreach (GameObject old in World.All.ToList()) World.Kill(old);
+		foreach (Type manager in new[] { typeof(TowerDefence.Manager.TickManager), typeof(TowerDefence.Stages.EntityWaveManager), typeof(TowerDefence.Manager.GameManager) }) manager.GetProperty("Instance").GetSetMethod(true).Invoke(null, new object[] { null });
+		EntityManager.Instance = null;
+		Camera.main = null;
+		List<string> errors = new();
+		Debug.Listener = line => { if (line != null && line.StartsWith("ERROR")) errors.Add(line); };
+		new GameObject("Game").AddComponent<GameBootstrap>();
+		T("the bootstrap starts the visuals", Effects.Live && errors.Count == 0);
+		Frames(5);
+		if (Game.Run.Phase == RunPhase.Idle)
+		{
+			T("the way is marked before the first wave", VisualDirector.Live.Marks.PathsShown > 0);
+			Game.Run.StartRun();
+		}
+		Frames(1500);
+		T("the zone's light is on", RenderSettings.sun != null && RenderSettings.sun.intensity > 0 && VisualDirector.Live.Mood.Zone == Game.Run.Zone.Id);
+		Game.Run.Frozen = true;
+		Frames(60);
+		T("freezing shows", VisualDirector.Live.Wash.Frost == 1 && VisualDirector.Live.Marks.PathsShown > 0);
+		Game.Run.Frozen = false;
+		Frames(600);
+		T("it plays on without a complaint", errors.Count == 0);
+		foreach (string error in errors.Take(3)) Console.WriteLine("  " + error);
+		Debug.Listener = null;
+	}
+
 	static int Main()
 	{
 		Camera.main = new GameObject("Main Camera").AddComponent<Camera>();
@@ -392,6 +421,7 @@ static class VisualTest
 		Zones();
 		Tints();
 		Roles();
+		WholeGame();
 		return bad;
 	}
 }
