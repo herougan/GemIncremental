@@ -4,27 +4,42 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-Gem Incremental TD — a Unity 6 (6000.5.6f1) tower-defense game where the player iteratively builds a defense from randomly-rolled gem turrets, layered on top of an incremental/idle currency meta-layer and enhancement system. Combat/entity code is under `Assets/Scripts/TowerDefence/`; the meta layer spans `Assets/Scripts/Incremental/` (currency) and `Assets/Scripts/Player/` (Player, Forge, Foundry, Compendium, ArtefactCollection, ...).
+Gem Incremental TD — a Unity 6 (6000.5.6f1) tower-defence idle incremental game. The player places gem turrets on a grid, bends the enemies' path with rocks, fuses gems into better ones and invests in eight forges; it's paced so that a daily player sees the last zone after about a year.
 
-Currency (`Incremental/Currency/Currency.cs`) is a `ddouble`-backed `Name`/`Symbol`/`Amount` object. The base currency (gold) is intended to scale enormously — 1,000,000 copper → 1 silver, 1,000,000 silver → 1 gold, up into the trillions and eventually toward `1e10,000` gold — which is exactly the incremental-scale range `ddouble` exists for (see below). Wired into combat as `Player.Gold`: awarded on Monster death (`StatType.Reward`, scaled by `WorldProgress` alongside Health/Attack/Defence) and spent in the Upgrade Menu (see below) — only tiers above plain "Gold" (copper/silver) don't exist yet.
+Two layers:
+- **The engine**, `Assets/Scripts/TowerDefence/`, `Util/`, `Player/`, `Incremental/`: Entity, stats, skills, damage, statuses, auras, pathfinding, the tick loop. Most of this file is about it.
+- **The game**, `Assets/Scripts/Game/`, namespace `GemTD`: everything a player sees, built on the engine. Its map is the next section.
+
+Read `Docs/GDD.md` for what the game is and `Docs/CONTRACTS.md` for how its parts fit, who owns which folder, and where art and sound files go. `Docs/unity-setup.md` covers the first opening in Unity and what to check when something looks wrong.
+
+## The game in one page
+
+A **wave** is a group of enemies; 5 waves are a **round**, 10 rounds a **stage** (the tenth has a boss), 10 stages a **zone**, 12 zones a **world** (1,200 rounds), then it starts over tougher. Nearly every formula takes the 0-based global round `g`. All of that is in `Game/Balance.cs`; each area's own numbers are in its `Balance<Area>.cs`.
+
+- **Boot**: `Assets/Scenes/Game.unity` holds one `GameBootstrap`, which makes the managers and fills `Game` (`Contracts.cs`), the one place systems find each other (`Game.Board`, `Game.Run`, `Game.Inventory`, ...). Everything talks through those interfaces and `GameEvents`; any slot may be null. Parts are found by name (`Assets/link.xml` keeps them in builds), so a missing one never stops the game. No scene wiring, no ScriptableObjects to author: content is C# tables plus `Resources`.
+- **Content**: `GemTable*.cs` (117 gems), `EnemyTable*.cs` (108 enemies), `ZoneTable.cs`, quest and achievement tables in `Meta/`. Ids are fixed: saves use them.
+- **Board/**: placing gems and rocks (a rock is refused if any source would lose its route or a walker would be sealed in), `RunLoop` (waves, rounds, stages, defeat, farming, travel), the pick after a stage, the camera.
+- **Gems/**: inventory and storage, levels, fusion, attack shapes and specials. **Enemies/**: behaviours, affixes, the wave composer. **Forges/**: the eight upgrade systems. **Meta/**: money, saving, offline earnings, the daily gem, quests, achievements, compendium. **UI/**: the UI Toolkit interface, built by `GameUi.Create()`. **Visual/**: effects and zone mood; never part of the rules. **Audio/**: music and sounds.
+- **Defeat** costs nothing owned: gems, layout, money and forges stay, and the stage starts again.
+- **Money** is `Game.Wallet`: Gold (kills), Dust (scrapping, bosses, quests), Prisms (achievements, streaks), all `ddouble`.
+
+Whatever a rule depends on must run from `TickManager.OnTick` or `Entity.Tick`, never `Update`: freezing runs no steps, and 2x and 3x run more steps of the same size.
 
 ## Commands
 
-No CLI test suite yet (`Assets/Scripts/Util/Test/thoughts.txt` is design notes, not test code; no `.asmdef`/PlayMode/EditMode assemblies). Building/running the game happens through the Unity Editor.
-
-For a quick compile-error check without opening the Editor:
+The rules can be tested without Unity. `Headless/` compiles the real scripts against small stand-ins for Unity's API:
 
 ```
-dotnet build "Assembly-CSharp.csproj"
+Headless/run.sh GemsCombatTest      # one test program (Headless/Tests/*.cs)
+Headless/all.sh                     # all of them, then checks that a player build compiles
+python3 Headless/make_meta.py       # adds missing .meta files; run it before committing new files
 ```
 
-Scope to `Assembly-CSharp.csproj` specifically, not the full `.sln` (which also builds every Unity package's own slow, noisy `.csproj`). Only errors/warnings under `Assets/Scripts/` are actionable. `Assembly-CSharp.csproj`/`.sln` are regenerated by the Editor on domain reload — new `.cs` files need an Editor reload (or a temporary manual `<Compile Include>`) before `dotnet build` sees them.
+Run `all.sh` before pushing. Passing means the logic is right; it doesn't prove how Unity renders or imports something. If a test needs a Unity call that isn't there, add a minimal version to `Headless/Stubs/`.
 
-Three smoke tests under `Tools/TowerDefence/` cover the rules without Play Mode: `Run Event Chain Smoke Test`, `Run Map Smoke Test`, `Run Loop Smoke Test` (ddouble arithmetic, dying once, Lives, fusion). Run all three after touching `ddouble`, `Entity` or `FusionUtil`.
+In the Editor, `Tools > GemTD > Set Up Project` and `Check The Look` are the first stops. With the Editor's project files present, `dotnet build "Assembly-CSharp.csproj"` also checks for compile errors: scope it to that project, and delete `obj`/`bin` first (`--no-incremental` works too), because an incremental build here has repeatedly reported 0 errors when there were some. New `.cs` files and packages need an Editor reload before it sees them.
 
-**Always delete `obj`/`bin` before trusting a `dotnet build` result** (`rm -rf obj bin && dotnet build ...`, or pass `--no-incremental`). A plain incremental `dotnet build` in this repo has repeatedly reported "0 errors" on a build that a clean rebuild immediately shows *does* have real errors (missing-`using` CS0103s, an interface-diamond CS0121, a wrong enum member, a protected setter) — confirmed by deleting `obj`/`bin` and rebuilding, which surfaced 6 genuine pre-existing/newly-introduced errors an incremental run had missed in a row across multiple checks. Don't rely on an incremental result to mean the code is clean.
-
-A package added to `Packages/manifest.json` (e.g. `com.unity.localization`) also needs an Editor reload to actually resolve before its types compile.
+Three older smoke tests under `Tools/TowerDefence/` run in the Editor: `Run Event Chain Smoke Test`, `Run Map Smoke Test`, `Run Loop Smoke Test`.
 
 ## Architecture
 
@@ -58,9 +73,9 @@ A package added to `Packages/manifest.json` (e.g. `com.unity.localization`) also
 
 ### Manager layer
 
-`GameManager` (singleton `MonoBehaviour`) owns `Player`, `WorldProgress`, and `RoundManager` (a convenience accessor to that singleton), subscribes to `EntityEventBus` in `Start()` and re-broadcasts as its own named events (`OnMonsterDeath`, `OnMonsterHit`, ...) — the triggerer never knows GameManager exists; also where Monster-death Gold gets awarded (see Currency above) and one of `DamageCalculator`'s roots (`IDamageModifier`). `EntityManager` is the entity registry/wiring hub + Position Registry (`IEntity ↔ Transform`, since plain-C# `Entity` carries no position itself) + the Enhancement cache above + `GetAllEntities()` (a snapshot list `TickManager` ticks every fixed step). `EntityWaveManager` is *the spawner* — decides wave timing/quantity (`WaveUtil.ENEMIETRIX`: `Biome → Stage → Round → Wave → SpawnChain`, 20 each) and calls `EntityManager.SpawnMonster`; exposes `MonstersRemainingToSpawn`/`MonstersAlive` (decremented on either `OnDeath` or `OnReached` — see Map below). `RoundManager` sits above it, timing the gap before the next wave (or the longer respite between rounds) once a wave's monster count hits zero.
+`GameManager` (singleton `MonoBehaviour`) owns `Player` and `WorldProgress`, subscribes to `EntityEventBus` in `Start()` and re-broadcasts as its own named events (`OnMonsterDeath`, `OnMonsterHit`, ...) — the triggerer never knows GameManager exists; also where Monster-death Gold gets awarded and one of `DamageCalculator`'s roots (`IDamageModifier`). `EntityManager` is the entity registry/wiring hub + Position Registry (`IEntity ↔ Transform`, since plain-C# `Entity` carries no position itself) + the Enhancement cache above + `GetAllEntities()` (a snapshot list `TickManager` ticks every fixed step). `EntityWaveManager` is *the spawner* — it plays out the waves it's given (the game's come from `WaveComposer` through `RunLoop`; the old demo's from `WaveUtil.ENEMIETRIX`) and calls `EntityManager.SpawnMonster`; exposes `MonstersRemainingToSpawn`/`MonstersAlive` (decremented on either `OnDeath` or `OnReached` — see Map below). In the game `RunLoop` sits above it; `RoundManager` does the same job for the old demo only.
 
-`TowerDefence.Manager.TickManager` (singleton) is the global fixed-timestep tick loop — drives every registered Entity's `Tick(dt)` plus a public `static event Action<float> OnTick` for anything else needing the same synced dt (Monster movement subscribes here), all from `FixedUpdate` rather than `Update`/`Time.deltaTime` specifically so a step is the same size regardless of render framerate (also what would make a future "fast-forward N ticks with no render" trivial). Nothing auto-creates it — it has to be present in the scene like every other manager.
+`TowerDefence.Manager.TickManager` (singleton) is the global fixed-timestep tick loop — drives every registered Entity's `Tick(dt)` plus a public `static event Action<float> OnTick` for anything else needing the same synced dt (Monster movement subscribes here), all from `FixedUpdate` rather than `Update`/`Time.deltaTime` specifically so a step is the same size regardless of render framerate. `Frozen` and `Speed` (steps per `FixedUpdate`) live here, `Elapsed` is the clock cooldowns compare against, and `Step(dt)` can be called directly to fast-forward. `GameBootstrap` creates it.
 
 `Util.Game.EntityUtil` is pure calculation from parameters only (no manager/singleton reaches) — condition checking, `ApplyStatMods`, DPS estimate, `Mitigate` (diminishing-returns defence formula — `Entity.ApplyDamage` picks `Defence` vs `MagicResist` by whether the hit carries `Tag.Magic`, same reading the Nullifier absorb step already used). `Util.Game.BattleTracker` aggregates damage-by-(attacker, skill) off `EntityEventBus` for a battle-report readout, plus `GetDPS()` (total tracked damage / seconds since the last `Reset()`).
 
@@ -70,9 +85,9 @@ A package added to `Packages/manifest.json` (e.g. `com.unity.localization`) also
 
 After changing a row of the gem table, run `Headless/run.sh GemsBalanceTest tune <gem ids>`: it measures what the gem is worth to a team and prints the `Power` that puts it level with its tier.
 
-### Runs, Lives and death
+### Runs and death
 
-`RunState` (`TowerDefence/Stages/RunState.cs`, `GameManager.Run`) is what one attempt owns and loses with it: Lives and started/over. A Monster reaching the Destination costs `GameManager.LeakCost` (`BossLeakCost` for `MonsterPlan.IsBoss`); at 0 the field is cleared and `OnGameOver` fires. `StartNewRun()` goes back to the first wave of the current Stage and raises `OnRunStarted` (whoever placed Towers clears them); Gold is kept, since `Player` is cross-run. The first wave of a run waits for the player; `RoundManager` sends the rest.
+`RunLoop` (`Game/Board/RunLoop.cs`, `Game.Run`) is the game's run: the Core's health, waves, rounds and stages, freezing, speed, farming, travel, defeat. An enemy that reaches the Core costs it health; at 0 the field is cleared, `GameEvents.Defeated` fires and the stage waits to be started again. (`RunState`, `GameManager.Run`, is the old demo's version with Lives.)
 
 `Entity.ApplyDamage` calls `Die()` when Health hits 0. `HasLeftField`/`LeaveField()` is the one "out of play" flag (killed, leaked, fused, cleared), so nothing can pay out or leak twice in the frame before its GameObject is destroyed. `EntityManager.Despawn` removes an Entity without killing it (no OnDeath, no Gold). `EntityWaveManager` instantiates wave Monsters from `MonsterPlan.Prefab` and walks them along the routes given to `SetRoutes`; split-on-death copies join their parent's wave and carry on along its path.
 
@@ -82,11 +97,9 @@ After changing a row of the gem table, run `Headless/run.sh GemsBalanceTest tune
 
 `PathUtil.FindAllPaths` resolves every Source to a route via Dijkstra; a Source/Destination's `TileData.Lane` (`int?`) makes this general beyond one Source/Destination pair — untagged (`null`) Sources/Destinations share one any-to-any pool, a numbered Lane pairs *only* with the same number (no fallback). `MapGenerator.BuildPaths` converts the result to world-space `Dictionary<Vector2Int, List<Node>>` (keyed by Source position) — a spawner hands the whole `List<Node>` to `MonsterController.SetPath`, which walks it via `TickManager.OnTick` (fixed-step, so movement is framerate-independent the same way Entity.Tick is) and raises `TriggerType.OnReached` on arrival (distinct from `OnDeath` — reaching the Destination isn't being killed). `MonsterController.RemainingNodes` (Nodes left before the Destination) is what `TowerController`'s `Targetting.distance` sorts candidates by — reached via `EntityManager.GetTransform(entity).GetComponent<MonsterController>()`, since the Tower only ever holds the plain-C# `IEntity`, not the Component.
 
-### Fusion / Mulligan
+### Fusion
 
-`TowerPlan.ingredients` (a multiset — duplicate entries mean "more than one of this") is a fusion recipe; `Util.Game.FusionUtil.FindCombinables(hand, field, allRecipes)` matches it against a Mulligan hand + placed Towers, hand-items-first. A recipe fully satisfiable from the hand alone becomes an extra pick option; one needing field Towers too (`FusionMatch.FromField` — every candidate Tower per still-open ingredient slot) gets its own Fuse button: the player clicks which candidate the result lands on (skipped if there's only one), and `FusionUtil.ChooseFieldTowers` consumes that one plus the least-upgraded match for each other ingredient. `TowerUpgradeUtil.TransferUpgrades` carries stat purchases and unlocked Skills onto the result. `Player.Mulligan` is just `Choices`/`Reroll(pool)` — no token cost (unlike an earlier prototype's version), no runtime `TowerPlan` registry yet (`AvailableTowers` is manually assigned per scene).
-
-Multi-tier recipes ("Ruby T1+Sapphire T1+Emerald T1 = Electrum T1, and T2 versions give Electrum T2") need zero `FusionUtil` changes — since it matches by exact `TowerPlan` reference, authoring one `TowerPlan` asset per tier with that tier's own `ingredients` list (linked via the below `NextRank`) makes the rule fall out for free.
+The game's fusion is `Gems/Fusion.cs`: recipes come from `GemDef.Recipe` and `AltRecipe` (which spends a zone trophy), stored and placed gems both count, locked ones never do, and the result keeps the best level that went in, less a little, but never ends up weaker than an ingredient was. (`FusionUtil` and `TowerPlan.ingredients` are the old demo's; it matches by `TowerPlan` reference.)
 
 ### Forges
 
@@ -97,25 +110,17 @@ Multi-tier recipes ("Ruby T1+Sapphire T1+Emerald T1 = Electrum T1, and T2 versio
 - `StatCaps` limits attack speed, range and crit chance inside `Entity.GetStat`, after every bonus from anywhere.
 - Tuning: `Docs/balance/power-budget.md`, checked by `Headless/run.sh ForgesYearTest`.
 
-### Upgrade Menu
+### The old demo
 
-`UpgradeMenu` (tabbed, IMGUI) sits outside/on top of the in-run UI — `UpgradeCentre` is the only real tab so far (`Foundry`/`Compendium`/`Achievements` are labelled placeholders); opens either standalone or by clicking a placed Tower (no collider system exists, so this is a screen-space nearest-Tower-to-click check, not a raycast). `Util.Game.TowerUpgradeUtil` (pure calculation, `Player` passed in as a parameter) does the actual spending: `PurchaseStat` registers a permanent `StatMod` per purchase (cost scales with `Tower.UpgradePurchases[stat]`, runtime-only, resets per spawned instance); `TowerPlan.SkillUnlock { Threshold, Skill, Cost }` gates a Skill behind total purchase count, then still needs its own separate Gold spend (`PurchaseSkill`) to actually register.
+`MvpDemoSpawner`, `HudDisplay`, `UpgradeMenu`, `MainMenu`, `RoundManager`, `RunState`, `TowerUpgradeUtil`, `Player.Mulligan` and `Assets/Examples/` are the prototype from before `Game/`: an IMGUI test bench that spawns example assets. The game doesn't use them. They still work for trying one Entity or Skill by itself: open an empty scene and run `Tools/TowerDefence/Set Up Demo In Open Scene`. `BasicMonster`/`BasicTower` also run by themselves when dropped into any scene (`DefaultPlan`). Don't build game features on them.
 
-**Ranking is a deliberately separate, not-yet-built mechanic** from both of the above — `TowerPlan.rank`/`NextRank`/`PreviousRank` exist (from an earlier prototype) but nothing currently reads/writes them; how a Tower advances tiers in the first place (so its higher-tier form can feed a fusion recipe) is still an open question.
-
-`MainMenu` is the top-level "above the game" nav bar (a persistent IMGUI strip across the top of the screen, not a separate scene). Its first button is a "return to the game" control labelled with *where* the game currently is rather than a fixed name - "Field N-M": Field = `WorldProgress.Biome`, N = `Stage`, M = `Round` (1-indexed for display), read live every frame; clicking it closes `UpgradeMenu` (the only other "page" so far) since the base game panels are always drawn underneath regardless. "Upgrades" opens `UpgradeMenu` with no Tower pre-selected. 6 more buttons are disabled placeholders reserving layout for undesigned destinations.
+`Util.Debug.LogManager.Instance` creates itself when first used and mirrors everything to Unity's Console.
 
 ### In-Editor tooling
 
 `Tools/TowerDefence/Entity Data` (`Assets/Scripts/Editor/EntityDataWindow.cs`) is a UI Toolkit `EditorWindow`: lists every `IPlan`-implementing type via `TypeCache` reflection (so any new `IXPlan` — Monster/Tower/Skill/Buff/Map/future Quest/Recipe/Artefact — shows up automatically, searchable by asset name, with no editor-code change needed), and edits the selected asset through a live `SerializedObject`/`InspectorElement` binding — edits are real edits to the `.asset` file, not a separate copy. `Tools/TowerDefence/Run Event Chain Smoke Test` (`EntityEventChainSmokeTest.cs`) exercises the Entity/Skill/Trigger/Damage pipeline end to end with no scene/Play Mode required. `Tools/TowerDefence/Run Map Smoke Test` (`MapSmokeTest.cs`) does the same for `TowerDefence.Map` — string parsing, Dijkstra connectivity, Lane pairing, `MapPlan.LaneAssignments`, the random generator, and world-space `Node` positions — logging PASS/FAIL per section rather than needing tiles eyeballed in the Scene view.
 
-`Tools/TowerDefence/Generate Example Content` (`ExampleContentGenerator.cs`) builds every example asset under `Assets/Examples/` in one pass: monsters (Slimey — has `SplitOnDeath`, DireWolf), 5 basic Towers + 2 fusion-result Towers (Opal = Ruby+Sapphire+Emerald, Garnet = Topaz+Amethyst+Ruby — see Fusion above), their projectiles/skills, a 16×16 `TestMap` (generated via `GenerateSerpentineMapRaw`, not hand-typed — width-1 corridor, Source fixed at (1,1)), the shared `MapContainer` prefab (generic, not test-specific) + one `TilePrefab`, and a full 20×20 first-Stage `WaveUtil.ENEMIETRIX[Forest]` (formulaic pacing, not tuned). Re-run after any Editor domain reload — `WaveUtil.ENEMIETRIX` is a plain static `Dictionary`, so that part doesn't persist as a saved asset the way everything else does.
-
-### Testing / MVP demo
-
-Quick way: open any scene and run `Tools/TowerDefence/Set Up Demo In Open Scene` (`DemoSceneBuilder.cs`) — adds and wires everything below, generating example content first if it's missing. Or by hand: no committed scene sets this up (deliberately — see the git history around `GetOrCreatePrefab`'s scratch-GameObject churn desyncing the Scene Hierarchy TreeView, a Unity Editor UI bug, not a project bug). Build a scene by hand: one GameObject with `TickManager`, `EntityManager`, `GameManager`, `EntityWaveManager`, `RoundManager`, `HudDisplay`, `MvpDemoSpawner`, `UpgradeMenu`, `MainMenu` all added, then on `MvpDemoSpawner` assign `TowerPrefab`/`TowerPlan`, `MonsterPrefab`/`MonsterPlan`, `MapContainer`/`MapPlan` (the generated `MapContainer` prefab + `TestMap`), `WaveMonster`/`WaveElite` (Slimey/DireWolf), `AvailableTowers` (every Tower `Mulligan`/`FusionUtil` should see), and `UpgradeMenu`; on `MainMenu` assign `UpgradeMenu` too. `MvpDemoSpawner`'s own IMGUI panels (top-left: map/spawn/wave controls; below: Mulligan) plus `HudDisplay` (top-right: Gold/World-Biome-Stage-Round-Wave/DPS/every live Tower+Monster's HP) plus `MainMenu` (a nav bar across the very top) are the whole interactive surface — no Canvas/EventSystem/UGUI anywhere yet, all straight `OnGUI`.
-
-`BasicMonster`/`BasicTower` also work with zero of the above: `MonsterController`/`TowerController` each have a `DefaultPlan` (Slimey/Ruby) and self-`Init` from it in `Start()` if nothing called `Init` first, so dropping either prefab straight into any scene "just works" for a quick check. `Util.Debug.LogManager.Instance` is lazily self-creating now too (a missing `LogManager` in the scene used to turn every `LogWarning` call into a `NullReferenceException` instead of showing the actual message) and mirrors every `Log`/`LogWarning`/`LogError` to Unity's real Console, not just its own internal `GetLogString()` readout.
+`Tools/TowerDefence/Generate Example Content` (`ExampleContentGenerator.cs`) builds every example asset under `Assets/Examples/` in one pass: monsters (Slimey — has `SplitOnDeath`, DireWolf), 5 basic Towers + 2 fusion-result Towers (Opal = Ruby+Sapphire+Emerald, Garnet = Topaz+Amethyst+Ruby — see Fusion above), their projectiles/skills, a 16×16 `TestMap` (generated via `GenerateSerpentineMapRaw`, not hand-typed — width-1 corridor, Source fixed at (1,1)), the shared `MapContainer` prefab (generic, not test-specific) + one `TilePrefab`, and a full 20×20 first-Stage `WaveUtil.ENEMIETRIX[Forest]` (formulaic pacing, not tuned). Only the old demo uses any of it. Re-run after a domain reload: `WaveUtil.ENEMIETRIX` is a plain static `Dictionary`.
 
 ### Naming convention
 
@@ -126,4 +131,4 @@ Design-time data classes are `I<X>Plan : IPlan` (`IEntityPlan`, `IPlan` itself g
 - `AuraSpreading` (an aura-satellite relaying its Aura further outward) is still an unbuilt stub — only a source's own non-instance Aura ever propagates.
 - `RaceCondition`'s constructors are empty (never stored which Race/Type to check) and `ConditionType.Race` isn't handled in `EntityUtil.Check` either. (Auras have `BuffPlan.AuraTargets` for "Towers only".)
 - `StatActionHandler`'s permanent mods and Foundry/Passive mods share one registry now, but anything still calling `StatBlock` mutation methods directly bypasses the dirty-flag cache.
-- Ranking (`TowerPlan.rank`/`NextRank`/`PreviousRank`) is unwired entirely — no purchase/trigger advances a Tower from one tier's Plan to the next (see Upgrade Menu above).
+- `TowerPlan.rank`/`NextRank`/`PreviousRank`, `ArtefactCollection` and `PlayerSkills` are leftovers from an earlier prototype: nothing reads them. A gem's tier comes from `GemDef.Tier`.

@@ -90,6 +90,7 @@ namespace GemTD
 			{
 				GameObject bead = GameObject.CreatePrimitive(PrimitiveType.Cube);
 				Object.Destroy(bead.GetComponent<Collider>());
+				VisualAssets.Dress(bead); // Unity's default material is pink in a build.
 				bead.transform.SetParent(ring.Root.transform, false);
 				ring.Beads[i] = bead.transform;
 				ring.Skins[i] = bead.GetComponent<Renderer>();

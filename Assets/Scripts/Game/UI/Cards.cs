@@ -44,7 +44,7 @@ namespace GemTD.UI
 
 		public void Next()
 		{
-			if (open != null || queue.Count == 0 || ui.Field.Dragging) return;
+			if (open != null || queue.Count == 0 || ui.Field.Dragging || ui.Splash.Showing) return;
 			openName = queued[0];
 			queued.RemoveAt(0);
 			canDismiss = true;
@@ -233,10 +233,18 @@ namespace GemTD.UI
 			IReadOnlyList<ZoneDef> zones = ZoneLibrary.All;
 			ZoneDef cleared = zones.Count > 0 ? zones[globalZone % zones.Count] : null, next = zones.Count > 0 ? zones[(globalZone + 1) % zones.Count] : null;
 			GemDef trophy = cleared == null ? null : GemLibrary.All.FirstOrDefault(g => g.TrophyZone == cleared.Id);
-			VisualElement card = Card($"{cleared?.Name ?? "Zone"} cleared", trophy == null ? null : "Its trophy is yours, and the way on is open.");
+			int world = zones.Count > 0 ? (globalZone + 1) / zones.Count : 0;
+			bool worldDone = zones.Count > 0 && (globalZone + 1) % zones.Count == 0;
+			VisualElement card = Card(worldDone ? $"World {world} is yours" : $"{cleared?.Name ?? "Zone"} cleared", worldDone ? "You held the Core through every zone there is. The road starts over with everything stronger, and pays more for it." : trophy == null ? null : "Its trophy is yours, and the way on is open.");
+			if (worldDone && Splash.Banner("victory") is VisualElement picture) card.Insert(0, picture);
 			if (trophy != null) card.Add(Ui.Box("card__felt card__felt--gem", Picture(trophy), Ui.Text(trophy.Name, "card__big"), Ui.Text($"Trophy gem, tier {trophy.Tier}", "pick__sub")));
-			if (next != null) card.Add(Ui.Row(Ui.Block("push"), $"Next: {next.Name}", next.Blurb));
-			card.Add(Ui.Btn(next == null ? "Go on" : $"Go to {next.Name}", "btn--go btn--wide", Close));
+			string onward = next == null ? null : next.Name + (world > 0 ? " " + Look.Roman(world + 1) : "");
+			if (next != null) card.Add(Ui.Row(Ui.Block("push"), $"Next: {onward}", next.Blurb));
+			card.Add(Ui.Btn(next == null ? "Go on" : $"Go to {onward}", "btn--go btn--wide", () =>
+			{
+				Close();
+				ui.Splash.Zone(next, world);
+			}));
 			ui.Floaters.Confetti(new UnityEngine.Vector2(ui.Units.x / 2, ui.Units.y * 0.35f));
 			return card;
 		});
@@ -266,7 +274,9 @@ namespace GemTD.UI
 					Game.Run.StartRun();
 					ui.Mark(Dirty.Run);
 				});
-				return Card("The Core broke", "You keep every gem, coin and upgrade. The stage starts again from its first round.", felt, Ui.Box("line", farm, again));
+				VisualElement card = Card("The Core broke", "You keep every gem, coin and upgrade. The stage starts again from its first round.", felt, Ui.Box("line", farm, again));
+				if (Splash.Banner("defeat") is VisualElement picture) card.Insert(0, picture);
+				return card;
 			});
 		}
 

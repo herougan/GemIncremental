@@ -474,6 +474,10 @@ namespace GemTD
 		public static event Action<IForge, ForgeNode> ForgeBought;
 		public static event Action<Rune> RuneCrafted;
 		public static event Action<Vector2Int> RockPlaced;
+		/// <summary>An attack with nothing in flight reached from here to there, both on the ground: a beam, or one jump of a chain. For drawing and sound; HitLanded says who was hurt.</summary>
+		public static event Action<ElementType, Vector3, Vector3> LineFired;
+		/// <summary>Everything within this many tiles of a spot was struck at once: a pulse or a splash. For drawing and sound.</summary>
+		public static event Action<ElementType, Vector3, float> AreaStruck;
 		public static event Action<bool> FrozenChanged;
 		public static event Action Defeated;
 		public static event Action<Goal> GoalDone, GoalClaimed;
@@ -504,6 +508,8 @@ namespace GemTD
 		public static void RaiseDefeated() => Defeated?.Invoke();
 		public static void RaiseGoalDone(Goal goal) => GoalDone?.Invoke(goal);
 		public static void RaiseGoalClaimed(Goal goal) => GoalClaimed?.Invoke(goal);
+		public static void RaiseLineFired(ElementType element, Vector3 from, Vector3 to) => LineFired?.Invoke(element, from, to);
+		public static void RaiseAreaStruck(ElementType element, Vector3 centre, float radius) => AreaStruck?.Invoke(element, centre, radius);
 		public static void RaiseHitLanded(GemInstance gem, EnemyDef def, ddouble amount, bool crit, Vector3 at) => HitLanded?.Invoke(gem, def, amount, crit, at);
 
 		public static void RaiseStatusHurt(IEntity source, IEntity victim, StatusType status, ddouble amount)
@@ -525,6 +531,8 @@ namespace GemTD
 			ForgeBought = null;
 			RuneCrafted = null;
 			RockPlaced = null;
+			LineFired = null;
+			AreaStruck = null;
 			FrozenChanged = null;
 			Defeated = null;
 			GoalDone = GoalClaimed = null;

@@ -28,6 +28,8 @@ namespace GemTD
 
 		public static void Line(ElementType element, Vector3 from, Vector3 to)
 		{
+			GameEvents.RaiseLineFired(element, from, to);
+			if (Effects.Live) return; // Drawn from the event. What follows stands in when there's nothing to draw it with.
 			ShotArt art = Rent(element);
 			if (art == null) return;
 			from.y += Height;
@@ -37,6 +39,8 @@ namespace GemTD
 
 		public static void Burst(ElementType element, Vector3 centre, float radius)
 		{
+			GameEvents.RaiseAreaStruck(element, centre, radius);
+			if (Effects.Live) return;
 			centre.y += Height * 0.5f;
 			for (int i = 0; i < RingPieces; i++)
 			{
