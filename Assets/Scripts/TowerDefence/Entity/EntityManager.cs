@@ -81,6 +81,9 @@ namespace TowerDefence.Entity
 		/// <summary>Every currently-registered Entity (Monster or Tower) - a snapshot List, not a live view, so TickManager (or anything else) can safely iterate it even if ticking one Entity causes another to die and unregister mid-loop.</summary>
 		public static List<IEntity> GetAllEntities() => entityTransforms.Keys.ToList();
 
+		/// <summary>The same Entities without the copy, for a read-only look. Don't spawn or despawn while enumerating it.</summary>
+		public static Dictionary<IEntity, Transform>.KeyCollection Registered => entityTransforms.Keys;
+
 		/// <summary>
 		/// Every registered Entity within range of position - O(every registered Entity), not real
 		/// spatial partitioning (a quadtree/grid) - fine while entity counts are small, worth revisiting
@@ -104,6 +107,8 @@ namespace TowerDefence.Entity
 			if (!entity.LeaveField()) return;
 			foreach (ISkill skill in entity.Skills) entity.DeregisterSkill(skill);
 			foreach (ISkill buff in entity.Buffs) entity.DeregisterSkill(buff);
+			// No OnDeath or OnReached will come for it, so the wave has to be told or it would wait forever.
+			if (entity is MonsterEntity monster && Stages.EntityWaveManager.Instance != null) Stages.EntityWaveManager.Instance.StopTracking(monster);
 
 			Transform entityTransform = GetTransform(entity);
 			UnregisterTransform(entity); // Now rather than on Destroy, so nothing targets or ticks it for the rest of this frame.

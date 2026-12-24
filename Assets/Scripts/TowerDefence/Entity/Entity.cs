@@ -332,12 +332,18 @@ namespace TowerDefence.Entity
 		public List<WrappedAction> WrappedActions { get; }
 		public void RegisterCallbacks()
 		{
+			// Once per Entity: Spawn and EntityController.Initiate both call this, and wiring twice raised
+			// every stat event twice.
+			if (callbacksWired) return;
+			callbacksWired = true;
 			StatBlock.RegisterCallbacks();
 			RegisterStatCallbacks();
 			RegisterResourceCallbacks();
 			RegisterElementCallbacks();
 			RegisterTokenCallbacks();
 		}
+
+		bool callbacksWired;
 
 		/// <summary>
 		/// Bridges StatBlock's raw, narrowly-typed events (Action&lt;IStat, ddouble&gt;, etc.) into this
@@ -499,7 +505,7 @@ namespace TowerDefence.Entity
 			// ToList() - a Buff's own Tick can fire OnExpired synchronously (see HandleBuffExpired ->
 			// CleanseBuff -> Buffs.Remove), which would otherwise mutate this collection while it's
 			// still being enumerated.
-			foreach (IBuff buff in Buffs.ToList()) buff.Tick(t);
+			if (Buffs.Count > 0) foreach (IBuff buff in Buffs.ToList()) buff.Tick(t);
 		}
 
 		public bool HasLeftField { get; private set; }
@@ -508,8 +514,12 @@ namespace TowerDefence.Entity
 		{
 			if (HasLeftField) return false;
 			HasLeftField = true;
+			Left();
 			return true;
 		}
+
+		/// <summary>The one place that hears about every way out: killed, reached, fused, cleared.</summary>
+		protected virtual void Left() { }
 
 		/// <summary>Fires OnDeath exactly once. GameObjects are only destroyed at the end of the frame, so a second hit in the same frame can still reach a dead Entity - LeaveField is what stops it paying out or splitting twice.</summary>
 		public void Die()
@@ -841,7 +851,7 @@ namespace TowerDefence.Entity
 			// one hit before it touches Health. damage.Value itself is left untouched - Calculate reads
 			// it, never mutates it - so nothing here changes if this same Damage object is ever applied
 			// more than once (e.g. hitting multiple targets with one attack).
-			ddouble incoming = DamageCalculator.Calculate(damage);
+			ddouble incoming = AlterIncoming(damage, DamageCalculator.Calculate(damage));
 
 			// Defence mitigation, before any absorb - Magic damage (Tag.Magic, same "AttackTag" reading
 			// the Nullifier line below already uses) mitigates against MagicResist; everything else
@@ -861,24 +871,32 @@ namespace TowerDefence.Entity
 			incoming = AbsorbWith(nullifierType, incoming);
 			incoming = AbsorbWith(StatType.Shield, incoming);
 
-			if ((double)incoming > 0) StatBlock.Health.Deplete(incoming);
+			if (incoming > 0) StatBlock.Health.Deplete(incoming);
 
 			// What actually got through, after every layer - see Damage.FinalValue for why this (not
 			// Value) is what a reflect/mirror effect should read.
 			damage.SetFinalValue(incoming);
 
-			if ((double)StatBlock.Health.Current <= 0) Die();
+			Suffered(damage);
+			if (StatBlock.Health.Current <= 0 && !RefusesDeath()) Die();
 		}
+
+		/// <summary>What a subclass makes of a hit before Defence and shields: weaknesses, dodging, blocking. Returns what's left of it.</summary>
+		protected virtual ddouble AlterIncoming(Damage damage, ddouble incoming) => incoming;
+		/// <summary>Called once a hit has fully landed (Damage.FinalValue is set), before death is decided.</summary>
+		protected virtual void Suffered(Damage damage) { }
+		/// <summary>True if something keeps this Entity in play at 0 Health. It has to have restored some by then.</summary>
+		protected virtual bool RefusesDeath() => false;
 
 		/// <summary>Depletes up to `incoming` from absorberType's Current, returning whatever's left over. Safe to call on a stat the entity has never touched - GetCurrent/Deplete both no-op rather than creating one.</summary>
 		ddouble AbsorbWith(StatType absorberType, ddouble incoming)
 		{
-			if ((double)incoming <= 0) return incoming;
+			if (incoming <= 0) return incoming;
 
 			ddouble available = StatBlock.GetCurrent(absorberType);
-			if ((double)available <= 0) return incoming;
+			if (available <= 0) return incoming;
 
-			ddouble absorbed = (double)available < (double)incoming ? available : incoming;
+			ddouble absorbed = ddouble.Min(available, incoming);
 			StatBlock.Deplete(absorberType, absorbed);
 			return incoming - absorbed;
 		}
@@ -911,7 +929,8 @@ namespace TowerDefence.Entity
 
 		public bool ContainStatus(StatusType statusType)
 		{
-			throw new NotImplementedException();
+			for (int i = 0; i < Buffs.Count; i++) if (Buffs[i] is StatusBuff status && status.StatusType == statusType) return true;
+			return false;
 		}
 
 		public bool HasTag(Tag tag)
@@ -921,7 +940,10 @@ namespace TowerDefence.Entity
 
 		public void Hurt(ddouble value)
 		{
-			throw new NotImplementedException();
+			if (HasLeftField || value <= 0) return;
+			value = AbsorbWith(StatType.Shield, value);
+			if (value > 0) StatBlock.Health.Deplete(value);
+			if (StatBlock.Health.Current <= 0 && !RefusesDeath()) Die();
 		}
 
 		/// <summary>

@@ -69,7 +69,7 @@ namespace TowerDefence.Entity.Tower
 
 		void Update()
 		{
-			if (attackTimer == null) return; // Init hasn't run yet
+			if (attackTimer == null || tower.Disabled) return; // Init hasn't run yet, or an enemy has knocked this Tower out
 
 			IEntity target = FindTarget();
 
@@ -111,7 +111,7 @@ namespace TowerDefence.Entity.Tower
 
 			var candidates = EntityManager.GetEntitiesInRange(transform.position, range)
 				.Where(e => e != (IEntity)tower)
-				.Where(e => e is Monster.Monster && !e.HasLeftField)
+				.Where(e => e is Monster.Monster { Targetable: true } && !e.HasLeftField)
 				.Where(e => plan.TargetingTags.Count == 0 || plan.TargetingTags.Any(e.HasTag))
 				.ToList();
 
@@ -136,7 +136,7 @@ namespace TowerDefence.Entity.Tower
 				case Tower.Targetting.distance:
 					// "Closest to the end [of its path]" per the design discussion - real now that
 					// MonsterController tracks its own path progress (see RemainingNodes).
-					return candidates.OrderBy(RemainingNodes).First();
+					return candidates.OrderBy(e => ((Monster.Monster)e).TargetedLast).ThenBy(RemainingDistance).First();
 
 				case Tower.Targetting.proximity:
 				default:
@@ -151,12 +151,12 @@ namespace TowerDefence.Entity.Tower
 			return (double)entity.StatBlock.GetCurrent(StatType.Health) / max;
 		}
 
-		/// <summary>Nodes left on entity's own path (MonsterController.RemainingNodes) - int.MaxValue (sorts last) if it has no MonsterController/Transform/path, so a malformed candidate never wins "closest to the end" by default.</summary>
-		int RemainingNodes(IEntity entity)
+		/// <summary>How far entity still has to travel (MonsterController.RemainingDistance) - float.MaxValue (sorts last) if it has no MonsterController/Transform/path, so a malformed candidate never wins "closest to the end" by default.</summary>
+		float RemainingDistance(IEntity entity)
 		{
 			Transform entityTransform = EntityManager.GetTransform(entity);
 			Monster.MonsterController controller = entityTransform != null ? entityTransform.GetComponent<Monster.MonsterController>() : null;
-			return controller != null ? controller.RemainingNodes : int.MaxValue;
+			return controller != null ? controller.RemainingDistance : float.MaxValue;
 		}
 
 		void Fire(IEntity target)

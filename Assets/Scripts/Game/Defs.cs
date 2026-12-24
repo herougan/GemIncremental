@@ -103,8 +103,12 @@ namespace GemTD
 		/// <summary>Damage multiplier taken per element; absent means 1, 0 means immune.</summary>
 		public Dictionary<ElementType, double> Weakness = new();
 		public List<Tag> Tags = new();
-		/// <summary>Behaviours implemented in code, by key.</summary>
+		/// <summary>0 takes a status in full, 1 is immune. What's not listed gets the role's default from Balance.</summary>
+		public Dictionary<StatusType, double> StatusResist = new();
+		/// <summary>Behaviours implemented in code: a key, then its numbers. See EnemyBehaviours.</summary>
 		public string[] Behaviours = Array.Empty<string>();
+		/// <summary>First stage of its zone it shows up in, 0 to 9.</summary>
+		public int FirstStage;
 		public string Blurb = "";
 		public string Lore = "";
 	}
