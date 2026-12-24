@@ -2,11 +2,11 @@
 from bits import *
 
 SHADE = '#4a2440'
-PAVE, PAVE2, DUNE, DUNE2, CLAY = '#f7e2b0', '#ecca8e', '#e09a52', '#eeb065', '#b96a3c'
+PAVE, PAVE2, DUNE, DUNE2, CLAY = '#f9e6bb', '#f0d29c', '#cc7f4c', '#dd9a5e', '#a85a3c'
 STONE, STONE2, TEAL, GOLD = '#dcae74', '#c58d57', '#2fd6c8', '#ffcf5a'
 
 
-def drift(w, d, h, seed): return chunk(w, d, h, DUNE2, seed, 11, .02, 'Ground', flat=.1, boxy=.1, crown='#f6c27a')
+def drift(w, d, h, seed): return chunk(w, d, h, DUNE2, seed, 11, .02, 'Ground', flat=.1, boxy=.1, crown='#e8b074')
 
 
 def build():
@@ -16,10 +16,10 @@ def build():
     P['floor_2'] = pave(8, 3) + prism(ngon(7, .2, 10, .1), -.005, .016, DUNE2, 'Ground', .014, top='#f3bd76').rz(30).at(.22, -.24)
     P['floor_3'] = pave(21, 2) + prism(ngon(6, .15, 0, .09), -.005, .014, DUNE2, 'Ground', .012, top='#f3bd76').rz(-20).at(-.24, .27) + slab(star(4, .09, .03), 0, .012, TEAL, 'Ground', .006).rx(-90).at(.14, -.1, 0)
     P['wall'] = block(CLAY, DUNE, lip=dark(DUNE, .06), lip_h=.1, alt=DUNE2, bumps=.07, seed=2, top_mat='Ground', bevel=.05) + drift(.62, .3, .09, 5).rz(20).at(-.08, .16, WALL_TOP) + drift(.4, .2, .07, 7).rz(28).at(.2, -.24, WALL_TOP)
-    tomb = bed(STONE2, WALL_TOP - .04, 'Stone', sides=CLAY) + paving([rect(1, 1)], STONE, STONE, None, 2, WALL_TOP, .004, .035, .12)
-    for k in range(4): tomb += (box(.98, .03, .06, TEAL, 'Stone', .008).at(0, -.495, .2) + many(box(.05, .035, .1, light(STONE, .15), 'Stone', .01).at(x, -.495, .06) for x in (-.3, 0, .3))).rz(90 * k)
-    P['wall_2'] = tomb + drift(.55, .42, .1, 9).at(.18, .18, WALL_TOP - .01) + box(.3, .22, .1, light(STONE, .06), 'Stone', .03).rz(18).at(-.22, -.2, WALL_TOP)
-    P['buildable'] = plot('#f3dcae', TEAL, top='#fdf0cf', trim_mat='Glow', base='#2a8583', base_mat='Stone') + many(box(.07, .07, .03, GOLD, 'Stone', .012).at(x, y, .07) for x in (-.44, .44) for y in (-.44, .44))
+    tomb = block(CLAY, DUNE, lip=dark(DUNE, .06), lip_h=.1, alt=DUNE2, bumps=.05, seed=6, top_mat='Ground', bevel=.05)
+    tomb += cyl(.17, .2, 9, STONE, 'Stone', .025).rx(7).rz(30).at(-.1, .1, WALL_TOP - .03) + chunk(.3, .22, .13, STONE2, 61, 10, .025, boxy=.9, crown=STONE).rz(25).at(.2, .24, WALL_TOP - .02) + chunk(.18, .16, .1, STONE, 62, 9, .02, boxy=.9).at(-.28, -.2, WALL_TOP - .02)
+    P['wall_2'] = tomb + drift(.5, .3, .1, 9).at(.24, -.22, WALL_TOP - .01) + drift(.34, .22, .08, 10).rz(50).at(-.3, .24, WALL_TOP - .01)
+    P['buildable'] = plot('#3f9f9a', '#ffd766', top='#62bdb2', trim_mat='Glow', base='#8d4f3a', base_mat='Stone') + many(box(.07, .07, .03, GOLD, 'Stone', .012).at(x, y, .07) for x in (-.44, .44) for y in (-.44, .44))
     P['rock'] = many(chunk(w, d, h, c, s, 12, .035, boxy=.85, crown=light(c, .16)).rz(r).at(x, y, z) for w, d, h, c, s, r, x, y, z in [(.84, .74, .26, '#a9573a', 2, 5, 0, 0, 0), (.7, .62, .22, '#c06d45', 3, -12, .02, .03, .22), (.5, .46, .2, '#d58550', 4, 20, -.05, .02, .4)]) + drift(.4, .22, .08, 3).at(.26, -.34)
     gate = Part()
     for s in (-1, 1):

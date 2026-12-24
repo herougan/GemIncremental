@@ -10,7 +10,7 @@ def dart(part): return part.rx(90)  # built pointing up, laid down nose first
 def build():
     P, G = {}, 'Glow'
     P['fire'] = painted(dart(lathe([(0, -.2), (.045, -.1), (.075, .02), (.06, .09), (0, .13)], 6, '#ff5a1f', G, cols=['#ff3d1a', '#ff6a1f', '#ffb52e', '#ffe58a']) + many(lathe([(0, -.17), (.03, -.05), (0, .04)], 4, '#ff8a2a', G, cols=['#ff4a1a', '#ffa52e']).rx(14).at(.055 * math.cos(a), .055 * math.sin(a), -.02) for a in (0, 2.1, 4.2))), amount=.25, down='#d92a10')
-    P['ice'] = painted(dart(lathe([(0, -.13), (.055, -.02), (.045, .05), (0, .2)], 6, '#8fe0ff', G, cols=['#4aa8f0', '#9fe6ff', '#e6fbff']) + around(lathe([(0, -.07), (.022, .02), (0, .1)], 4, '#c4f2ff', G, cols=['#5fc0ff', '#d6f6ff']).rx(-24), 3, .06)), amount=.35, down='#2f7fe0')
+    P['ice'] = painted(dart(lathe([(0, -.13), (.055, -.02), (.045, .05), (0, .2)], 6, '#8fe0ff', G, cols=['#3a9af0', '#6fd2ff', '#c4f4ff']) + around(lathe([(0, -.07), (.022, .02), (0, .1)], 4, '#c4f2ff', G, cols=['#5fc0ff', '#d6f6ff']).rx(-24), 3, .06)), amount=.35, down='#2f7fe0')
     P['nature'] = painted(around(frond(.2, .1, 0, '#4fd05a', G, 2, .0, tip='#c4ff7a').at(0, .1, .0).ry(0).at(0, 0, .012), 1) + frond(.2, .1, 0, '#4fd05a', G, 2, 0, tip='#c4ff7a').at(0, .1, .012).ry(120) + frond(.2, .1, 0, '#4fd05a', G, 2, 0, tip='#c4ff7a').at(0, .1, .012).ry(240) + dart(lathe([(0, -.02), (.045, .06), (0, .19)], 5, '#eaff9a', G, cols=['#7fe05a', '#f4ffb0'])), amount=.25, down='#1f8a4a')
     zig = [(-.012, .2), (-.05, .03), (-.008, .035), (-.045, -.18), (.055, .005), (.012, 0), (.05, .13)]
     z = prism(zig, -.012, .012, '#ffe23a', G, .004, top='#fff6a0', edge='#ffffff', bottom=True)
@@ -24,5 +24,5 @@ def build():
     P['metal'] = painted(dart(tip.scale(1, .6, 1) + lathe([(.016, -.17), (.016, .03)], 4, '#a8b4d4', G) + many(prism([(0, -.18), (.06, -.2), (.045, -.12), (0, -.07)], -.005, .005, '#7f8fc0', G, 0, bottom=True).rx(90).rz(90 * i) for i in range(4))), amount=.4, down='#4a5a90')
     P['gold'] = painted(prism(ngon(10, .11), -.022, .022, '#ffb92e', G, .012, top='#ffd34a', edge='#fff2b0', bottom=True).rx(90).rz(90) + many(prism(star(4, .065, .028), .02, .032, '#fff6d0', G, .003).rx(90).rz(s * 90) for s in (-1, 1)), amount=.3, down='#c97a1a') + many(ball(.014, '#fff2b0', G, 0).at(x, y, zz) for x, y, zz in ((.02, .15, .04), (-.02, .18, -.03)))
     P['poison'] = painted(ball(.08, '#8fe03a', G, 1, 1, low='#4a9a2a', jitter=.08, seed=2).at(0, -.03, 0) + many(ball(r, c, G, 0).at(x, y, zz) for x, y, zz, r, c in ((.05, .06, .04, .035, '#b8ff5a'), (-.05, .09, -.01, .03, '#a24fd0'), (.01, .14, .02, .022, '#b8ff5a'), (.0, -.09, .05, .025, '#e6ffb0'))), amount=.35, down='#3a6a1f')
-    P['none'] = painted(dart(lathe([(0, -.12), (.055, .0), (0, .14)], 6, '#f4f0ff', G, cols=['#c9c4e6', '#ffffff'])), amount=.3, down='#9a94c4')
+    P['none'] = painted(dart(lathe([(0, -.12), (.055, .0), (0, .14)], 6, '#f4f0ff', G, cols=['#a9a2d8', '#f0ecff'])), amount=.3, down='#9a94c4')
     return P

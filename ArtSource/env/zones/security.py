@@ -31,7 +31,7 @@ def build():
     side = many((box(.94, .02, .05, '#7c8799', 'Stone', .01).at(0, -.5, .0) + many(box(.03, .02, .03, '#3f4858', 'Stone', 0).at(x, -.498, .2) for x in (-.3, .3))).rz(90 * k) for k in range(4))
     top = lambda s: block('#4a5468', WALL, lip='#7c8799', lip_h=.07, alt=WALL2, bumps=0, n=2, seed=s, bevel=.035, edge='#a3afc2')
     P['wall'] = top(1) + side + many(cyl(.035, .02, 6, STEEL2, 'Metal', .006).at(x, y, WALL_TOP) for x in (-.4, .4) for y in (-.4, .4))
-    P['wall_2'] = top(2) + side + many((stripes(.9, .05, .07, 8).at(0, -.47, WALL_TOP - .005)).rz(90 * k) for k in (0, 1, 2, 3)) + box(.44, .34, .16, STEEL2, 'Metal', .03).at(-.05, .06, WALL_TOP) + many(box(.05, .24, .012, BLK, 'Metal', 0).at(-.17 + .08 * k, .06, WALL_TOP + .16) for k in range(4)) + beacon(.035).at(.28, -.2, WALL_TOP)
+    P['wall_2'] = top(2) + side + stripes(.8, .09, .03, 8).at(0, -.38, WALL_TOP) + box(.44, .34, .16, STEEL2, 'Metal', .03).at(-.05, .06, WALL_TOP) + many(box(.05, .24, .012, BLK, 'Metal', 0).at(-.17 + .08 * k, .06, WALL_TOP + .16) for k in range(4)) + beacon(.035).at(.32, .1, WALL_TOP)
     pad = plot(STEEL, YEL, top='#56657f', trim_mat='Glow', mat='Metal', base='#363e50', base_mat='Metal', poly=rect(.92, .92, .06))
     for k in range(4): pad += (box(.2, .04, .01, YEL, 'Metal', 0).at(-.33, -.41, BUILDABLE_TOP) + box(.04, .16, .01, YEL, 'Metal', 0).at(-.41, -.31, BUILDABLE_TOP)).rz(90 * k)
     P['buildable'] = pad

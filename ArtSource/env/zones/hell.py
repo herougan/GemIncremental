@@ -2,7 +2,7 @@
 from bits import *
 
 SHADE = '#1c0818'
-ASH, ASH2, BASALT, BASALT2, CRUST, BONE = '#bfaaa2', '#a89089', '#43303c', '#553d48', '#6a4a50', '#f4dfc0'
+ASH, ASH2, BASALT, BASALT2, CRUST, BONE = '#d6c6c0', '#bdaaa6', '#382a3a', '#483548', '#5a4252', '#fff0d6'
 LAVA, HOT, YELLOW, IRON, IRON2 = '#ff6a1a', '#ff9a2a', '#ffd75a', '#5d5668', '#7a7288'
 
 
@@ -35,14 +35,14 @@ def build():
         rnd, out = random.Random(seed), Part()
         for i, (x, y) in enumerate(cols7):
             h, c = rnd.uniform(.03, .2), mix(BASALT, CRUST, rnd.random())
-            out += prism(ngon(6, .165, rnd.uniform(0, 60)), 0, h, c, 'Stone', .025, top=mix(CRUST, '#8a6a68', rnd.random() * .6), edge='#a88482').at(x, y)
+            out += prism(ngon(6, .165, rnd.uniform(0, 60)), 0, h, c, 'Stone', .025, top=mix(CRUST, '#7d6270', rnd.random() * .6), edge='#98788a').at(x, y)
         return out.at(0, 0, WALL_TOP - .01)
-    base = block(BASALT, BASALT2, lip=dark(BASALT2, .05), lip_h=.1, alt=CRUST, bumps=0, n=1, seed=1, edge='#94706e')
+    base = block(BASALT, BASALT2, lip=dark(BASALT2, .05), lip_h=.1, alt=CRUST, bumps=0, n=1, seed=1, edge='#7d6272')
     P['wall'] = base + columns(4)
     pool = ngon(9, .4, 5)
-    P['wall_2'] = block(BASALT, BASALT2, z=WALL_TOP - .05, lip=None, alt=CRUST, bumps=0, n=1, seed=1, edge='#94706e', bevel=.02) + lava(pool, WALL_TOP - .035) + around(chunk(.38, .2, .14, BASALT2, 7, 9, .025, crown=CRUST, edge='#94706e'), 6, .43, 10).at(0, 0, WALL_TOP - .08) + chunk(.18, .14, .05, BASALT, 8, 8, .012, crown=CRUST).at(.08, -.06, WALL_TOP - .05) + chunk(.12, .1, .05, BASALT, 9, 8, .012, crown=CRUST).at(-.14, .1, WALL_TOP - .05) + many(box(.05, .02, h, LAVA, 'Glow', .008).at(x, -.5, .3 - h) for x, h in ((-.2, .2), (.24, .13)))
+    P['wall_2'] = block(BASALT, BASALT2, z=WALL_TOP - .05, lip=None, alt=CRUST, bumps=0, n=1, seed=1, edge='#7d6272', bevel=.02) + lava(pool, WALL_TOP - .035) + around(chunk(.38, .2, .14, BASALT2, 7, 9, .025, crown=CRUST, edge='#7d6272'), 6, .43, 10).at(0, 0, WALL_TOP - .08) + chunk(.18, .14, .05, BASALT, 8, 8, .012, crown=CRUST).at(.08, -.06, WALL_TOP - .05) + chunk(.12, .1, .05, BASALT, 9, 8, .012, crown=CRUST).at(-.14, .1, WALL_TOP - .05) + many(box(.05, .02, h, LAVA, 'Glow', .008).at(x, -.5, .3 - h) for x, h in ((-.2, .2), (.24, .13)))
     P['buildable'] = plot('#d9bf9e', LAVA, top=BONE, trim_mat='Glow', base=IRON, base_mat='Metal') + many(horn([(0, 0, 0), (-.02, -.02, .07), (-.01, -.01, .13)], .04, IRON2, 5).rz(90 * k).at(x, y, .06) for k, (x, y) in enumerate(((.45, .45), (-.45, .45), (-.45, -.45), (.45, -.45))))
-    P['rock'] = chunk(.82, .76, .62, '#3a2a3a', 131, 12, .035, edge=LAVA, edge_mat='Glow', crown='#5a434e', boxy=.45) + chunk(.34, .32, .26, '#4a3644', 132, 9, .022, edge=HOT, edge_mat='Glow').at(.28, -.28)
+    P['rock'] = chunk(.82, .76, .62, '#5a4662', 131, 15, .045, edge=HOT, edge_mat='Glow', share=.3, crown='#75607a', boxy=.55) + chunk(.34, .32, .26, '#4f3c58', 132, 10, .03, edge=LAVA, edge_mat='Glow', share=.35, crown='#6a5470').at(.28, -.28)
     gate = Part()
     for s in (-1, 1):
         gate += box(.4, .48, .22, BASALT, 'Stone', .03, cut=.05).at(s * .54, 0) + box(.32, .4, .66, BASALT2, 'Stone', .035, cut=.05, taper=.9).at(s * .54, 0, .2) + box(.4, .46, .12, CRUST, 'Stone', .03, cut=.05).at(s * .54, 0, .84)

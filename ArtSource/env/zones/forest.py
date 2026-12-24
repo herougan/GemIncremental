@@ -2,7 +2,7 @@
 from bits import *
 
 SHADE = '#1d2b3a'
-EARTH, EARTH2, MOSS, MOSS2, FERN = '#cfa76c', '#bd9058', '#5b9a3f', '#83b944', '#3f8a4a'
+EARTH, EARTH2, MOSS, MOSS2, FERN = '#d8b078', '#c69a62', '#4f8f42', '#7ab345', '#36804a'
 RUIN, RUIN2, BARK, JADE = '#b9b79a', '#9aa287', '#7b4f35', '#8dffb4'
 
 
@@ -51,11 +51,10 @@ def build():
     P['floor_2'] = ground(EARTH, EARTH2, 2, joint=dark(EARTH, .14), n=3) + spill(3, .3, lambda r, i: flat_stone(r, .13 - .02 * i, RUIN, n=6), 4, .1) + tuft(3, .07, MOSS2, 3, .03, .018).at(-.33, .3)
     P['floor_3'] = ground(EARTH, EARTH2, 3, joint=dark(EARTH, .14), n=3) + spill(2, .3, lambda r, i: flat_stone(r, .06, RUIN2, n=5), 9, .2) + frond(.13, .07, .3, MOSS, segs=2).rz(40).at(.2, .25) + frond(.1, .06, .3, '#d98a3d', segs=2).rz(200).at(-.25, -.2)
     P['wall'] = block('#8a5c3a', MOSS, lip=dark(MOSS, .1), alt=MOSS2, bumps=.05, seed=3, top_mat='Leaf') + tuft(5, .13, MOSS2, 4, .05).at(-.22, .18, WALL_TOP) + tuft(4, .1, '#a9d45c', 5, .04).at(.27, -.2, WALL_TOP)
-    ruin = bed(dark(RUIN2, .35), WALL_TOP - .06, 'Stone', sides=dark(RUIN2, .3)) + paving([rect(.98, .98)], RUIN, RUIN2, None, 1, WALL_TOP, .005, .03, .1)
-    ruin += slab([(-.36, 0), (.36, 0), (.36, .24), (-.36, .24)], -.512, -.48, RUIN2, bevel=.02).at(0, 0, .06) + slab(star(4, .1, .05), -.525, -.5, light(RUIN, .1), bevel=.01).at(0, 0, .18)
-    P['wall_2'] = ruin + chunk(.6, .5, .09, MOSS, 7, 11, .015, 'Leaf', crown=MOSS2).at(.18, .2, WALL_TOP - .02) + tuft(4, .12, MOSS2, 8, .04).at(-.3, .3, WALL_TOP) + gate_vine(-.32, -.5, .42, 3, 2)
+    ruin = block('#8a5c3a', MOSS, lip=dark(MOSS, .1), alt=MOSS2, bumps=.04, seed=7, top_mat='Leaf') + spill(4, .3, lambda r, i: chunk(.34 - .05 * i, .28 - .03 * i, .12 - .02 * i, RUIN2, 60 + i, 10, .025, boxy=.9, crown=RUIN).rz(r.uniform(0, 90)), 5).at(-.08, .02, WALL_TOP - .03)
+    P['wall_2'] = ruin + chunk(.34, .26, .07, MOSS, 7, 10, .012, 'Leaf', crown=MOSS2).at(.24, .24, WALL_TOP + .0) + tuft(5, .15, MOSS2, 8, .04).at(-.34, .34, WALL_TOP) + tuft(4, .12, '#a9d45c', 9, .04).at(.32, -.28, WALL_TOP)
     P['buildable'] = plot(RUIN, JADE, top='#dcd8b8', trim_mat='Glow', base='#8f9a7a') + many(chunk(.2, .13, .05, MOSS, 11 + i, 8, .01, 'Leaf', crown=MOSS2).rz(45).at(x, y, .06) for i, (x, y) in enumerate([(-.42, -.42), (.43, .41)]))
-    P['rock'] = chunk(.82, .76, .6, '#a3a693', 12, 15, .045, crown='#79a94a') + chunk(.36, .34, .26, '#8f9484', 5, 11, .03).at(.27, -.28) + tuft(4, .1, MOSS2, 2, .03).at(-.32, -.3)
+    P['rock'] = chunk(.82, .76, .6, '#a3a693', 12, 15, .045, crown='#8fa86a') + chunk(.36, .34, .26, '#8f9484', 5, 11, .03).at(.27, -.28) + tuft(4, .1, MOSS2, 2, .03).at(-.32, -.3)
     gate = Part()
     for x in (-1, 1):
         gate += box(.36, .42, .2, RUIN2, bevel=.03, cut=.04).at(x * .5, 0) + box(.3, .36, .3, RUIN, bevel=.03, cut=.03).rz(x * 3).at(x * .5, 0, .2) + box(.28, .34, .34, light(RUIN2, .08), bevel=.03, cut=.03).rz(-x * 2).at(x * .5, 0, .5)

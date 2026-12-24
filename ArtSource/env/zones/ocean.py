@@ -2,16 +2,11 @@
 from bits import *
 
 SHADE = '#0c2248'
-SAND, SAND2, REEF, REEF2, ROCK = '#ffe6bf', '#f4d2a2', '#2f8f95', '#46b3a6', '#3a5f86'
+SAND, SAND2, REEF, REEF2, ROCK = '#ffe6bf', '#f4d2a2', '#26808c', '#37a099', '#34557c'
 PINK, ORANGE, VIOLET, DECK, BRASS = '#ff7f94', '#ff9a52', '#a86fd0', '#c48a57', '#ffd36b'
 
 
-def ripples(seed, n=3):
-    rnd, out = random.Random(seed), Part()
-    for i in range(n):
-        y = -.3 + .6 * i / max(1, n - 1) + rnd.uniform(-.05, .05)
-        out += tube([(-.36, y, 0), (-.1, y + .05, .004), (.14, y - .03, .004), (.36, y + .03, 0)], [.0, .03, .03, .0], 4, '#fff3da', 'Ground', caps=False, phase=0, flatten=.45)
-    return out
+def ripples(seed, n=3): return strokes(seed, n, '#ffecce', .004, .034, 'Ground', .09, .4)  # light playing on the sand
 
 
 def coral(h, col, seed, r=.045, forks=2):
@@ -45,10 +40,10 @@ def urchin(r, col): return ball(r, col, 'Leaf', 0).at(0, 0, r) + around(cone(r *
 def build():
     P = {}
     g = lambda s, n=4: ground(SAND, SAND2, s, joint=dark(SAND, .13), n=n, bumps=.016)
-    P['floor'] = g(1) + ripples(1, 2)
+    P['floor'] = g(1) + ripples(1, 1)
     shell = many(tube([(0, 0, .0), (.06 * math.cos(a), .06 * math.sin(a), .012)], [.008, .016], 3, '#ffc9c0', 'Ground') for a in np.linspace(.4, 2.7, 5))
     P['floor_2'] = g(2, 3) + ripples(2, 1).at(0, .3) + shell.at(.2, -.24) + prism(star(5, .085, .035), -.004, .018, ORANGE, 'Ground', .01).rz(20).at(-.2, -.12)
-    P['floor_3'] = g(3, 3) + ripples(3, 2) + spill(3, .32, lambda r, i: flat_stone(r, .05, '#9fc0b0', .016, 5), 6, .2)
+    P['floor_3'] = g(3, 3) + ripples(3, 1) + spill(3, .32, lambda r, i: flat_stone(r, .05, '#9fc0b0', .016, 5), 6, .2)
     P['wall'] = block(ROCK, REEF, lip=dark(REEF, .1), lip_h=.13, alt=REEF2, bumps=.07, seed=2, top_mat='Leaf') + tuft(5, .15, '#5fd0a0', 4, .05, .03).at(-.22, .2, WALL_TOP) + tubes(VIOLET, [(.22, -.2, .05, .1, 0), (.31, -.13, .035, .07, 0)]).at(0, 0, WALL_TOP)
     P['wall_2'] = block(ROCK, '#3d7f9a', lip=dark('#3d7f9a', .1), lip_h=.13, alt=REEF, bumps=.06, seed=8, top_mat='Leaf') + coral(.3, PINK, 5, .03, 1).at(-.2, .16, WALL_TOP) + tubes(ORANGE, [(.18, .2, .07, .15, -6), (.3, .1, .05, .1, 4), (.14, .06, .045, .08, 0)]).at(0, 0, WALL_TOP) + ball(.1, '#ffd98a', 'Leaf', 1, .6).at(.05, -.26, WALL_TOP + .02)
     pad = prism(rect(1, 1), SLAB_BOTTOM, .07, '#5d4058', 'Wood', .03, top='#6d4a5c')

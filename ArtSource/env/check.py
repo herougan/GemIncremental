@@ -132,7 +132,7 @@ def main():
         if extra: bad(z, f'unexpected files {extra}')
         table[z] = row
     for n, children in COMMON.items():
-        lo, hi, size = {'core': (900, 1600, (1.3, 1.4, 1.3)), 'core_cracked': (900, 1600, (1.3, 1.4, 1.3)), 'range_ring': (64, 200, (2, .1, 2)), 'tile_highlight': (8, 60, (1, .1, 1))}.get(n, (100, 900, (1.3, 1.4, 1)))
+        lo, hi, size = {'core': (900, 1600, (1.3, 1.4, 1.3)), 'core_cracked': (900, 1600, (1.55, 1.4, 1.3)), 'range_ring': (64, 200, (2, .1, 2)), 'tile_highlight': (8, 60, (1, .1, 1))}.get(n, (100, 900, (1.3, 1.4, 1)))
         table.setdefault('common', {})[n] = check(os.path.join(ART, 'Env', 'common', n + '.fbx'), lo, hi, children, size)
     for n in ELEMENTS:
         got = table.setdefault('projectiles', {})[n] = check(os.path.join(ART, 'Projectiles', n + '.fbx'), 12, 260, size=(.26, .26, .45))

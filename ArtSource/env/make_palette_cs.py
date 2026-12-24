@@ -30,9 +30,12 @@ namespace GemTD
 		public readonly float LightIntensity, LightPitch, LightYaw;
 		/// <summary>The zone's signature colour: its entrance glow, and highlights in the interface.</summary>
 		public readonly Color Accent;
+		/// <summary>The decoration that gives light here ("prop_2"), or empty: a small point light of colour Lamp, about one unit up, range 4, on the few nearest the path.</summary>
+		public readonly string LampProp;
+		public readonly Color Lamp;
 
 		ZonePalette(string zone, int sky, int ambientSky, int ambientEquator, int ambientGround, int fog, float fogDensity,
-			int light, float lightIntensity, float lightPitch, float lightYaw, int accent)
+			int light, float lightIntensity, float lightPitch, float lightYaw, int accent, string lampProp, int lamp)
 		{
 			Zone = zone;
 			Sky = Rgb(sky);
@@ -46,6 +49,8 @@ namespace GemTD
 			LightPitch = lightPitch;
 			LightYaw = lightYaw;
 			Accent = Rgb(accent);
+			LampProp = lampProp;
+			Lamp = Rgb(lamp);
 		}
 
 		static Color Rgb(int hex) => new Color((hex >> 16 & 255) / 255f, (hex >> 8 & 255) / 255f, (hex & 255) / 255f);
@@ -70,6 +75,6 @@ for zone, p in json.load(open(os.path.join(HERE, 'palettes.json'))).items():
     if zone.startswith('_'): continue
     h = lambda k: '0x' + p[k][1:].upper()
     rows.append(f'\t\t\tnew ZonePalette("{zone}", {h("sky")}, {h("ambientSky")}, {h("ambientEquator")}, {h("ambientGround")}, {h("fog")}, {p["fogDensity"]:.3f}f, '
-                f'{h("light")}, {p["lightIntensity"]:.2f}f, {p["lightPitch"]}f, {p["lightYaw"]}f, {h("accent")}),\n')
+                f'{h("light")}, {p["lightIntensity"]:.2f}f, {p["lightPitch"]}f, {p["lightYaw"]}f, {h("accent")}, "{p["lampProp"]}", {h("lamp")}),\n')
 open(OUT, 'w').write(HEAD + ''.join(rows) + TAIL)
 print(OUT)

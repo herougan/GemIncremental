@@ -34,7 +34,12 @@ def build():
     P['floor_2'] = boards(2) + prism(ngon(6, .1, 10, .07), -.005, .012, '#e8dcc6', 'Cloth', .004, top='#f4ead6', skirt=False).at(.2, -.22) + many(cyl(.012, .006, 4, '#e8dcf0', 'Wood', 0).at(x, y) for x, y in ((-.37, .4), (-.13, -.4), (.37, .42)))
     P['floor_3'] = boards(5) + prism(rect(.44, .34, .03), -.006, .01, RUG, 'Cloth', .006, top='#a8506a', edge=BRASS, skirt=False).rz(24).at(-.12, .1) + prism(ngon(4, .1, 45), 0, .015, BRASS, 'Cloth', .004, top='#d9a05a', skirt=False).rz(24).at(-.12, .1)
     side = lambda: many((box(1, .02, .1, OAK, 'Wood', .01).at(0, -.5, 0) + many(box(.05, .012, .2, '#7d62a0', 'Cloth', 0).at(x, -.5, .1) for x in (-.36, -.12, .12, .36))).rz(90 * k) for k in range(4))
-    top = lambda s: block(PAPER, PLUM, lip=OAK, lip_h=.08, alt=PLUM2, bumps=0, n=2, seed=s, bevel=.035, edge=TRIM, mat='Cloth', top_mat='Wood')
+    def top(s):
+        rnd, out = random.Random(s), block(PAPER, '#33264a', lip=OAK, lip_h=.08, bumps=0, n=1, seed=s, bevel=.03, edge='#6d5a8a', mat='Cloth', top_mat='Wood')
+        for i in range(4):
+            c = mix('#544070', '#6a5488', rnd.random())
+            out += prism(rect(.222, .93), 0, .014, c, 'Wood', .01, top=c, edge=light(c, .14), skirt=False).at(-.348 + .232 * i, 0, WALL_TOP - .004)
+        return out
     P['wall'] = top(1) + side()
     P['wall_2'] = top(4) + side() + (books([(.34, .25, .07, '#a8405a'), (.3, .22, .06, '#3f7a86'), (.32, .23, .05, '#c98d3c')], 3).at(-.16, .1) + candle(.12, .035).at(-.16, .1, .18) + books([(.26, .2, .06, '#4f6fae'), (.22, .18, .05, '#8a5aa6')], 8).at(.24, -.16)).at(0, 0, WALL_TOP)
     pad = prism(rect(1, 1), SLAB_BOTTOM, .07, OAK2, 'Wood', .03, top=OAK, edge='#b07a58') + prism(ngon(12, .45, 15), .07, BUILDABLE_TOP, dark(RUG, .1), 'Cloth', .02, top='#c65a72', edge='#ffd08a')
