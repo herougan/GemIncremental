@@ -2,7 +2,7 @@
 """Makes the splash pictures.
 
 splash.py sketch <name>.. [--size 720] [--brush]   a quick look, no Cycles and no lock, to <work>/sk_<name>.jpg
-splash.py render <name>.. [--size 1536] [--samples 16] [--budget 440] [--missing]
+splash.py render <name>.. [--size 1440] [--samples 16] [--budget 440] [--missing]
                                                    Cycles, to <work>/<name>.exr; starts no new one after the budget and then exits with 3
 splash.py paint <name>..                            paints the renders: Assets/Resources/Splash/<name>.jpg and <name>_p.jpg
 splash.py sheet                                     Docs/art/splash.jpg
@@ -88,7 +88,7 @@ if __name__ == '__main__':
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument('do', choices=('sketch', 'render', 'paint', 'sheet')); a.add_argument('names', nargs='*'); a.add_argument('--work', default='/tmp/a2d/splash')
     a.add_argument('--size', type=int, default=0); a.add_argument('--samples', type=int, default=16); a.add_argument('--budget', type=float, default=440); a.add_argument('--brush', action='store_true'); a.add_argument('--fast', action='store_true'); a.add_argument('--missing', action='store_true'); o = a.parse_args()
     os.makedirs(o.work, exist_ok=True); from scenes import SETS
-    names = list(SETS) if not o.names or o.names == ['all'] else o.names; o.size = o.size or (720 if o.do == 'sketch' else 1536); t = time.time()
+    names = list(SETS) if not o.names or o.names == ['all'] else o.names; o.size = o.size or (720 if o.do == 'sketch' else 1440); t = time.time()
     if o.do == 'sheet': sheet([n for n in names if n != 'app_icon']); sys.exit()
     if o.do == 'render' and o.missing: names = [n for n in names if not os.path.exists(os.path.join(o.work, n + '.json'))]
     for n in names:

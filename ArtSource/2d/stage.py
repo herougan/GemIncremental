@@ -39,13 +39,13 @@ def find(rel):
 
 
 class Stage:
-    def __init__(self, size=1920, samples=32, ambient=('#8fa7c0', '#6d6a70', '#4a3d38'), power=.6, glow=1.6, bounces=3):
+    def __init__(self, size=1920, samples=32, ambient=('#8fa7c0', '#6d6a70', '#4a3d38'), power=.6, glow=1.05, bounces=3):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         import addon_utils
         addon_utils.enable('cycles')
         s = self.s = bpy.context.scene
         s.render.engine = 'CYCLES'; c = s.cycles
-        c.device = 'CPU'; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .04; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'
+        c.device = 'CPU'; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .07; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'
         c.max_bounces = bounces; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.transmission_bounces = 2; c.sample_clamp_indirect = 4; c.caustics_reflective = c.caustics_refractive = False
         s.render.resolution_x = s.render.resolution_y = size; s.render.film_transparent = True
         s.render.threads_mode = 'FIXED'; s.render.threads = 2

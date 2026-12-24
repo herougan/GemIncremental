@@ -131,17 +131,17 @@ def bloom(pic, over=.8, k=.5, r=.02):
 
 def rim(pic, who, way, col, k=.6, width=.004, channels=(0, 1)):
     """Light drawn along the edges that face `way` (x right, y down), as an illustrator would to lift a figure off its ground."""
-    n = pic.shape[0]; m = np.clip(sum(who[..., c] for c in channels), 0, 1); m = blur(m, n * .0008); d = np.float32(np.array(way) / np.hypot(*way) * width * ROOM * .8)
+    n = pic.shape[0]; m = np.clip(sum(who[..., c] for c in channels), 0, 1); m = blur(m, n * .0008); d = np.float32(np.array(way) / np.hypot(*way) * width * ROOM * .66)
     out = np.clip(m - warp(m, np.float32(d[0]), np.float32(d[1])), 0, 1) * m; out = blur(out, n * .0009); return pic + (lin(col) * .75 + pic * .8 * lin(col)) * (out * k)[..., None]
 
 
-def specks(pic, seed, count, col, size=(.0008, .003), box=(0, 0, 1, 1), k=1., soft=0., far=None, streak=None, avoid=None):
+def specks(pic, seed, count, col, size=(.0008, .003), box=(0, 0, 1, 1), k=1., soft=.0007, far=None, streak=None, avoid=None):
     """Dust, embers, bubbles or snow painted on top. streak: (dx, dy) draws each as a short dash."""
     r, n, cols = np.random.default_rng(seed), pic.shape[0], [col] if isinstance(col, str) else col
     for ci, c in enumerate(cols):
         a = np.zeros((n, n), np.float32)
         for _ in range(count // len(cols)):
-            x, y, s, b = r.uniform(box[0], box[2]), r.uniform(box[1], box[3]), size[0] + (size[1] - size[0]) * r.random() ** 2.5, r.uniform(.35, 1)
+            x, y, s, b = r.uniform(box[0], box[2]), r.uniform(box[1], box[3]), (size[0] + (size[1] - size[0]) * r.random() ** 2.5) * .8, r.uniform(.35, 1)
             if avoid is not None and avoid[min(n - 1, int(y * n)), min(n - 1, int(x * n))] > .3: continue
             p = (int(x * n * 16), int(y * n * 16))
             if streak: t = r.uniform(.5, 1.5); cv2.line(a, p, (int((x + streak[0] * t) * n * 16), int((y + streak[1] * t) * n * 16)), float(b), max(1, int(s * n)), cv2.LINE_AA, 4)
