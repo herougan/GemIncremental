@@ -14,7 +14,9 @@ namespace GemTD
 	{
 		static readonly Dictionary<GemInstance, Tower> live = new();
 
-		public static Tower TowerOf(GemInstance gem) => gem != null && live.TryGetValue(gem, out Tower tower) && !tower.HasLeftField ? tower : null;
+		/// <summary>Null if the gem isn't on the field - including when its scene was unloaded under it, which nothing announces.</summary>
+		public static Tower TowerOf(GemInstance gem) =>
+			gem != null && live.TryGetValue(gem, out Tower tower) && !tower.HasLeftField && EntityManager.GetTransform(tower) != null ? tower : null;
 		public static GemInstance GemOf(IEntity entity) => (entity as Tower)?.Gem;
 
 		public static Tower Create(GemInstance gem, Vector3 position)

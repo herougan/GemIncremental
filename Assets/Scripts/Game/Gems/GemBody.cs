@@ -7,7 +7,7 @@ namespace GemTD
 	{
 		const float SpinDegrees = 40f, KickSeconds = 0.18f, KickTiles = 0.12f, Squash = 0.14f;
 
-		Transform model, stone;
+		Transform model, pivot;
 		Vector3 modelScale, away;
 		float spin, kick;
 
@@ -15,9 +15,19 @@ namespace GemTD
 		{
 			this.model = model;
 			modelScale = model.localScale;
-			stone = Find(model, "Gem") ?? model;
-			// Neighbours of the same type shouldn't turn in step.
-			spin = Random.value * 360f;
+			// Neighbours of the same type shouldn't turn in step. Not Random: that's the simulation's dice, and a
+			// model has no business rolling them.
+			spin = Mathf.Abs(transform.position.x * 97f + transform.position.z * 211f) % 360f;
+
+			// Turned through a pivot, never directly: a part imported from Blender stands upright thanks to a
+			// rotation of its own, which setting its rotation would wipe out.
+			Transform stone = Find(model, "Gem");
+			if (stone == null) return;
+			pivot = new GameObject("Spin").transform;
+			pivot.SetParent(stone.parent, false);
+			pivot.position = stone.position;
+			pivot.rotation = Quaternion.identity;
+			stone.SetParent(pivot, true);
 		}
 
 		static Transform Find(Transform under, string name)
@@ -45,7 +55,7 @@ namespace GemTD
 		{
 			if (model == null) return;
 			spin = (spin + SpinDegrees * Time.deltaTime) % 360f;
-			stone.rotation = Quaternion.Euler(0, spin, 0);
+			if (pivot != null) pivot.rotation = Quaternion.Euler(0, spin, 0);
 			if (kick <= 0) return;
 
 			kick = Mathf.Max(0, kick - Time.deltaTime / KickSeconds);

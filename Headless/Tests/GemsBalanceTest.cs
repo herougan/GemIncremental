@@ -29,6 +29,9 @@ static class GemsBalanceTest
 
 	#region Measuring
 
+	/// <summary>Runs per measurement: tuning wants the luck averaged out, checking for outliers doesn't need to.</summary>
+	static int care = 1;
+
 	static readonly (float x, float z)[] team = { (6, 1), (8, 1), (6, 2), (7, 2), (8, 2) };
 
 	/// <summary>Damage the team does while the traffic goes by, in plain gem's worth of it. Null leaves the gem's place empty.</summary>
@@ -36,7 +39,7 @@ static class GemsBalanceTest
 	{
 		double total = 0;
 		int runs = 0;
-		for (int seed = 1; seed <= (group ? 2 : 4); seed++, runs++)
+		for (int seed = 1; seed <= (group ? 1 : 2) * care; seed++, runs++)
 		{
 			GemsRig.Clear(seed);
 			string plain = GemsRig.Plain(tier).Id;
@@ -170,6 +173,7 @@ static class GemsBalanceTest
 
 	static void Tune(HashSet<string> only)
 	{
+		care = 2;
 		foreach (GemDef def in GemLibrary.All)
 		{
 			if (only.Count > 0 && !only.Contains(def.Id) && !only.Contains($"t{def.Tier}")) continue;
