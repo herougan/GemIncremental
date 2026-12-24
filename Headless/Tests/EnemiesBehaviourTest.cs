@@ -992,6 +992,18 @@ static class EnemiesBehaviourTest
 			bool still = Pivot(slimey).position.x == x && Near(Pivot(slimey).position.y, y, 1e-5);
 			return low < 0.03 && high > 0.18 && hover > 0.8 && buried < -0.3 && east && still && Pivot(giant).localScale.y > 1.15;
 		});
+		Test("Legs, wings, wheels and serpents move by their parts' names, and return to where they were made", () =>
+		{
+			GameObject model = new GameObject("model");
+			Transform Add(string name, Transform under, float height = 0.3f) { Transform part = new GameObject(name).transform; part.SetParent(under, false); part.localPosition = new Vector3(0, height, 0); return part; }
+			Transform body = Add("Body", model.transform), left = Add("LegL", model.transform), right = Add("LegR", model.transform), wing = Add("WingL", body), wheel = Add("WheelL1", model.transform, 0.2f), first = Add("Seg1", model.transform), second = Add("Seg2", model.transform), tail = Add("Tail", model.transform);
+			EnemyLimbs limbs = new EnemyLimbs(model.transform, EnemyLibrary.Get("gloom_bat"));
+			limbs.Swing(0.5f, 0.2f, 0.1f, 9);
+			bool steps = left.localRotation.pitch == -right.localRotation.pitch && left.localRotation.pitch != 0, flaps = wing.localRotation.roll != 0, rolls = Near(wheel.localRotation.pitch, 180 / Math.PI, 0.1), stays = body.localRotation.pitch == 0;
+			bool wriggles = first.localPosition.x != second.localPosition.x && tail.localPosition.x != 0 && tail.localPosition.y == 0.3f;
+			limbs.Swing(0, 0, 0, 9);
+			return limbs.Count == 7 && steps && flaps && rolls && stays && wriggles && left.localRotation.pitch == 0 && wheel.localRotation.pitch == 0;
+		});
 	}
 
 	sealed class FakeWallet : IWallet

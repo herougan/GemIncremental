@@ -194,6 +194,7 @@ namespace GemTD
 			try
 			{
 				DateTime now = Clock.UtcNow;
+				Realign(now);
 				while (projects.Count > 0 && projects[0].DoneUtc <= now)
 				{
 					ResearchProject done = projects[0];
@@ -202,6 +203,25 @@ namespace GemTD
 				}
 			}
 			finally { settling = false; }
+		}
+
+		/// <summary>
+		/// Someone is at work from the moment the first project is queued, so if even that one has yet to begin, the
+		/// clock was ahead when they were queued and has been put right since. The whole plan starts now instead of
+		/// waiting for a day that may be years off.
+		/// </summary>
+		void Realign(DateTime now)
+		{
+			if (projects.Count == 0) return;
+			DateTime first = projects[0].StartedUtc;
+			foreach (ResearchProject project in projects) if (project.StartedUtc < first) first = project.StartedUtc;
+			if (first <= now) return;
+			TimeSpan ahead = first - now;
+			foreach (ResearchProject project in projects)
+			{
+				project.StartedUtc -= ahead;
+				project.DoneUtc -= ahead;
+			}
 		}
 
 		void Finish(ResearchProject project)

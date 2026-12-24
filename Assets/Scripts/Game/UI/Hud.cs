@@ -205,7 +205,7 @@ namespace GemTD.UI
 			stage.Say($"{run.StageInZone + 1}-{run.RoundInStage + 1}");
 			rounds.Set(run.RoundInStage, run.Phase == RunPhase.Fighting || run.Phase == RunPhase.Between ? (run.WaveInRound + 0.5f) / Balance.WavesPerRound : 0);
 			double most = Math.Max(1, run.CoreMaxHealth);
-			coreValue.Say($"{Fmt.Num(Math.Ceiling(Math.Max(0, run.CoreHealth)))} of {Fmt.Num(most)}");
+			coreValue.Say($"{Fmt.Num(Math.Ceiling(Math.Max(0, run.CoreHealth)))} of {Fmt.Num(Math.Ceiling(most))}");
 			core.EnableInClassList("core--low", run.CoreHealth < most * 0.35);
 			Ui.SetMeter(coreFill, run.CoreHealth / most);
 

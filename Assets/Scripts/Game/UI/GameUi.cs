@@ -267,7 +267,15 @@ namespace GemTD.UI
 		void OnLevelled(GemInstance gem) => Mark(Dirty.Gems);
 		void OnFrozen(bool frozen) => Mark(Dirty.Run);
 		void OnStage(int stage) => Mark(Dirty.Run | Dirty.Picks);
-		void OnZone(int zone) => Cards.ZoneCleared(zone);
+
+		/// <summary>A trophy has just been handed over. It comes with a zone's first clear, right before the zone is announced; whoever farms its last stage clears the zone again every few minutes, and that's no news.</summary>
+		bool wonZone;
+
+		void OnZone(int zone)
+		{
+			if (wonZone) Cards.ZoneCleared(zone);
+			wonZone = false;
+		}
 
 		void OnDefeated()
 		{
@@ -289,6 +297,7 @@ namespace GemTD.UI
 		void OnGained(GemInstance gem, GrantReason reason)
 		{
 			Mark(Dirty.Gems);
+			if (reason == GrantReason.Trophy) wonZone = true;
 			if (Game.Inventory != null && Game.Inventory.Overflow.Count > 0 && gem != null && Contains(Game.Inventory.Overflow, gem)) Toast("storage", $"Storage is full. {gem.Def.Name} waits for room");
 		}
 
@@ -319,6 +328,7 @@ namespace GemTD.UI
 				Bind();
 				Sheet?.Second();
 				Hud.Second();
+				Cards.Returned();
 			}
 			Flush();
 			Frame();

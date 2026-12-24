@@ -48,6 +48,7 @@ namespace GemTD
 
 		public const double StartingCoreHealth = 20;
 		public const double StartingGold = 50;
+		public const string StarterGem = "ruby";
 		public const int StartingBoardSlots = 4;
 		public const int StartingStorageSlots = 12;
 		public const int StartingRocks = 3;

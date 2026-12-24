@@ -273,7 +273,7 @@ static class GemsOwnedTest
 		inventory.Load(inventory.Save().Replace("kryptonite", "opal"));
 		T("a gem this version doesn't know is kept for one that does", without == 9 && inventory.All.Count == 14, $"{without} {inventory.All.Count}");
 		inventory.Load(null);
-		T("a new game starts empty", inventory.All.Count == 0 && inventory.DiscoveredCount == 0);
+		T("a new game starts with its one gem", inventory.All.Count == 1 && inventory.All[0].DefId == Balance.StarterGem && inventory.DiscoveredCount == 1);
 	}
 
 	/// <summary>A player doing whatever comes to mind, a few thousand times over.</summary>
