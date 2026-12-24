@@ -117,9 +117,13 @@ namespace GemTD
 			public Func<EnemyBehaviour> Make;
 			/// <summary>How much more damage an enemy takes to put down because of this, as a share of its Health. A fair guess for an ordinary defence: WaveComposer uses it to keep rounds even.</summary>
 			public Func<BehaviourSpec, double> Extra;
+			/// <summary>For a trick whose worth has nothing to do with its owner's own Health: the same, counted in average commons.</summary>
+			public Func<BehaviourSpec, double> ExtraFlat;
+			/// <summary>For shells that come off: how much of its armour it has on average over the fight.</summary>
+			public Func<BehaviourSpec, double> ArmourKept;
 		}
 
-		static readonly Func<BehaviourSpec, double> nothing = _ => 0;
+		static readonly Func<BehaviourSpec, double> nothing = _ => 0, everything = _ => 1;
 
 		static readonly Dictionary<string, Kind> kinds = new()
 		{
@@ -148,7 +152,7 @@ namespace GemTD
 			["gild"] = K<Gild>(s => s["most"] / Balance.ArmourHalf * 0.35),
 			["rage"] = K<Rage>(),
 			["inflate"] = K<Inflate>(s => s["below"] * s["armour"] / Balance.ArmourHalf / 2),
-			["crack"] = K<Crack>(),
+			["crack"] = K<Crack>(kept: s => 1 - s["below"] * (1 - s["keep"])),
 			["porcelain"] = K<Porcelain>(s => s["guard"] * 0.6),
 			["rebuild"] = K<Rebuild>(_ => 0.15),
 			["revive"] = K<Revive>(s => s["health"]),
@@ -161,13 +165,13 @@ namespace GemTD
 			// Helping each other
 			["chant"] = K<Chant>(_ => 0.2),
 			["mend"] = K<Mend>(_ => 0.25),
-			["bless"] = K<Bless>(s => s["share"] * System.Math.Min(s["count"], 5)),
+			["bless"] = K<Bless>(flat: s => s["share"] * System.Math.Min(s["count"], 5) * 8 / s["every"]),
 			["bubble"] = K<Bubble>(_ => 0.4),
 			["rally"] = K<Rally>(_ => 0.2),
 			["blood"] = K<BloodBond>(_ => 0.2),
 			["raise"] = K<RaiseAlly>(_ => 0.4),
 			["grief"] = K<Grief>(_ => 0.15),
-			["devour"] = K<Devour>(s => s["share"]),
+			["devour"] = K<Devour>(s => s["share"] * 2.5),
 			["merge"] = K<Merge>(),
 			["guarded"] = K<Guarded>(),
 			["popcorn"] = K<Popcorn>(),
@@ -189,40 +193,50 @@ namespace GemTD
 			["twin"] = K<Twin>(s => s["health"]),
 			["linked"] = K<Linked>(),
 			// Bosses
-			["treant"] = K<ElderTreant>(s => s["calls"] * s["health"]),
-			["melon"] = K<MelonKing>(),
+			["treant"] = K<ElderTreant>(s => s["calls"] * s["health"], kept: s => 1 - s["bark"] * (1 - s["keep"])),
+			["melon"] = K<MelonKing>(kept: _ => 0.5),
 			["pharaoh"] = K<SunkenPharaoh>(s => (s["most"] + s["guard"]) * s["health"] + 0.1),
-			["queen"] = K<HiveQueen>(s => s["most"] * s["health"]),
+			["queen"] = K<HiveQueen>(s => s["most"] * s["health"], kept: s => 1 - s["wings"] * (1 - s["keep"])),
 			["leviathan"] = K<Leviathan>(_ => 0.1),
-			["colossus"] = K<Colossus>(),
+			["colossus"] = K<Colossus>(kept: _ => 0.5),
 			["wyrm"] = K<FrostWyrm>(),
 			["landlord"] = K<Landlord>(s => 0.7 * s["most"] * s["count"] * s["health"]),
 			["siege"] = K<SiegeTank>(_ => 0.1),
-			["scientist"] = K<MadScientist>(_ => 0.2),
+			["scientist"] = K<MadScientist>(s => (1 - s["second"]) * s["armour"] / Balance.ArmourHalf + (s["second"] - s["third"]) * (1 / (1 - s["guard"]) - 1) + 0.05),
 			["draft"] = K<FirstDraft>(_ => 0.3),
 			["archfiend"] = K<Archfiend>(s => s["shades"] * s["health"]),
 		};
 
 		static double Uptime(BehaviourSpec spec) => spec["seconds"] / spec["every"] * 0.5;
 
-		static Kind K<T>(Func<BehaviourSpec, double> extra = null) where T : EnemyBehaviour, new() => K(() => new T(), extra);
-		static Kind K(Func<EnemyBehaviour> make, Func<BehaviourSpec, double> extra = null) => new Kind { Make = make, Extra = extra ?? nothing };
+		static Kind K<T>(Func<BehaviourSpec, double> extra = null, Func<BehaviourSpec, double> flat = null, Func<BehaviourSpec, double> kept = null) where T : EnemyBehaviour, new() => K(() => new T(), extra, flat, kept);
+		static Kind K(Func<EnemyBehaviour> make, Func<BehaviourSpec, double> extra = null, Func<BehaviourSpec, double> flat = null, Func<BehaviourSpec, double> kept = null) =>
+			new Kind { Make = make, Extra = extra ?? nothing, ExtraFlat = flat ?? nothing, ArmourKept = kept ?? everything };
 
 		public static IEnumerable<string> Keys => kinds.Keys;
 
 		public static EnemyBehaviour Create(EnemyUnit unit, string text)
 		{
 			BehaviourSpec spec = BehaviourSpec.Of(text);
-			if (!kinds.TryGetValue(spec.Key, out Kind kind)) throw new KeyNotFoundException($"{unit.Def.Id}: no behaviour '{spec.Key}'");
-			EnemyBehaviour behaviour = kind.Make();
+			EnemyBehaviour behaviour = KindOf(spec).Make();
 			behaviour.Attach(unit, spec);
 			return behaviour;
 		}
 
-		public static double ExtraHealth(string text)
+		static Kind KindOf(BehaviourSpec spec) => kinds.TryGetValue(spec.Key, out Kind kind) ? kind : throw new KeyNotFoundException($"No behaviour '{spec.Key}'");
+
+		/// <summary>What a trick adds to the damage it takes to kill an enemy with this much Health, in average commons. See WaveComposer.Toughness.</summary>
+		public static double ExtraHealth(string text, double health)
 		{
 			BehaviourSpec spec = BehaviourSpec.Of(text);
-			return kinds.TryGetValue(spec.Key, out Kind kind) ? kind.Extra(spec) : throw new KeyNotFoundException($"No behaviour '{spec.Key}'");
+			Kind kind = KindOf(spec);
+			return kind.Extra(spec) * health + kind.ExtraFlat(spec);
+		}
+
+		public static double ArmourKept(string text)
+		{
+			BehaviourSpec spec = BehaviourSpec.Of(text);
+			return KindOf(spec).ArmourKept(spec);
 		}
 	}
 

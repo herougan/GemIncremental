@@ -215,10 +215,10 @@ namespace GemTD
 		/// <summary>Can't be aimed at, but whatever hits it anyway (a splash, a shot already in the air) still counts.</summary>
 		public bool Covered => coverLeft > 0f;
 
-		/// <summary>Hidden by smoke or by standing behind something. Returns false while it's still blinking from the last time, so overlapping smokers can't hide a group for good.</summary>
+		/// <summary>Hidden by smoke or by standing behind something. With `rests`, refused while it's already hidden and for a while after, so a string of smokers can't hide a group for good.</summary>
 		public bool TakeCover(float seconds, bool rests = true)
 		{
-			if (rests && !Covered && coverRest > 0f) return false;
+			if (rests && (Covered || coverRest > 0f)) return false;
 			coverLeft = Mathf.Max(coverLeft, seconds);
 			if (rests) coverRest = Balance.CoverRest;
 			RefreshTargeting();

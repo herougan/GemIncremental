@@ -123,8 +123,13 @@ namespace GemTD
 			body.Init(monster);
 			place(body);
 
+			// The model hangs under a pivot, and the pivot is what gets animated: an imported model can come
+			// with a rotation and scale of its own, and those have to survive.
+			GameObject pivot = new GameObject("Body");
+			pivot.transform.SetParent(root.transform, false);
+			ModelLibrary.Enemy(def.Id, pivot.transform);
 			unit.Look = root.AddComponent<EnemyBody>();
-			unit.Look.Init(unit, ModelLibrary.Enemy(def.Id, root.transform).transform, scale.Size);
+			unit.Look.Init(unit, pivot.transform, scale.Size);
 
 			unit.SetDodge(dodge);
 			if (regen > 0) unit.SetRegen(regen);

@@ -47,11 +47,10 @@ namespace GemTD
 
 		EnemyUnit unit;
 		MonsterController walker;
-		Transform model;
+		Transform pivot;
 		readonly List<Renderer> skins = new();
 		readonly List<Color> colours = new();
 		Gait gait;
-		Vector3 baseScale;
 		float size, targetSize, yaw, offbeat, flying;
 		bool flashing;
 
@@ -60,17 +59,16 @@ namespace GemTD
 		Color flash, tint;
 		float tintAmount;
 
-		public void Init(EnemyUnit unit, Transform model, float size)
+		public void Init(EnemyUnit unit, Transform pivot, float size)
 		{
 			this.unit = unit;
-			this.model = model;
+			this.pivot = pivot;
 			this.size = targetSize = size;
 			walker = unit.Body;
 			gait = gaits.TryGetValue(unit.Def.Body, out Gait known) ? known : gaits["biped"];
 			flying = gait.Hover;
-			baseScale = model.localScale;
 			offbeat = (unit.Seed & 0xFFFF) * 0.618034f % 1f;
-			Collect(model);
+			Collect(pivot);
 			Face(1f);
 			Place();
 		}
@@ -120,7 +118,7 @@ namespace GemTD
 
 		void Update()
 		{
-			if (unit == null || model == null) return;
+			if (unit == null || pivot == null) return;
 			Face(0.2f);
 			size += (targetSize - size) * 0.15f;
 			flying += (gait.Hover - flying) * 0.1f;
@@ -158,9 +156,9 @@ namespace GemTD
 			}
 
 			Vector3 at = walker.transform.position;
-			model.position = new Vector3(at.x, at.y + height * size, at.z);
-			model.rotation = Quaternion.Euler(gait.Pitch * swing, yaw + gait.Yaw * swing + spin, gait.Roll * swing);
-			model.localScale = new Vector3(baseScale.x * wide * size, baseScale.y * tall * size, baseScale.z * wide * size);
+			pivot.position = new Vector3(at.x, at.y + height * size, at.z);
+			pivot.rotation = Quaternion.Euler(gait.Pitch * swing, yaw + gait.Yaw * swing + spin, gait.Roll * swing);
+			pivot.localScale = new Vector3(wide * size, tall * size, wide * size);
 		}
 
 		void Paint()

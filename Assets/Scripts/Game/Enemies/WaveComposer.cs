@@ -87,7 +87,11 @@ namespace GemTD
 		public static double Toughness(EnemyDef def, IReadOnlyList<string> affixes = null)
 		{
 			double health = def.Health, armour = def.Armour, magic = def.MagicResist, dodge = def.Dodge, shield = def.Shield, regen = def.Regen, extra = 0;
-			foreach (string trick in def.Behaviours) extra += EnemyBehaviours.ExtraHealth(trick);
+			foreach (string trick in def.Behaviours)
+			{
+				armour *= EnemyBehaviours.ArmourKept(trick);
+				magic *= EnemyBehaviours.ArmourKept(trick);
+			}
 			if (affixes != null)
 			{
 				foreach (string id in affixes)
@@ -99,11 +103,15 @@ namespace GemTD
 					dodge += affix.Dodge;
 					shield += affix.Shield;
 					regen += affix.Regen;
-					foreach (string trick in affix.Behaviours) extra += EnemyBehaviours.ExtraHealth(trick);
 				}
+				foreach (string id in affixes) foreach (string trick in EnemyAffixes.Get(id).Behaviours) extra += EnemyBehaviours.ExtraHealth(trick, health);
 			}
+			foreach (string trick in def.Behaviours) extra += EnemyBehaviours.ExtraHealth(trick, health);
+
 			const double secondsUnderFire = 6;
-			return health * (1 + shield + extra + regen * secondsUnderFire) * (1 + (armour + magic) / 2 / Balance.ArmourHalf) / (1 - dodge);
+			// Half the hits meet the armour and half the magic resistance: what gets through is the average.
+			double through = (Balance.ArmourHalf / (Balance.ArmourHalf + armour) + Balance.ArmourHalf / (Balance.ArmourHalf + magic)) / 2;
+			return (health * (1 + shield + regen * secondsUnderFire) + extra) / through / (1 - dodge);
 		}
 
 		#endregion Toughness
@@ -302,7 +310,10 @@ namespace GemTD
 			{
 				if (!dice.Chance(chance)) continue;
 				EnemyAffix affix = EnemyAffixes.All[dice.Below(EnemyAffixes.All.Count)];
-				if (affix.Rolls && affix.Fits(def) && !rolled.Contains(affix.Id)) rolled.Add(affix.Id);
+				if (!affix.Rolls || !affix.Fits(def) || rolled.Contains(affix.Id)) continue;
+				rolled.Add(affix.Id);
+				// Two that both pile on health would leave a wave of six too tough for its budget.
+				if (rolled.Count == 2 && Toughness(def, rolled) > 2.2 * Toughness(def)) rolled.RemoveAt(1);
 			}
 			return rolled;
 		}

@@ -41,7 +41,7 @@ static class EnemiesTableTest
 			if (!fits) wrong.Add($"health {health:F2} for a {def.Role}");
 			foreach (string trick in def.Behaviours)
 			{
-				try { if (EnemyBehaviours.ExtraHealth(trick) < 0) wrong.Add("negative " + trick); }
+				try { if (EnemyBehaviours.ExtraHealth(trick, 1) < 0 || EnemyBehaviours.ArmourKept(trick) is < 0 or > 1) wrong.Add("bad estimate for " + trick); }
 				catch (Exception e) { wrong.Add(e.Message); }
 			}
 			if (wrong.Count > 0) T(def.Id, false, string.Join(", ", wrong));

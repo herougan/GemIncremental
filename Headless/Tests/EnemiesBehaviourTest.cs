@@ -55,6 +55,7 @@ static class EnemiesBehaviourTest
 		Bodies();
 		Bosses();
 		Affixes();
+		Looks();
 		Clear();
 		return Bad;
 	}
@@ -547,13 +548,13 @@ static class EnemiesBehaviourTest
 		});
 		Test("Smoke Bomber: nobody in the smoke can be aimed at, and smokers can't keep it up for ever", () =>
 		{
-			for (int i = 0; i < 5; i++) Spawn("smoke_bomber", seed: i);
+			for (int i = 0; i < 12; i++) Spawn("smoke_bomber", seed: i, ahead: i * 0.05f);
 			EnemyUnit spear = Spawn("jungle_spearman");
 			bool hid = Until(() => !spear.Monster.Targetable, 2);
 			double splash = Took(spear, 0.1);
 			int hidden = 0;
 			for (int i = 0; i < 600; i++) { Step(); if (!spear.Monster.Targetable) hidden++; }
-			return hid && splash > 0.09 && hidden < 330;
+			return hid && splash > 0.09 && hidden < 300;
 		});
 		Test("Closet Monster: hides whoever is behind it, never itself or what's in front", () =>
 		{
@@ -960,6 +961,28 @@ static class EnemiesBehaviourTest
 			Check("plated", Near(Took(With("plated"), 9), 1 / 3.0));
 			if (wrong.Count > 0) Console.WriteLine("  wrong: " + string.Join(" ", wrong));
 			return wrong.Count == 0;
+		});
+	}
+
+	static void Looks()
+	{
+		Test("Bodies hop, hover, face their way and hold still when time does", () =>
+		{
+			Transform Pivot(EnemyUnit unit) => unit.Body.transform.GetChild(0);
+			EnemyUnit slimey = Spawn("slimey", route: Bent), bat = Spawn("gloom_bat", route: Bent), viper = Spawn("dune_viper", route: Bent), giant = Spawn("slimey", route: Bent, affixes: "giant");
+			double low = 9, high = -9, hover = 9, buried = 9;
+			for (int i = 0; i < 250; i++)
+			{
+				World.Frame();
+				low = Math.Min(low, Pivot(slimey).position.y); high = Math.Max(high, Pivot(slimey).position.y);
+				hover = Math.Min(hover, Pivot(bat).position.y); buried = Math.Min(buried, Pivot(viper).position.y);
+			}
+			if (EnemyUnit.FlatDistance(Pivot(slimey).position, slimey.Position) > 1e-4) return false;
+			bool east = Near(Pivot(slimey).rotation.yaw, 90, 3);
+			double x = Pivot(slimey).position.x, y = Pivot(slimey).position.y;
+			for (int i = 0; i < 20; i++) foreach (EnemyBody body in new[] { slimey.Look, bat.Look }) typeof(EnemyBody).GetMethod("Update", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(body, null);
+			bool still = Pivot(slimey).position.x == x && Near(Pivot(slimey).position.y, y, 1e-5);
+			return low < 0.03 && high > 0.18 && hover > 0.8 && buried < -0.3 && east && still && Pivot(giant).localScale.y > 1.15;
 		});
 	}
 

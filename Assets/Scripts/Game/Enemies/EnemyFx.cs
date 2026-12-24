@@ -6,8 +6,8 @@ namespace GemTD
 {
 	/// <summary>
 	/// The few marks enemies draw on the ground: a ring of beads for "this far", a marked spot for "here,
-	/// soon". Made of plain spheres like the stand-in models, reused rather than remade, and with a hard cap,
-	/// so a busy wave can't slow a phone down. Purely for the eye: nothing in the rules reads it.
+	/// soon". Made of little cubes (a primitive sphere is 768 triangles, far too many for this), reused
+	/// rather than remade, and with a hard cap, so a busy wave can't slow a phone down. Purely for the eye: nothing in the rules reads it.
 	/// </summary>
 	public static class EnemyFx
 	{
@@ -34,7 +34,7 @@ namespace GemTD
 		/// <summary>Off for simulations, and for a "fewer effects" setting.</summary>
 		public static bool Enabled = true;
 
-		const int Beads = 10, MaxRings = 20;
+		public const int Beads = 8, MaxRings = 12;
 		const float Height = 0.08f;
 
 		sealed class RingOfBeads
@@ -88,7 +88,7 @@ namespace GemTD
 			RingOfBeads ring = new RingOfBeads { Root = new GameObject("Enemy ring") };
 			for (int i = 0; i < Beads; i++)
 			{
-				GameObject bead = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+				GameObject bead = GameObject.CreatePrimitive(PrimitiveType.Cube);
 				Object.Destroy(bead.GetComponent<Collider>());
 				bead.transform.SetParent(ring.Root.transform, false);
 				ring.Beads[i] = bead.transform;
