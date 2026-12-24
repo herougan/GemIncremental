@@ -59,6 +59,7 @@ namespace UiFakes
 					ElementType other = def.Secondary == ElementType.None ? def.Element : def.Secondary;
 					def.Recipe = def.Id == "opal" ? new[] { "ruby", "sapphire", "emerald" } : def.Id == "garnet" ? new[] { "topaz", "amethyst", "ruby" } : def.Tier == 2 ? new[] { Pick(def.Element, 0).Id, Pick(other, 1).Id } : new[] { Pick(def.Element, 0).Id, Pick(other, 1).Id, gems[def.Id.Length % 5].Id };
 				}
+				gems.First(g => g.Id == "frostfire").AltRecipe = new[] { "everfrost", "opal" };
 				int z = 0; foreach (GemDef def in gems.Where(g => g.Source == GemSource.Trophy)) def.TrophyZone = new[] { "forest", "orchard", "desert", "hive", "ocean", "marble", "ice", "haunted", "security", "techno", "false_beings", "hell" }[z++];
 				Fill(typeof(GemLibrary), gems, gems.ToDictionary(g => g.Id));
 			}
@@ -121,10 +122,10 @@ namespace UiFakes
 		public IReadOnlyList<FusionOption> Available()
 		{
 			List<FusionOption> list = new();
-			foreach (GemDef def in GemLibrary.All.Where(d => d.Recipe.Length > 0)) if (def.Recipe.GroupBy(i => i).All(n => Free.Count(g => g.DefId == n.Key) >= n.Count())) list.Add(new FusionOption { Result = def, Slots = def.Recipe.Select(i => Free.Where(g => g.DefId == i).ToList()).ToList() });
+			foreach (GemDef def in GemLibrary.All) foreach (string[] way in new[] { def.Recipe, def.AltRecipe }) if (way.Length > 0 && way.GroupBy(i => i).All(n => Free.Count(g => g.DefId == n.Key) >= n.Count())) list.Add(new FusionOption { Result = def, Slots = way.Select(i => Free.Where(g => g.DefId == i).ToList()).ToList() });
 			return list;
 		}
-		public IReadOnlyList<GemDef> UsesOf(string defId) => GemLibrary.All.Where(d => d.Recipe.Contains(defId)).ToList();
+		public IReadOnlyList<GemDef> UsesOf(string defId) => GemLibrary.All.Where(d => d.Recipe.Contains(defId) || d.AltRecipe.Contains(defId)).ToList();
 		public List<GemInstance> Preview(FusionOption option, GemInstance anchor = null)
 		{
 			List<GemInstance> used = new();

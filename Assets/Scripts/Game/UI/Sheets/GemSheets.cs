@@ -79,6 +79,7 @@ namespace GemTD.UI
 			VisualElement tags = Ui.Box("line", Ui.ElementTag(def.Element), def.Secondary != ElementType.None && def.Secondary != def.Element ? Ui.ElementTag(def.Secondary) : null, Ui.Box("tag tag--pale", Ui.Text("Tier " + def.Tier)), Ui.Box("push"), LockButton());
 			Add(Ui.Box("line", new GemWell("well--lg").Show(def), Ui.Box("grow ml8", tags, Ui.Text(def.Blurb, "wrap mt4"))));
 			Stats();
+			if (Look.Aim(def) is string aim) Add(Ui.Box("line mt4", Ui.Icon("crit", "icon--sm"), Ui.Text(aim, "stat__name wrap")));
 			Runes();
 			Levels();
 			Uses(def);
@@ -151,8 +152,8 @@ namespace GemTD.UI
 
 		void Uses(GemDef def)
 		{
-			IReadOnlyList<GemDef> uses = Game.Fusion?.UsesOf(def.Id);
-			if (uses == null || uses.Count == 0) return;
+			List<GemDef> uses = Recipes.UsesOf(def.Id);
+			if (Game.Fusion == null || uses.Count == 0) return;
 			HashSet<string> ready = new(Game.Fusion.Available().Select(o => o.Result.Id));
 			Add(Ui.Section("Used in", $"{uses.Count(u => ready.Contains(u.Id))} ready"));
 			VisualElement grid = Add(Ui.Box("flow"));
@@ -199,7 +200,9 @@ namespace GemTD.UI
 		int view;
 		GemDef subject;
 		int tier;
-		/// <summary>Result id to the gem the player chose to build on.</summary>
+		/// <summary>The tree shows the second recipe, the one with a trophy in it.</summary>
+		bool otherWay;
+		/// <summary>By recipe, the gem the player chose to build on. A result with two recipes can be ready both ways.</summary>
 		readonly Dictionary<string, GemInstance> anchors = new();
 
 		public FuseSheet() { view = Game.Fusion != null && Game.Fusion.Available().Count == 0 && Recipes.OneAway().Count > 0 ? 1 : 0; }
@@ -237,14 +240,17 @@ namespace GemTD.UI
 			foreach (FusionOption option in options.OrderBy(o => Game.Inventory != null && Game.Inventory.HasDiscovered(o.Result.Id)).ThenByDescending(o => o.Result.Tier).ThenBy(o => o.Result.Name)) Add(Option(option));
 		}
 
+		static string Key(FusionOption option) => option.Result.Id + ":" + string.Join("+", option.Slots.Select(s => s.Count > 0 ? s[0].DefId : ""));
+
 		VisualElement Option(FusionOption option)
 		{
 			IFusion fusion = Game.Fusion;
+			string key = Key(option);
 			List<GemInstance> placed = option.Slots.SelectMany(s => s).Where(g => g.OnBoard).Distinct().ToList();
-			if (!anchors.TryGetValue(option.Result.Id, out GemInstance anchor) || (anchor != null && !placed.Contains(anchor))) anchor = null;
+			if (!anchors.TryGetValue(key, out GemInstance anchor) || (anchor != null && !placed.Contains(anchor))) anchor = null;
 			List<GemInstance> spent = fusion.Preview(option, anchor);
 			// If a placed gem would be spent anyway, the result takes its place rather than leaving a hole.
-			if (anchor == null && spent != null && !anchors.ContainsKey(option.Result.Id)) anchor = spent.FirstOrDefault(g => g.OnBoard);
+			if (anchor == null && spent != null && !anchors.ContainsKey(key)) anchor = spent.FirstOrDefault(g => g.OnBoard);
 			if (anchor != null) spent = fusion.Preview(option, anchor) ?? spent;
 
 			bool isNew = Game.Inventory != null && !Game.Inventory.HasDiscovered(option.Result.Id);
@@ -262,7 +268,7 @@ namespace GemTD.UI
 				{
 					// Round the choices: storage, then each placed gem that could be built on.
 					int next = anchor == null ? 0 : placed.IndexOf(anchor) + 1;
-					anchors[option.Result.Id] = next < placed.Count ? placed[next] : null;
+					anchors[key] = next < placed.Count ? placed[next] : null;
 					Rebuild();
 				}));
 			}
@@ -273,7 +279,7 @@ namespace GemTD.UI
 		void Fuse(FusionOption option, GemInstance anchor)
 		{
 			GemInstance made = Game.Fusion.Fuse(option, anchor);
-			anchors.Remove(option.Result.Id);
+			anchors.Remove(Key(option));
 			if (made == null) { Owner.Refuse("One of the gems is no longer there"); return; }
 			Owner.Toast("fuse", $"{made.Def.Name}, level {made.Level}");
 			Owner.Mark(Dirty.Gems | Dirty.Board);
@@ -286,7 +292,7 @@ namespace GemTD.UI
 			List<Recipes.NearMiss> misses = Recipes.OneAway();
 			if (misses.Count == 0) { Add(Ui.Empty("fuse", "Nothing is a single gem away. Collect a few more, or browse every recipe.", "All recipes", () => { view = 2; Rebuild(); })); return; }
 			foreach (Recipes.NearMiss miss in misses.Take(30))
-				Add(Ui.Row(new GemWell().Show(miss.Result).Missing(), miss.Result.Name, $"Needs one more {miss.Missing.Name}", Ui.Box("line", new GemWell("well--sm").Show(miss.Missing).Missing(), Ui.Btn("How", "ml8", () => { subject = miss.Missing; view = 2; Rebuild(); Body.scrollOffset = default; }))));
+				Add(Ui.Row(new GemWell().Show(miss.Result).Missing(), miss.Result.Name, $"Needs one more {miss.Missing.Name}", Ui.Box("line", new GemWell("well--sm").Show(miss.Missing).Missing(), Ui.Btn("How", "ml8", () => { subject = miss.Missing; otherWay = false; view = 2; Rebuild(); Body.scrollOffset = default; }))));
 		}
 
 		#region Tree
@@ -294,15 +300,17 @@ namespace GemTD.UI
 		void Tree()
 		{
 			if (GemLibrary.All.Count == 0) { Add(Ui.Empty("fuse", "No recipes to show.")); return; }
-			subject ??= Recipes.OneAway().FirstOrDefault()?.Result ?? GemLibrary.All.FirstOrDefault(g => g.Recipe.Length > 0) ?? GemLibrary.All[0];
+			subject ??= Recipes.OneAway().FirstOrDefault()?.Result ?? GemLibrary.All.FirstOrDefault(g => Recipes.Ways(g).Any()) ?? GemLibrary.All[0];
 			if (tier == 0) tier = subject.Tier;
 			Dictionary<string, int> spare = new();
 			if (Game.Inventory != null) foreach (GemInstance gem in Game.Inventory.All) spare[gem.DefId] = spare.TryGetValue(gem.DefId, out int n) ? n + 1 : 1;
 			VisualElement tree = Add(Ui.Box("box"));
-			Branch(tree, subject, 0, spare, true);
-			if (subject.Recipe.Length == 0) tree.Add(Ui.Text(Recipes.WhereFrom(subject) + ".", "row__sub mt4"));
+			bool twoWays = subject.Recipe.Length > 0 && subject.AltRecipe.Length > 0;
+			if (twoWays) tree.Add(Ui.Seg(new[] { "The usual way", "With a trophy" }, otherWay ? 1 : 0, i => { otherWay = i == 1; Rebuild(); }).With("mb8"));
+			Branch(tree, subject, 0, spare, twoWays ? (otherWay ? subject.AltRecipe : subject.Recipe) : Easiest(subject, spare));
+			if (!Recipes.Ways(subject).Any()) tree.Add(Ui.Text(Recipes.WhereFrom(subject) + ".", "row__sub mt4"));
 
-			List<GemDef> uses = (Game.Fusion?.UsesOf(subject.Id) ?? new List<GemDef>()).ToList();
+			List<GemDef> uses = Recipes.UsesOf(subject.Id);
 			if (uses.Count > 0)
 			{
 				Add(Ui.Section("Used in"));
@@ -320,25 +328,29 @@ namespace GemTD.UI
 			foreach (GemDef def in gems)
 			{
 				bool known = Game.Inventory == null || Game.Inventory.HasDiscovered(def.Id);
-				VisualElement cell = Ui.Tap("cell", () => { subject = def; tier = 0; Rebuild(); Body.scrollOffset = default; }, new GemWell(def == subject ? "well--sel" : "").Show(def).Missing(!known), Ui.Text(def.Name, "cell__name"));
+				VisualElement cell = Ui.Tap("cell", () => { subject = def; otherWay = false; tier = 0; Rebuild(); Body.scrollOffset = default; }, new GemWell(def == subject ? "well--sel" : "").Show(def).Missing(!known), Ui.Text(def.Name, "cell__name"));
 				grid.Add(cell);
 			}
 			return grid;
 		}
 
 		/// <summary>Stops at gems the player has: what's under those is already paid for. Each owned gem is only counted once.</summary>
-		static void Branch(VisualElement tree, GemDef def, int depth, Dictionary<string, int> spare, bool top)
+		static void Branch(VisualElement tree, GemDef def, int depth, Dictionary<string, int> spare, string[] way)
 		{
+			bool top = depth == 0;
 			bool have = !top && spare.TryGetValue(def.Id, out int n) && n > 0;
 			if (have) spare[def.Id]--;
 			VisualElement row = Ui.Box("tree__row");
 			for (int i = 0; i < depth; i++) row.Add(Ui.Box("tree__arm"));
-			string say = have ? "You have one" : top && spare.TryGetValue(def.Id, out int own) && own > 0 ? $"You have {own}" : def.Recipe.Length > 0 ? $"Fuse {def.Recipe.Length} gems" : def.Source == GemSource.Trophy ? "A zone trophy" : "Daily gem, picks or goals";
+			string say = have ? "You have one" : top && spare.TryGetValue(def.Id, out int own) && own > 0 ? $"You have {own}" : way.Length > 0 ? $"Fuse {way.Length} gems" : def.Source == GemSource.Trophy ? "A zone trophy" : "Daily gem, picks or goals";
 			row.Put(new GemWell("well--sm").Show(def).Missing(!have && !top), Ui.Box("row__text", Ui.Text(def.Name, "row__name"), Ui.Text(say, "row__sub")), have ? Ui.Icon("check") : null);
 			tree.Add(row);
 			if (have || depth >= 6) return;
-			foreach (string id in def.Recipe) if (GemLibrary.TryGet(id, out GemDef part)) Branch(tree, part, depth + 1, spare, false);
+			foreach (string id in way) if (GemLibrary.TryGet(id, out GemDef part)) Branch(tree, part, depth + 1, spare, Easiest(part, spare));
 		}
+
+		/// <summary>The recipe the player is nearest to having; the usual one if there's nothing in it.</summary>
+		static string[] Easiest(GemDef def, Dictionary<string, int> spare) => Recipes.Ways(def).OrderBy(way => Recipes.Lacking(way, spare).Count).FirstOrDefault() ?? Array.Empty<string>();
 
 		#endregion Tree
 	}

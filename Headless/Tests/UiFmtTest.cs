@@ -9,7 +9,7 @@ static class UiFmtTest
 
 	static int Main()
 	{
-		UnityEngine.PlayerPrefs.DeleteAll();
+		UnityEngine.PlayerPrefs.Kept.Clear();
 		T("zero", Fmt.Num(0), "0");
 		T("one", Fmt.Num(1), "1");
 		T("small fraction rounds down", Fmt.Num(0.7), "0");

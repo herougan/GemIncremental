@@ -51,13 +51,13 @@ namespace GemTD.UI
 			return button.Put(children);
 		}
 
-		public static void Dress(Button button, string classes, Action act)
+		public static void Dress(Button button, string classes, Action act, string sound = "tap")
 		{
 			button.ClearClassList();
 			button.With(classes).With("tap");
 			button.clicked += () =>
 			{
-				Game.Audio?.Sfx("ui_tap", 0.6f);
+				Game.Audio?.Sfx(sound);
 				act?.Invoke();
 				GameUi.Instance?.Flush();
 			};
@@ -123,7 +123,8 @@ namespace GemTD.UI
 			for (int i = 0; i < items.Count; i++)
 			{
 				int index = i;
-				Button item = Tap("seg__item", null);
+				Button item = new Button();
+				Dress(item, "seg__item", null, "toggle");
 				item.text = items[i];
 				item.EnableInClassList("seg__item--on", i == now);
 				item.clicked += () =>

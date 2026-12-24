@@ -12,7 +12,7 @@ static class UiFlowTest
 	static void Boot(bool dayOne = false, bool phone = false, Action before = null, bool cards = false)
 	{
 		if (ui != null) World.Kill(ui.gameObject); if (eye != null) World.Kill(eye);
-		PlayerPrefs.DeleteAll();
+		PlayerPrefs.Kept.Clear();
 		(Screen.width, Screen.height, Screen.dpi) = phone ? (1170, 2532, 460) : (1920, 1080, 96); Screen.safeArea = new Rect(0, 0, Screen.width, Screen.height);
 		Fake.Everything(dayOne); if (!cards) { Fake.Offline.Pending = null; Fake.Daily.IsReady = false; }
 		eye = new GameObject("eye"); Camera.main = eye.AddComponent<Camera>(); before?.Invoke();
@@ -34,7 +34,7 @@ static class UiFlowTest
 
 	static int Main()
 	{
-		Placing(); Rocks(); Running(); Levelling(); Fusing(); ForgesAndRunes(); Coming(); Goals(); Saves(); Refreshing(); Looks(); Guiding();
+		Placing(); Rocks(); Running(); Levelling(); Fusing(); TwoWays(); ForgesAndRunes(); Coming(); Goals(); Saves(); Refreshing(); Looks(); Guiding();
 		Console.WriteLine(bad == 0 ? "PASS all" : $"{bad} failed"); return bad;
 	}
 
@@ -43,7 +43,7 @@ static class UiFlowTest
 		Boot();
 		Drag(InTray("jade"), new Vector2(100, 760), At(3, 6)); T("a gem dragged out of the tray lands on the tile", Fake.Log.Contains("place jade (3,6)"), string.Join(", ", Fake.Log));
 		T("and leaves the tray", InTray("jade") == null); T("and its slot is counted", Has("7 of 7"));
-		Fake.Log.Clear(); Drag(InTray("zircon"), new Vector2(100, 760), At(3, 9)); T("with every slot full it is refused", !Fake.Did("place") && Has("All 7 gem slots are in use."), UiSim.Texts(ui.App)); T("a refusal has a sound", Fake.Audio.Played.Contains("ui_refuse"));
+		Fake.Log.Clear(); Drag(InTray("zircon"), new Vector2(100, 760), At(3, 9)); T("with every slot full it is refused", !Fake.Did("place") && Has("All 7 gem slots are in use."), UiSim.Texts(ui.App)); T("a refusal has a sound", Fake.Audio.Played.Contains("refuse"));
 		Fake.Log.Clear(); Drag(InTray("zircon"), new Vector2(100, 760), At(5, 4)); T("onto another gem it swaps", Fake.Log.Contains("place zircon (5,4) swap"), string.Join(", ", Fake.Log)); T("and the other is back in the tray", InTray("opal") != null);
 		Fake.Log.Clear(); Drag(ui.Field.Surface, At(9, 4), At(9, 5)); T("a gem on the field can be dragged to another tile", Fake.Log.Contains("place citrine (9,5)"), string.Join(", ", Fake.Log));
 		Fake.Log.Clear(); Drag(ui.Field.Surface, At(9, 7), new Vector2(300, ui.Units.y - 40)); T("and into the tray to store it", Fake.Log.Contains("store moonstone"), string.Join(", ", Fake.Log));
@@ -105,6 +105,19 @@ static class UiFlowTest
 		string was = UiSim.Texts(placed); int same = Fake.Log.Count; Tap("Change spot", placed); T("and the spot can be changed without fusing", UiSim.Texts(UiSim.Everything(ui.Sheet.Root).First(e => e.ClassListContains("box") && Has(was.Split('|')[0].Trim(), e))) != was && Fake.Log.Count == same);
 		Tap("One away"); T("one away names the missing gem", Has("Needs one more")); Tap("How"); T("and leads to its recipe", UiSim.Everything(ui.Sheet.Root).Any(e => e.ClassListContains("tree__row")));
 		GemInstance lone = Own("tanzanite"); T("a locked gem is never spent", Game.Fusion.Available().All(o => o.Slots.All(s => !s.Contains(lone))));
+	}
+
+	/// <summary>Works on whichever gem has a second recipe: the fakes' table or the real one.</summary>
+	static void TwoWays()
+	{
+		Boot(); GemDef two = GemLibrary.All.First(g => g.Recipe.Length > 0 && g.AltRecipe.Length > 0); string only = two.AltRecipe.First(i => !two.Recipe.Contains(i)), usual = two.Recipe.First(i => !two.AltRecipe.Contains(i));
+		VisualElement Tree() => UiSim.Everything(ui.Sheet.Root).First(e => e.ClassListContains("tree__row")).parent;
+		ui.Open(new FuseSheet(two)); T("a gem with two recipes offers both", Has("With a trophy") && Has(GemLibrary.Get(usual).Name, Tree())); Tap("With a trophy"); T("and shows the second", Has(GemLibrary.Get(only).Name, Tree()), UiSim.Texts(Tree()));
+		T("the trophy knows what it's used in", Recipes.UsesOf(only).Contains(two)); ui.Open(new GemSheet(Game.Inventory.Grant(only, GrantReason.Trophy))); T("on its own sheet too", Has(two.Name, UiSim.Everything(ui.Sheet.Root).First(e => e.ClassListContains("sheet__pad"))));
+		foreach (string id in two.AltRecipe.Skip(1)) Game.Inventory.Grant(id, GrantReason.Quest); foreach (GemInstance g in Game.Inventory.All) if (two.AltRecipe.Contains(g.DefId)) g.Locked = false;
+		T("one trophy short of it is one away", new Func<bool>(() => { GemInstance t = Game.Inventory.All.First(g => g.DefId == two.AltRecipe[0]); ((Inventory)Game.Inventory).Remove(t); bool ok = Recipes.OneAway().Any(m => m.Result == two && m.Missing.Id == two.AltRecipe[0]); Game.Inventory.Grant(two.AltRecipe[0], GrantReason.Trophy); return ok; })());
+		foreach (string id in two.Recipe) Game.Inventory.Grant(id, GrantReason.Quest); T("ready both ways it's offered both ways", Game.Fusion.Available().Count(o => o.Result == two) == 2); ui.Open(new FuseSheet()); T("side by side", UiSim.Everything(ui.Sheet.Root).Count(e => e.ClassListContains("box") && UiSim.Everything(e).OfType<Label>().Any(l => l.ClassListContains("row__name") && l.text == two.Name)) == 2);
+		T("a gem says whom it shoots first", Look.Aim(two) != null || two.Shape == AttackShape.Support);
 	}
 
 	static void ForgesAndRunes()

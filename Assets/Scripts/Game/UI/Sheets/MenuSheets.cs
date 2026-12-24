@@ -107,7 +107,7 @@ namespace GemTD.UI
 			VisualElement text = Ui.Box("row__text", Ui.Text(found ? def.Name : "Not found yet", "row__name"), Ui.Text($"{Look.Elements(def)}, tier {def.Tier}", "row__sub"), Ui.Text(found ? def.Blurb : Recipes.WhereFrom(def) + ".", "wrap mt4"));
 			VisualElement box = Ui.Box("box", Ui.Box("line", new GemWell("well--lg").Show(def, !found), text));
 			if (found && !string.IsNullOrEmpty(def.Lore)) box.Add(Ui.Text(def.Lore, "row__sub mt8"));
-			if (def.Recipe.Length > 0) box.Add(Ui.Box("line mt8", Ui.Box("push"), Ui.Btn("Recipe", "", () => Owner.Open(new FuseSheet(def)))));
+			if (Recipes.Ways(def).Any()) box.Add(Ui.Box("line mt8", Ui.Box("push"), Ui.Btn("Recipe", "", () => Owner.Open(new FuseSheet(def)))));
 			return box;
 		}
 	}

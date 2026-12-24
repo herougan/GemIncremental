@@ -27,7 +27,7 @@ static class UiScreensTest
 	{
 		if (Ui != null) World.Kill(Ui.gameObject);
 		if (eye != null) World.Kill(eye);
-		PlayerPrefs.DeleteAll();
+		PlayerPrefs.Kept.Clear();
 		Screen.width = shape.w; Screen.height = shape.h; Screen.dpi = shape.dpi;
 		Screen.safeArea = shape.name == "phone" ? new Rect(0, 102, shape.w, shape.h - 102 - 141) : shape.name == "landscape" ? new Rect(132, 63, shape.w - 264, shape.h - 63) : new Rect(0, 0, shape.w, shape.h);
 		Fake.Everything(dayOne);

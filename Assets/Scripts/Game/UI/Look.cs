@@ -45,6 +45,19 @@ namespace GemTD.UI
 			(StatType.CritDamage, "crit_damage", "Crit damage", v => "x" + Fmt.Fine((double)v)),
 		};
 
+		/// <summary>Whom a gem shoots first, in player words. By name, so a rule added later only goes unsaid.</summary>
+		public static string Aim(GemDef def) => def.Shape == AttackShape.Support ? null : def.Targets.ToString() switch
+		{
+			"health" => "Aims at the weakest first",
+			"strongest" => "Aims at the toughest first",
+			"percentageHealth" => "Aims at the most hurt first",
+			"debuffed" => "Aims at those already slowed, burning or cursed first",
+			"fresh" => "Aims at those it hasn't touched yet",
+			"distance" => "Aims at whoever is closest to your Core",
+			"proximity" => "Aims at whoever is nearest to it",
+			_ => null,
+		};
+
 		static readonly string[] Rarities = { "Common", "Uncommon", "Rare", "Epic", "Legendary" };
 		public static string Rarity(int rarity) => Rarities[Math.Clamp(rarity, 0, Rarities.Length - 1)];
 

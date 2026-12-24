@@ -360,7 +360,11 @@ namespace GemTD.UI
 			dock.Add(root);
 			PlaceSheet();
 			// The first frame has to show it in its start place, or there's nothing to move from.
-			if (first) root.schedule.Execute(() => { root.RemoveFromClassList("sheet--out"); root.AddToClassList("sheet--in"); }).StartingIn(20);
+			if (first)
+			{
+				Game.Audio?.Sfx("open");
+				root.schedule.Execute(() => { root.RemoveFromClassList("sheet--out"); root.AddToClassList("sheet--in"); }).StartingIn(20);
+			}
 			Hud.Docked(sheet);
 			Field.About(sheet.About);
 			Guide.Refresh(Dirty.All);
@@ -370,6 +374,7 @@ namespace GemTD.UI
 		{
 			if (Sheet == null) return;
 			Sheet closing = Sheet;
+			Game.Audio?.Sfx("close");
 			Sheet = null;
 			Drop(closing, true);
 			Hud.Docked(null);
@@ -433,7 +438,7 @@ namespace GemTD.UI
 		/// <summary>Why something didn't happen.</summary>
 		public void Refuse(string why)
 		{
-			Game.Audio?.Sfx("ui_refuse", 0.7f);
+			Game.Audio?.Sfx("refuse");
 			Toast("alert", why, true);
 		}
 

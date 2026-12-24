@@ -57,7 +57,7 @@ namespace GemTD.UI
 			Layer.Show(true);
 			card.AddToClassList("card--out");
 			card.schedule.Execute(() => card.RemoveFromClassList("card--out")).StartingIn(20);
-			Game.Audio?.Sfx("ui_open", 0.7f);
+			Game.Audio?.Sfx("open");
 		}
 
 		public void Close()

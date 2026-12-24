@@ -120,7 +120,7 @@ namespace GemTD.UI
 			Overlay.Offer(gem);
 			ui.Hud.Dragging(true);
 			ui.Mark(Dirty.Board);
-			Game.Audio?.Sfx("ui_pick", 0.6f);
+			Game.Audio?.Sfx("gem_pickup");
 		}
 
 		void Carry(Vector2 at)
@@ -227,7 +227,9 @@ namespace GemTD.UI
 		{
 			if (Game.Board == null || (gem.OnBoard && gem.Tile == tile)) return false;
 			string reason = Game.Board.WhyNotPlace(gem, tile);
+			bool swap = Game.Board.GemAt(tile) != null;
 			if (reason != null || !Game.Board.Place(gem, tile)) { ui.Refuse(reason ?? "It can't go there"); return false; }
+			if (swap) Game.Audio?.Sfx("gem_swap");
 			ui.Mark(Dirty.Board | Dirty.Gems);
 			return true;
 		}
