@@ -23,7 +23,7 @@ def main():
         if '--sheets' in sys.argv or time.time() - t0 > LIMIT: left += 1; continue
         B.bpy.ops.wm.open_mainfile(filepath=src)
         B.studio(PX, 16); B.lights()
-        B.bpy.context.scene.render.threads = 4
+        B.bpy.context.scene.render.threads = 8     # the lock's holder may use the machine
         B.bpy.context.scene.cycles.adaptive_threshold = .05
         B.bpy.context.scene.cycles.max_bounces = 2
         for r in B.ROLES:
