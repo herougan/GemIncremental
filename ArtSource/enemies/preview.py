@@ -22,8 +22,9 @@ def soup(objs):
         co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co)
         no = np.empty(len(me.loops) * 3); me.corner_normals.foreach_get('vector', no)
         col = np.empty(len(me.loops) * 4); me.color_attributes['Col'].data.foreach_get('color', col)
-        P.append(co.reshape(-1, 3)[vi].reshape(-1, 3, 3) + np.array(ob.matrix_world.translation))
-        N.append(no.reshape(-1, 3)[li].reshape(-1, 3, 3)); C.append(col.reshape(-1, 4)[li, :3].reshape(-1, 3, 3))
+        w = np.array(ob.matrix_world); R = w[:3, :3].T
+        P.append((co.reshape(-1, 3)[vi] @ R + w[:3, 3]).reshape(-1, 3, 3))
+        N.append((no.reshape(-1, 3)[li] @ R).reshape(-1, 3, 3)); C.append(col.reshape(-1, 4)[li, :3].reshape(-1, 3, 3))
         r = [m.name for m in me.materials]
         S.append(np.array([(*SHINE.get(r[i], (.0, 10)), 1. if r[i] == 'Glow' else 0.) for i in mi]).reshape(-1, 3))
     return [np.concatenate(x) for x in (P, N, C, S)]

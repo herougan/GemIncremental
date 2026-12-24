@@ -12,6 +12,7 @@ ROLES = {
     'Stone': (.8, 0, 0), 'Wood': (.8, 0, 0), 'Bone': (.6, 0, 0), 'Metal': (.32, .35, 0), 'Gold': (.28, .45, 0),
     'Eye': (.12, 0, 0), 'Glow': (.5, 0, 1.), 'Ice': (.15, 0, .08),
 }
+SPEC = {'Eye': .2, 'Shell': .4, 'Ice': .45}
 SHADE = np.array([.46, .38, .56])    # what full occlusion multiplies a colour by
 
 
@@ -82,6 +83,7 @@ def mats():
         nt.links.new(a.outputs['Color'], b.inputs['Base Color'])
         b.inputs['Roughness'].default_value = rough
         b.inputs['Metallic'].default_value = metal
+        b.inputs['Specular IOR Level'].default_value = .5 if metal else SPEC.get(role, .12)   # little sheen, so colours stay deep
         if glow:
             nt.links.new(a.outputs['Color'], b.inputs['Emission Color'])
             b.inputs['Emission Strength'].default_value = glow
@@ -91,18 +93,21 @@ def lin(c): return tuple(x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2
 
 
 def build(model):
-    """Makes the objects: an empty named after the enemy, parts below it. Design +Y (forward) becomes
-    Blender -Y, which the FBX axes turn into Unity's +Z."""
+    """Makes the objects: an empty named after the enemy, parts below it. Mesh data and offsets are already in the
+    FBX's axes (Y up, Z forward, X mirrored for Unity's left hand), and only the root is turned upright for Blender.
+    The exporter undoes that one turn, so every node in the file ends up with no rotation at all. (Its own
+    bake_space_transform does the same for flat scenes but leaves children of meshes turned by 90 degrees.)"""
     mats()
     h = model.all().v[:, 2].max()
     ao = occlusion(model, .42 * h)
     root = bpy.data.objects.new(model.id, None)
     root.empty_display_size = .1
+    root.rotation_euler = (math.pi / 2, 0, 0)
     bpy.context.scene.collection.objects.link(root)
     objs, sums = {}, {}
     for name, g in model.p.items():
         piv = np.array(model.pivot[name])
-        v = (g.v - piv) * [-1, -1, 1]
+        v = ((g.v - piv) * [-1, 1, 1])[:, [0, 2, 1]]
         me = bpy.data.meshes.new(name)
         me.from_pydata([tuple(p) for p in v], [], g.f)
         roles = [r for r in ROLES if r in g.m]
@@ -145,7 +150,7 @@ def build(model):
         piv = np.array(model.pivot[name])
         if par in objs: ob.parent = objs[par]; piv = piv - np.array(model.pivot[par])
         else: ob.parent = root
-        ob.location = tuple(piv * [-1, -1, 1])
+        ob.location = (-piv[0], piv[2], piv[1])
     root['mean'] = {r: tuple(s[0] / max(s[1], 1e-9)) for r, s in sums.items()}
     return root, objs
 
@@ -167,7 +172,7 @@ def export(root, objs, path):
     bpy.context.view_layer.objects.active = root
     os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={'EMPTY', 'MESH'}, axis_forward='-Z', axis_up='Y',
-                             bake_space_transform=True, apply_scale_options='FBX_SCALE_ALL', use_mesh_modifiers=False,
+                             bake_space_transform=False, apply_scale_options='FBX_SCALE_ALL', use_mesh_modifiers=False,
                              mesh_smooth_type='OFF', colors_type='SRGB', bake_anim=False, add_leaf_bones=False, path_mode='STRIP')
     root['mean'] = mean
 
@@ -203,7 +208,7 @@ def studio(px, samples=24):
     e = ramp.color_ramp.elements
     e[0].color = (.50, .38, .34, 1); e[1].color = (.62, .74, 1., 1)
     m = e.new(.5); m.color = (.66, .62, .64, 1)
-    bg.inputs[1].default_value = .62
+    bg.inputs[1].default_value = .56
 
 
 def lights():
@@ -211,9 +216,9 @@ def lights():
         l = bpy.data.lights.new('sun', 'SUN'); l.energy = power; l.color = col; l.angle = math.radians(ang)
         o = bpy.data.objects.new('sun', l); bpy.context.scene.collection.objects.link(o)
         o.rotation_euler = Vector(d).to_track_quat('-Z', 'Y').to_euler()
-    sun((.55, .75, -.85), 2.5, (1, .95, .86), 12)       # key: from the upper left of the picture, in front
+    sun((.55, .75, -.85), 3.1, (1, .94, .84), 12)       # key: from the upper left of the picture, in front
     sun((-.9, .35, -.15), .7, (.75, .82, 1), 40)        # fill: from the right
-    sun((-.25, -1, -.55), 2.2, (1, .9, .8), 10)         # rim: from behind
+    sun((-.25, -1, -.55), 2.6, (1, .9, .8), 10)         # rim: from behind
 
 
 def camera(pts, yaw=-28, pitch=17, fill=.92, fov=20):
@@ -255,7 +260,7 @@ def verts(objs):
     for o in objs.values():
         n = len(o.data.vertices)
         a = np.empty(n * 3); o.data.vertices.foreach_get('co', a)
-        out.append(a.reshape(-1, 3) + np.array(o.matrix_world.translation))
+        w = np.array(o.matrix_world); out.append(a.reshape(-1, 3) @ w[:3, :3].T + w[:3, 3])
     return np.vstack(out)
 
 

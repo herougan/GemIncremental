@@ -28,7 +28,7 @@ def _(m):
 
 @enemy('dust_bunny', .62, 'hop')
 def _(m):
-    c, lt, dk = '#d2c4e0', '#f7effc', '#9f8cba'
+    c, lt, dk = '#e2d6f0', '#fffaff', '#b3a0d0'
     def fluff(r, x, y, z, n, sd):
         g = ball(r, 8, 6, c, 'Fur', smooth=False).lumpy(r * .25, 1.3 / r, sd)
         for i in range(n):
@@ -57,10 +57,10 @@ def _(m):
     sk, dr, lace, hr = '#fff0e4', '#d96a8f', '#fff8ee', '#f2b04a'
     b = lathe([(.23, .2), (.25, .22), (.19, .32), (.1, .42), (.105, .5), (.06, .56)], 14, dr, 'Leaf')
     b.map(lambda x, y, z: (x * (1 + .1 * math.cos(7 * math.atan2(y, x)) * max(0, (.34 - z) / .14)), y * (1 + .1 * math.cos(7 * math.atan2(y, x)) * max(0, (.34 - z) / .14)), z))
-    b += torus(.235, .028, 14, 4, lace, 'Leaf').at(0, 0, .21) + torus(.108, .022, 10, 4, lace, 'Leaf').at(0, 0, .42) + torus(.075, .025, 10, 4, lace, 'Leaf').at(0, 0, .55)
+    b += torus(.235, .028, 14, 3, lace, 'Leaf').at(0, 0, .21) + torus(.108, .022, 9, 3, lace, 'Leaf').at(0, 0, .42) + torus(.075, .025, 9, 3, lace, 'Leaf').at(0, 0, .55)
     for s in (1, -1): b += blade([(0, -.1, .43), (s * .1, -.15, .47), (s * .17, -.15, .41)], [.02, .06, .04], .025, lace, 'Leaf', up=(0, 1, 0))
     # wound up, and nobody admits to winding it
-    b += cyl(.016, .1, 6, 0, '#ffd45a', 'Metal').rot(x=90).at(0, -.1, .5) + torus(.045, .016, 9, 4, '#ffd45a', 'Metal').rot(y=90).at(0, -.23, .545) + torus(.045, .016, 9, 4, '#ffd45a', 'Metal').rot(y=90).at(0, -.23, .455)
+    b += cyl(.016, .1, 6, 0, '#ffd45a', 'Metal').rot(x=90).at(0, -.1, .5) + torus(.045, .016, 7, 3, '#ffd45a', 'Metal').rot(y=90).at(0, -.23, .545) + torus(.045, .016, 7, 3, '#ffd45a', 'Metal').rot(y=90).at(0, -.23, .455)
     m.add('Body', b, (0, 0, .24))
     h = ball((.165, .15, .165), 12, 8, sk).at(0, .02, .71)
     q = h.copy()
@@ -69,13 +69,13 @@ def _(m):
     h += band(q, [(0, .03), (.01, .02), (.03, .025), (.045, .0)], [(-.006, .02), (.0, -.004), (.026, .004), (.04, -.012)], (.09, .8), '#7a5a7a', lift=.012, rows=1) + band(q, [(0, .01), (.03, -.02), (.035, -.06)], [(-.006, -.004), (.018, -.028), (.024, -.066)], (.085, .66), '#7a5a7a', lift=.012, rows=1)
     for s in (1, -1): h += decal(q, o_ellipse(.026, .022, 8), (s * .1, .655), '#ff8fa0', lift=.01, rings=1)
     h += mouth(q, .055, .022, .645, lift=.9, c='#c2304a') + sum((box(.006, .012, .035, 0, '#5a2a4a').at(x, .163, .615) for x in (-.03, 0, .03)), None)
-    h += dome((.178, .165, .165), 12, 4, hr, 'Leaf').rot(x=16).at(0, 0, .73)
+    h += dome((.188, .175, .175), 12, 4, hr, 'Leaf').rot(x=16).at(0, 0, .73)
     for s in (1, -1):
-        for k in range(3): h += ball((.055 - .008 * k, .055 - .008 * k, .05), 7, 5, hr if k % 2 else '#ffc87a', 'Leaf').at(s * (.185 + .012 * k), -.01, .7 - .075 * k)
+        for k in range(3): h += ball((.055 - .008 * k, .055 - .008 * k, .052), 6, 4, hr if k % 2 else '#ffc87a', 'Leaf').at(s * (.185 + .012 * k), -.01, .7 - .075 * k)
         h += blade([(s * .0, .06, .89), (s * .07, .05, .95), (s * .13, .05, .9)], [.015, .05, .035], .02, dr, 'Leaf', up=(0, 1, 0))
     m.add('Head', h.rot_about((0, 0, .57), y=-13), (0, 0, .56))
     for s, e, p in ((1, (.24, .06, .43), (.23, .2, .5)), (-1, (.21, .02, .4), (.24, .05, .29))): # ball joints
-        g = ball(.04, 7, 5, dr, 'Leaf').at(s * .12, 0, .5) + tube([(s * .13, 0, .5), (s * e[0], e[1], e[2])], [.036, .026], 6, sk) + ball(.03, 6, 5, '#e8c8c0').at(s * e[0], e[1], e[2]) + tube([(s * e[0], e[1], e[2]), (s * p[0], p[1], p[2])], [.027, .022], 6, sk) + fist((s * p[0], p[1], p[2]), .036, sk, side=s, seg=7)
+        g = ball(.045, 6, 4, dr, 'Leaf').at(s * .12, 0, .5) + tube([(s * .13, 0, .5), (s * e[0], e[1], e[2])], [.036, .026], 5, sk) + ball(.032, 6, 4, '#e8c8c0').at(s * e[0], e[1], e[2]) + tube([(s * e[0], e[1], e[2]), (s * p[0], p[1], p[2])], [.027, .022], 5, sk) + fist((s * p[0], p[1], p[2]), .038, sk, side=s, seg=6, thumb=False)
         m.add('ArmR' if s > 0 else 'ArmL', g, (s * .12, 0, .5))
     legs(m, .075, .24, .036, .03, lace, foot=(.05, .08, .055), fc='#8f4a8f', frole='Leaf', role='Leaf')
 
@@ -133,15 +133,15 @@ def _(m):
     bx, st, or_, pu, cr = '#4fc4b8', '#ffd45a', OR, '#a05ad8', CR
     b = box(.42, .42, .36, .03, bx, 'Wood').at(0, 0, .06)
     for s in (1, -1):
-        b += plate(o_star(.12, .055), .02, 0, st, 'Wood').at(0, s * .213, .24) + plate(o_star(.12, .055), .02, 0, st, 'Wood').rot(z=90).at(s * .213, 0, .24)
-        for t in (1, -1): b += box(.06, .06, .4, .012, pu, 'Wood').at(s * .19, t * .19, .04)
+        b += (plate(o_star(.12, .055), .02, 0, st, 'Wood').at(0, s * .213, .24) if s > 0 else G()) + plate(o_star(.12, .055), .02, 0, st, 'Wood').rot(z=90).at(s * .213, 0, .24)
+        for t in (1, -1): b += box(.06, .06, .4, 0, pu, 'Wood').at(s * .19, t * .19, .04)
     b += box(.44, .03, .4, .01, bx, 'Wood').rot(x=28).at(0, -.23, .42) + box(.36, .012, .32, 0, or_, 'Wood').rot(x=28).at(0, -.232, .46)
     b += cyl(.018, .1, 6, 0, st, 'Metal').rot(y=90).at(.2, 0, .2) + tube([(.29, 0, .2), (.29, 0, .32)], .014, 5, st, 'Metal') + ball(.032, 6, 5, or_, 'Wood').at(.31, 0, .33)
     for s in (1, -1):
-        for t in (1, -1): b += ball((.05, .06, .045), 7, 4, pu, 'Wood').at(s * .16, t * .16, .04)
+        for t in (1, -1): b += ball((.05, .06, .045), 6, 3, pu, 'Wood').at(s * .16, t * .16, .04)
     m.add('Body', b)
-    n = 26
-    sp = tube([(.095 * math.sin(i * 1.05), .095 * math.cos(i * 1.05), .4 + .24 * i / n) for i in range(n)], .016, 4, '#e8ecff', 'Metal')
+    n = 20
+    sp = tube([(.095 * math.sin(i * 1.26), .095 * math.cos(i * 1.26), .4 + .24 * i / n) for i in range(n)], .017, 3, '#e8ecff', 'Metal')
     m.add('Seg1', sp, (0, 0, .4), 'Body')
     h = lathe([(.19, .62), (.21, .63), (.1, .69), (.06, .7)], 12, or_, 'Leaf')
     for i in range(8): # ruff points
@@ -149,7 +149,7 @@ def _(m):
     h += ball((.15, .14, .155), 11, 8, cr, 'Leaf').at(0, .01, .82)
     q = ball((.15, .14, .155), 11, 8).at(0, .01, .82)
     h += eyes(q, .062, .86, .058, lid=.24, tilt=22, skin=pu, size=.36, iris='#4fc4b8') + ball(.036, 7, 5, '#ff4a5a', 'Leaf').at(0, .16, .815)
-    h += mouth(q, .105, .06, .765, lift=.75, blocks=7, c='#5a1a3a', line='#ff4a5a', n=9)
+    h += mouth(q, .105, .06, .765, lift=.75, blocks=6, c='#5a1a3a', line='#ff4a5a', n=9)
     for s in (1, -1): h += decal(q, o_ellipse(.022, .022, 6), (s * .108, .795), '#ff8fa0', 'Leaf', lift=.012, rings=1)
     # three-pointed cap, one point bitten off
     for i, (x, zt, cc) in enumerate(((-.3, .92, pu), (0, 1.2, or_), (.29, .98, pu))):
@@ -159,7 +159,7 @@ def _(m):
     m.add('Head', h, (0, 0, .64))
     for s, p in ((1, (.36, .12, .86)), (-1, (.38, .16, .62))): # gloves on lesser springs
         a = Vector((s * .15, .0, .6)); e = Vector((s * p[0], p[1], p[2])); d = (e - a); u = d.cross(Vector((0, 1, 0))).normalized(); w = d.cross(u).normalized()
-        g = tube([a + d * (i / 14) + u * .032 * math.sin(i * 1.6) + w * .032 * math.cos(i * 1.6) for i in range(15)], .01, 4, '#e8ecff', 'Metal') + fist(tuple(e), .07, '#ffffff', 'Leaf', s) + sum((ball((.022, .022, .05), 5, 4, '#ffffff', 'Leaf').at(e.x + (k - 1) * .045, e.y, e.z + .075) for k in range(3)), None)
+        g = tube([a + d * (i / 14) + u * .032 * math.sin(i * 1.6) + w * .032 * math.cos(i * 1.6) for i in range(15)], .011, 3, '#e8ecff', 'Metal') + fist(tuple(e), .07, '#ffffff', 'Leaf', s) + sum((cone(.024, .075, 4, '#ffffff', 'Leaf', tip=.016).at(e.x + (k - 1) * .045, e.y, e.z + .045) for k in range(3)), None)
         m.add('ArmR' if s > 0 else 'ArmL', g, tuple(a), 'Head')
 
 

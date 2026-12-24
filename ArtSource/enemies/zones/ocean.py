@@ -86,7 +86,7 @@ def _(m):
         m.add(tag, g, (0, 0, .5))
 
 
-@enemy('moray_eel', .66, 'slither')
+@enemy('moray_eel', .61, 'slither')
 def _(m):
     c, sp, cr, fr = '#ffd23a', '#6a2a8a', '#fff1c8', '#ff5a6a'
     h = tube([(0, .1, .46), (0, .22, .485), (0, .36, .48), (0, .5, .455), (0, .56, .45)], [(.08, .09), (.1, .1), (.09, .065), (.06, .04), (.025, .02)], 9, c)
@@ -118,16 +118,16 @@ def _(m):
     m.add('Tail', t, (0, 0, .5), 'Body')
     b = lathe([(.09, .46), (.1, .5), (.085, .58), (.12, .68), (.05, .75), (.045, .8)], 10, sk, sy=.8)
     b += lathe([(.112, .47), (.11, .52), (.1, .58), (.13, .67), (.1, .71)], 10, kelp, 'Leaf', sy=.84, caps=False)
-    for i in range(7):
-        a = TAU * i / 7; b += blade([(.1 * math.sin(a), .085 * math.cos(a), .5), (.17 * math.sin(a), .15 * math.cos(a), .42), (.18 * math.sin(a), .16 * math.cos(a), .34)], [.03, .045, 0], .012, kelp if i % 2 else '#b06ad8', 'Leaf', up=(math.sin(a), math.cos(a), 0))
+    for i in range(6):
+        a = TAU * i / 6; b += blade([(.1 * math.sin(a), .085 * math.cos(a), .5), (.17 * math.sin(a), .15 * math.cos(a), .42), (.18 * math.sin(a), .16 * math.cos(a), .34)], [.03, .045, 0], .012, kelp if i % 2 else '#b06ad8', 'Leaf', up=(math.sin(a), math.cos(a), 0))
     b += torus(.082, .02, 9, 4, pearl).scale(1, .85, 1).at(0, .005, .735) + ball(.03, 6, 4, '#2fc4b8').at(0, .085, .72)
     m.add('Body', b, (0, 0, .5))
     h = ball((.125, .115, .13), 11, 7, sk).at(0, .02, .88)
     q = h.copy()
     h += eyes(q, .055, .895, .05, lid=.44, tilt=10, skin='#a83a8a', size=.55, iris='#2fc4b8')
-    h += torus(.026, .012, 8, 4, '#d92f5a').rot(x=90).at(0, .135, .82) + ball((.02, .008, .02), 6, 3, '#5a1430').at(0, .135, .82)
+    h += torus(.026, .012, 7, 3, '#d92f5a').rot(x=90).at(0, .135, .82) + ball((.02, .008, .02), 6, 3, '#5a1430').at(0, .135, .82)
     for s in (1, -1): h += blade([(s * .11, .0, .87), (s * .19, -.02, .9), (s * .25, -.03, .97)], [.03, .055, .0], .014, tl, up=(0, 1, 0))
-    h += dome((.17, .165, .13), 12, 4, hair).at(0, -.01, .94) + torus(.165, .022, 12, 4, '#ffb0c8').scale(1, .97, 1).at(0, -.01, .945)
+    h += dome((.17, .165, .13), 12, 4, hair).at(0, -.01, .94) + torus(.165, .022, 11, 3, '#ffb0c8').scale(1, .97, 1).at(0, -.01, .945)
     for i in range(7):
         a = math.radians(70 + 220 * i / 6); x, yy = .15 * math.sin(a), .15 * math.cos(a) - .01
         h += tube([(x, yy, .94), (x * 1.35, yy * 1.35, .8), (x * 1.15, yy * 1.2, .66), (x * 1.55, yy * 1.5, .53 + .05 * (i % 2))], [.036, .036, .03, 0], 4, hair if i % 2 else '#ff86a8')
@@ -135,9 +135,9 @@ def _(m):
     m.add('Head', h, (0, 0, .76))
     d = Vector((-.25, 1, .1)).normalized()
     sh = lathe([(0, -.16), (.035, -.06), (.055, .03), (.12, .17), (.05, .08)], 9, '#ffe0a8', caps=False)
-    for i in range(2): sh += torus(.036 + .03 * i, .014, 8, 4, '#ff9a6a').at(0, 0, -.06 + .11 * i)
-    arm(m, 1, (.11, 0, .68), (.13, .2, .74), .03, .024, sk, (.2, .06, .58), .038, sk, item=sh.aim(d).at(.09, .27, .8))
-    arm(m, -1, (.11, 0, .68), (.29, .05, .75), .03, .024, sk, (.22, .03, .6), .038, sk)
+    for i in range(2): sh += torus(.036 + .03 * i, .014, 7, 3, '#ff9a6a').at(0, 0, -.06 + .11 * i)
+    arm(m, 1, (.11, 0, .68), (.13, .2, .74), .03, .024, sk, (.2, .06, .58), .04, sk, thumb=False, seg=6, item=sh.aim(d).at(.09, .27, .8))
+    arm(m, -1, (.11, 0, .68), (.29, .05, .75), .03, .024, sk, (.22, .03, .6), .04, sk, thumb=False, seg=6)
 
 
 @enemy('drowned_sailor', 1.0, 'shamble')
@@ -188,9 +188,9 @@ def _(m):
             v.append((r * math.sin(q), .0, r * math.cos(q) - .01))
             v.append((r * .55 * math.sin(q), .036 if i % 2 else .022, r * .55 * math.cos(q) - .01))
         for i in range(2 * n):
-            p, q0, p2, q2 = 2 + 2 * i, 3 + 2 * i, 4 + 2 * i, 5 + 2 * i
-            for t in ((0, q2, q0), (q0, q2, p2), (q0, p2, p), (1, p, p2)): f.append(t); cc.append(rgb((sh if i // 1 % 2 else '#fff1c0') if t[0] != 1 else '#e8a04a'))
-        g = G(v, f, sh, 'Shell', False); g.c = cc
+            i0, i1, i2, i3 = 2 + 2 * i, 3 + 2 * i, 4 + 2 * i, 5 + 2 * i
+            for t in ((0, i3, i1), (i1, i3, i2), (i1, i2, i0), (1, i0, i2)): f.append(t); cc.append(rgb((sh if i // 1 % 2 else '#fff1c0') if t[0] != 1 else '#e8a04a'))
+        g = G(v, [t[::-1] for t in f], sh, 'Shell', False); g.c = cc
         g += ball((.04, .028, .026), 6, 4, '#ff9a5a', 'Shell').at(0, .01, -.03)
         g.scale(k * 1.25); g.rot(x=-10)
         dd = Vector(d).normalized()

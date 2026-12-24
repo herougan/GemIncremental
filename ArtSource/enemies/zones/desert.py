@@ -159,12 +159,13 @@ def _(m):
     h = ball((.16, .15, .12), 10, 6, '#2b1636').at(0, .02, .62)
     j = lathe([(.17, .58), (.2, .61), (.235, .72), (.21, .84), (.13, .92), (.1, .97), (.135, 1.0), (.135, 1.03), (.09, 1.03)], 14, jar)
     j.paint(lambda x, y, z, o: tq if .74 < z < .82 or z > 1.0 else ('#e88a4a' if .64 < z < .69 else None))
-    hole = [i for i, f in enumerate(j.f) if not (abs(j.v[list(f)].mean(0)[0]) < .13 and j.v[list(f)].mean(0)[1] > .1 and j.v[list(f)].mean(0)[2] < .8)]
-    j.f, j.c, j.m, j.s = [[q[i] for i in hole] for q in (j.f, j.c, j.m, j.s)]
     h += j
-    h += eyes(ball((.14, .14, .14), 10, 7).at(0, .04, .68), .062, .705, .06, c='#ffe45a', pupil='#4a1a5a', slit=.5, lid=0, size=.38, m='Glow')
+    # it was dropped at some point: something looks out through the break
+    br = [(.15, .02), (.11, .05), (.09, .1), (.03, .075), (-.03, .11), (-.07, .06), (-.14, .07), (-.13, .0), (-.155, -.05), (-.08, -.06), (-.04, -.1), (.03, -.07), (.09, -.095), (.12, -.04)]
+    h += decal(j, scaled(br, 1.12), (0, .71), '#8f3a20', lift=.006, rings=2) + decal(j, br, (0, .71), '#2b1636', lift=.016, rings=2)
+    h += eyes(j, .066, .715, .062, c='#ffe45a', pupil='#4a1a5a', slit=.5, lid=0, size=.38, m='Glow', sink=.25)
     for s in (1, -1): h += tube([(s * .1, 0, .95), (s * .2, 0, .96), (s * .22, 0, .86), (s * .19, 0, .8)], [.02, .022, .02, .018], 6, jar)
-    for k in range(3): h += band(j, [(0, .05), (.012, .05)], [(-.004, -.05), (.012, -.05)], (.13 + .028 * k, .86 - .05 * k + .03 * (k % 2)), '#5a1c2a', lift=.006, rows=1)
+    for k in range(3): h += band(j, [(0, .035), (.012, .035)], [(-.004, -.035), (.012, -.035)], (.1 + .035 * k, .865 - .02 * k), '#5a1c2a', lift=.006, rows=1)
     m.add('Head', h, (0, 0, .58))
     for s, p in ((1, (.37, .14, .62)), (-1, (.35, .22, .5))): # loose hands
         g = fist((0, 0, 0), .085, d1, side=s) + sum((ball((.03, .06, .03), 6, 4, d1).at((k - 1) * .05, .09, -.01) for k in range(3)), None) + lathe([(.05, 0), (.07, .02), (.06, .05)], 8, '#ffc83a', caps=False).rot(x=90).at(0, -.05, 0) + lathe([(.045, 0), (.03, .06), (0, .16)], 7, d2, caps=False).rot(x=90).at(0, -.07, 0)
@@ -204,7 +205,7 @@ def _(m):
 
 @enemy('sand_golem', 1.28, 'stomp')
 def _(m):
-    c, lt, dk, red, tq = '#b5763f', '#dba765', '#7a4a34', '#e8344a', '#35c9bd'
+    c, lt, dk, red, tq = '#a35a3c', '#d9935f', '#6a3634', '#e8344a', '#35c9bd'
     def bucket(r, h, crown=6, win=False):
         """What comes out of a toy bucket."""
         g = lathe([(r * 1.12, 0), (r * 1.12, h * .1), (r, h * .14), (r * .84, h)], 12, c, 'Stone')

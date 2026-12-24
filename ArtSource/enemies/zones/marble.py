@@ -53,27 +53,33 @@ def _(m):
     m.add('Head', h, (0, 0, .73))
 
 
-@enemy('coin_mimic', .62, 'gallop')
+@enemy('coin_mimic', .66, 'gallop')
 def _(m):
-    c, dk = GD, '#d98a14'
+    c, lt, dk = GD, '#ffd968', '#a85c12'
+    def coin(r, h=.05, star=False, sh=0):
+        """A struck coin: milled edge, raised rim."""
+        g = lathe([(r, 0), (r, h)], 20, [c, lt][sh], 'Gold', smooth=False)
+        g.map(lambda x, y, z: (x * (1 if int(round(math.atan2(y, x) / TAU * 20)) % 2 else .93), y * (1 if int(round(math.atan2(y, x) / TAU * 20)) % 2 else .93), z))
+        g += lathe([(0, h * .9), (r * .74, h * .9), (r * .78, h * 1.25), (r * .92, h * 1.25), (r * .95, h)], 14, lt, 'Gold', smooth=False, caps=False)
+        if star: g += plate(o_star(r * .5, r * .24), .02, 0, dk, 'Gold').rot(x=90).at(0, 0, h * 1.02)
+        return g
+    # a tidy stack of savings, until it opens
     b = None
-    z = .14
-    for i, (r, dx, dy, tz) in enumerate(((.23, 0, 0, 3), (.24, .02, .01, -3), (.23, -.015, 0, 2))): b = cyl(r, .062, 14, .014, dk if i % 2 == 0 else '#ffd45a', 'Gold').rot(x=tz, y=-tz).at(dx, dy, z + i * .058) + b
-    b += torus(.15, .012, 12, 4, dk, 'Gold').at(-.01, 0, z + .178)
-    # the bite: two rows of square teeth between the coins
-    for i in range(9):
-        a = math.radians(-80 + 20 * i); b += cone(.028, .06, 4, '#fffbe8', 'Gold').at(.19 * math.sin(a), .19 * math.cos(a), z + .17)
-    b += tube(spline([(0, .02, z + .2), (.02, .2, z + .23), (.05, .34, z + .16), (.08, .4, z + .03)], 6), [(.09, .02), (.08, .022), (.07, .022), (.065, .02), (.055, .018), (.02, .01)], 6, '#c23ad0', 'Skin')
-    m.add('Body', b, (0, 0, .14))
+    for i, (r, dx, dy, t) in enumerate(((.2, 0, 0, 0), (.23, .02, .01, -3), (.215, -.02, 0, 2), (.235, .01, .0, -2))): b = coin(r, sh=i % 2).rot(x=t, y=-t).at(dx, dy, .13 + i * .053) + b
+    z = .345
+    b += cyl(.17, .012, 12, 0, '#5a1450', 'Skin').at(.01, 0, z + .004)
+    for i in range(7):
+        a = math.radians(-78 + 26 * i); b += cone(.03, .07, 4, '#fffbe8', 'Gold').at(.01 + .19 * math.sin(a), .19 * math.cos(a), z + .005)
+    b += tube(spline([(0, .02, z + .03), (.02, .2, z + .06), (.05, .33, z), (.08, .37, z - .14)], 6), [(.08, .02), (.075, .022), (.065, .022), (.06, .02), (.05, .018), (.02, .01)], 6, '#e04ad0', 'Skin')
+    for x, y, zz, rx, ry in ((.31, -.12, .34, 60, 30), (-.31, -.16, .5, -50, 40), (.15, -.3, .66, 20, 60)): b += lathe([(.055, 0), (.055, .016)], 9, lt, 'Gold').rot(x=rx, y=ry).at(x, y, zz) # small change
+    m.add('Body', b, (0, 0, .13))
     h = None
-    for i, (r, dx, dy) in enumerate(((.235, 0, 0), (.22, .01, -.01), (.235, -.01, .01), (.2, .015, 0))): h = cyl(r, .058, 14, .014, '#ffd45a' if i % 2 == 0 else dk, 'Gold').at(dx, dy, i * .055) + h
-    h += plate(o_star(.1, .05, 5), .02, 0, dk, 'Gold').rot(x=90).at(.015, 0, .222)
-    for i in range(9):
-        a = math.radians(-80 + 20 * i + 10); h += cone(.028, .07, 4, '#fffbe8', 'Gold').rot(x=180).at(.2 * math.sin(a), .2 * math.cos(a), .012)
-    for s in (1, -1): h += eye((s * .095, .2, .13), .07, (0, 0), lid=.3, tilt=30, skin=PU, size=.42, side=s, iris='#c23ad0')
-    m.add('Head', h.rot(x=20).at(0, -.02, .42), (0, -.2, .36))
-    for k, (x, y, zz, rr) in enumerate(((.3, -.16, .3, 60), (-.3, -.2, .5, -50), (.16, -.32, .62, 20))): b += cyl(.05, .016, 8, .004, c, 'Gold').rot(x=rr, y=40).at(x, y, zz)
-    m.p['Body'] = b
+    for i, (r, dx, dy) in enumerate(((.235, 0, 0), (.215, .015, -.01), (.235, -.01, .01), (.2, .015, 0))): h = coin(r, star=i == 3, sh=(i + 1) % 2).at(dx, dy, i * .053) + h
+    h += cyl(.17, .012, 12, 0, '#5a1450', 'Skin').at(0, 0, -.012)
+    for i in range(7):
+        a = math.radians(-65 + 26 * i - 13); h += cone(.03, .08, 4, '#fffbe8', 'Gold').rot(x=180).at(.2 * math.sin(a), .2 * math.cos(a), .004)
+    for s in (1, -1): h += eye((s * .095, .2, .125), .072, (0, 0), lid=.32, tilt=30, skin=PU, size=.42, side=s, iris='#e04ad0')
+    m.add('Head', h.rot(x=24).at(0, -.02, .46), (0, -.2, .38))
     legs(m, .11, .17, .035, .03, PU, foot=(.06, .1, .06), fc=PU, footx=.13)
 
 
@@ -102,23 +108,23 @@ def _(m):
 @enemy('cherub', .78, 'flap', hover=.55)
 def _(m):
     c, dk = '#e8899a', '#b8506e'
-    b = soft([((0, 0, .34), (.17, .15, .17), c), ((0, -.02, .2), (.15, .14, .12), c)], .05, .075, 'Stone')
-    b += tube(spline([(-.17, .03, .2), (-.08, .16, .17), (.06, .17, .19), (.17, .03, .26), (.05, -.15, .24), (-.17, .03, .2)], 9), .042, 6, PU, 'Leaf') + blade([(.14, .1, .2), (.22, .1, .1), (.26, .06, -.02)], [.03, .05, 0], .02, PU, 'Leaf', up=(0, 1, 0))
+    b = soft([((0, 0, .34), (.17, .15, .17), c), ((0, -.02, .2), (.15, .14, .12), c)], .05, .088, 'Stone')
+    b += tube(spline([(-.17, .03, .2), (-.08, .16, .17), (.06, .17, .19), (.17, .03, .26), (.05, -.15, .24), (-.17, .03, .2)], 8), .042, 5, PU, 'Leaf') + blade([(.14, .1, .2), (.22, .1, .1), (.26, .06, -.02)], [.03, .05, 0], .02, PU, 'Leaf', up=(0, 1, 0))
     b.paint(lambda x, y, z, o: PU if z < .27 and o != rgb(GD) else None)
     m.add('Body', b, (0, 0, .3))
     h = ball((.155, .145, .145), 11, 8, c, 'Stone').at(0, .03, .6)
     q = h.copy()
     for s in (1, -1): h += ball((.055, .04, .05), 7, 5, '#ff9aa8', 'Stone').at(s * .085, .13, .56)
     h += eyes(q, .06, .635, .045, lid=.46, tilt=-16, skin=dk, size=.5, c=GL) + mouth(q, .035, .02, .54, lift=.9, m='Stone')
-    for i in range(8): # curls
-        a = math.radians(-120 + 240 * i / 7); d = Vector((math.sin(a), -.1, math.cos(a)))
-        h += torus(.035, .024, 6, 4, GD, 'Gold').rot(x=90, z=i * 25).at(*(Vector((0, .0, .61)) + d * .145))
-    h += torus(.11, .018, 14, 4, GD, 'Glow').rot(x=-12).at(0, -.02, .83)
+    for i in range(7): # curls
+        a = math.radians(-115 + 230 * i / 6); d = Vector((math.sin(a), -.1, math.cos(a)))
+        h += torus(.036, .026, 5, 3, GD, 'Gold').rot(x=90, z=i * 25).at(*(Vector((0, .0, .61)) + d * .145))
+    h += torus(.11, .018, 12, 3, GD, 'Glow').rot(x=-12).at(0, -.02, .83)
     m.add('Head', h, (0, .02, .48))
     # one blessing, freshly gilded
-    sh = plate(scaled(o_shield(.11, .14), 1), .045, .014, PU, 'Leaf', edge=GD) + plate(o_star(.055, .026), .03, 0, GD, 'Gold').at(0, .02, .02)
+    sh = plate(scaled(o_shield(.11, .14), 1), .045, .0, PU, 'Leaf', edge=GD) + plate(o_star(.055, .026), .03, 0, GD, 'Gold').at(0, .02, .02)
     arm(m, 1, (.14, .02, .42), (.23, .22, .4), .05, .04, c, (.26, .08, .34), .045, c, role='Stone', item=sh.rot(z=-12).at(.23, .3, .4))
-    arm(m, -1, (.14, .02, .42), (.27, .1, .53), .05, .04, c, (.26, .06, .4), .045, c, role='Stone', item=tube([(-.27, .04, .56), (-.24, .32, .62)], .013, 5, GD, 'Gold') + lathe([(.016, 0), (.03, .05), (.065, .1), (.05, .1)], 8, GD, 'Gold').rot(x=-80, z=-6).at(-.24, .3, .615))
+    arm(m, -1, (.14, .02, .42), (.27, .1, .53), .05, .04, c, (.26, .06, .4), .045, c, role='Stone', item=tube([(-.27, .04, .56), (-.24, .32, .62)], .013, 5, GD, 'Gold') + lathe([(.016, 0), (.03, .05), (.065, .1), (.05, .1)], 7, GD, 'Gold').rot(x=-80, z=-6).at(-.24, .3, .615))
     for s in (1, -1): b += tube([(s * .08, .04, .18), (s * .12, .14, .1), (s * .12, .08, .0)], [.07, .06, .035], 7, c, 'Stone') + ball((.04, .06, .03), 6, 4, c, 'Stone').at(s * .12, .1, -.01)
     m.p['Body'] = b
     m.both('Wing', featherwing(.24, GL, GD, 4, .19, .15, .024, 'Leaf').at(.09, -.12, .4), (.09, -.12, .4))
@@ -149,7 +155,7 @@ def _(m):
     m.add('Body', b, (0, 0, .235))
 
 
-@enemy('column_crawler', .78, 'scuttle')
+@enemy('column_crawler', .66, 'scuttle')
 def _(m):
     c, dk = '#4fae9a', GR
     # a fallen column that grew legs; the capital looks out
@@ -256,7 +262,7 @@ def _(m):
     m.add('Body', b, (0, 0, .6))
     h = ball((.17, .17, .21), 11, 8, c, 'Stone', p=2.4).at(0, .08, 1.66)
     h += box(.06, .08, .15, .015, lt, 'Stone', taper=.6).at(0, .24, 1.6)
-    for s in (1, -1): h += eye((s * .085, .2, 1.71), .055, c='#ffe45a', pupil='#8a3a00', size=.32, lid=0, side=s, m='Glow') + box(.14, .08, .05, .012, lt, 'Stone').rot(y=s * 16).at(s * .085, .225, 1.755)
+    for s in (1, -1): h += eye((s * .085, .2, 1.71), .055, c='#ffe45a', pupil='#8a3a00', size=.32, lid=0, side=s, m='Glow') + box(.14, .08, .05, .012, lt, 'Stone').rot(y=s * -16).at(s * .085, .225, 1.755)
     for i in range(5): h += box(.05, .06, .14 - .03 * abs(i - 2), .012, lt, 'Stone', taper=1.0).at((i - 2) * .058, .2, 1.44 + .025 * abs(i - 2)) # braided beard
     # the crown is a temple roof
     h += box(.5, .4, .05, .012, g, 'Gold').at(0, .06, 1.85) + plate([(-.27, 0), (.27, 0), (0, .17)], .4, .02, lt, 'Stone', edge=g).at(0, .06, 1.9) + plate([(-.17, .025), (.17, .025), (0, .13)], .02, 0, PU, 'Stone').at(0, .27, 1.905)

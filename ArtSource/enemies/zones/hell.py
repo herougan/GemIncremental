@@ -56,9 +56,9 @@ def _(m):
 
 @enemy('hellhound', .88, 'gallop')
 def _(m):
-    c, dk = VD, IN
+    c, dk = VI, IN
     b = tube([(0, -.32, .46), (0, -.18, .46), (0, .04, .5), (0, .2, .54)], [(.09, .1), (.1, .1), (.15, .17), (.13, .15)], 10, c)
-    for y, r in ((-.12, .125), (-.03, .15), (.06, .165), (.15, .165)): b += torus(r, .02, 11, 4, BO, 'Bone', arc=250).rot(x=90).rot(y=-55 - 180).at(0, y, .5) # ribs worn outside
+    for y, r in ((-.12, .125), (-.03, .15), (.06, .165), (.15, .165)): b += torus(r, .02, 8, 3, BO, 'Bone', arc=250).rot(x=90).rot(y=-55 - 180).at(0, y, .5) # ribs worn outside
     b += sum((flame((0, -.3 + .13 * i, .56 + .025 * i), .2 + .05 * (i % 2), .06, F1 if i % 2 else F2, (0, -.6)) for i in range(4)), None)
     m.add('Body', b, (0, -.05, .48))
     # a skull for a face, mane on fire
@@ -66,13 +66,13 @@ def _(m):
     h += tube([(0, .34, .6), (0, .5, .55), (0, .64, .55)], [(.08, .035), (.055, .028), (.035, .02)], 7, '#e8d0a8', 'Bone') + tube([(0, .18, .56), (0, .3, .64)], [.12, .1], 9, c)
     for s in (1, -1):
         h += decal(ball((.12, .13, .11), 10, 7).at(0, .36, .7), o_ellipse(.045, .038, 8), (s * .062, .715), dk, 'Bone', lift=.012, rings=1) + ball((.02, .018, .02), 6, 4, F1, 'Glow').at(s * .064, .478, .715)
-        h += sum((cone(.013, .05, 4, '#ffffff', 'Bone').rot(x=180).at(s * (.062 - .008 * k), .5 + .055 * k, .615) for k in range(4)), None)
+        h += sum((cone(.013, .05, 4, '#ffffff', 'Bone').rot(x=180).at(s * (.062 - .01 * k), .5 + .07 * k, .615) for k in range(3)), None)
         h += tube(spline([(s * .08, .3, .78), (s * .19, .24, .84), (s * .24, .26, .96)], 4), [.04, .034, .024, .002], 6, dk, 'Bone')
         h += ball((.014, .012, .014), 5, 3, dk, 'Bone').at(s * .02, .715, .645)
-    for i, (x, z, hh) in enumerate(((0, .78, .34), (.09, .72, .3), (-.09, .72, .3), (.14, .62, .24), (-.14, .62, .24), (.05, .8, .24), (-.05, .8, .26))): h += flame((x, .22 - .02 * i, z), hh, .075, [F1, F2, '#ffa52e'][i % 3], (x * 1.5, -.7))
+    for i, (x, z, hh) in enumerate(((0, .78, .34), (.09, .72, .3), (-.09, .72, .3), (.14, .62, .24), (-.14, .62, .24))): h += flame((x, .22 - .02 * i, z), hh, .075, [F1, F2, '#ffa52e'][i % 3], (x * 1.5, -.7))
     m.add('Head', h, (0, .2, .58))
     m.add('Tail', tube([(0, -.34, .48), (0, -.46, .5), (0, -.56, .58)], [.035, .03, .026], 6, c) + flame((0, -.56, .56), .24, .07, F1, F2, (0, -.4)) + flame((.02, -.54, .55), .16, .05, F2, F2, (.3, -.1)), (0, -.34, .48))
-    quadlegs(m, .1, .16, .46, .1, -.28, .44, .065, .035, c, (.055, .08, .05), BO, claw=BO, bend=.12, rb=.075, prole='Bone')
+    quadlegs(m, .1, .16, .46, .1, -.28, .44, .065, .035, c, (.055, .08, .05), BO, claw=BO, bend=.12, rb=.075, prole='Bone', seg=5)
 
 
 @enemy('damned_soul', .96, 'hover', hover=.2)
@@ -126,7 +126,7 @@ def _(m):
 
 @enemy('ember_witch', 1.08, 'hover', hover=.05)
 def _(m):
-    sk, dr, hr = '#c8f0a8', '#6a2f9f', '#ffa52e'
+    sk, dr, hr = '#e2d0f7', '#7a35b8', '#ffa52e'
     b = lathe([(.25, .03), (.26, .06), (.18, .24), (.115, .42), (.14, .54), (.07, .64)], 12, dr, 'Leaf', sy=.88)
     b.map(lambda x, y, z: (x * (1 + .12 * math.cos(4 * math.atan2(y, x)) * max(0, 1 - z / .3)), y * (1 + .12 * math.cos(4 * math.atan2(y, x)) * max(0, 1 - z / .3)) - .1 * max(0, .3 - z), z + .03 * math.cos(4 * math.atan2(y, x)) * max(0, 1 - z / .2)))
     # hem still smouldering
@@ -137,7 +137,7 @@ def _(m):
     m.add('Body', b, (0, 0, .3))
     h = ball((.125, .12, .135), 11, 8, sk, 'Skin').at(0, .02, .74)
     q = h.copy()
-    h += eyes(q, .052, .76, .046, c=F1, lid=.4, tilt=20, skin='#7a4aa0', size=.42) + tube([(0, .12, .745), (0, .21, .71), (0, .235, .675)], [.028, .024, .008], 6, sk, 'Skin') + mouth(q, .06, .03, .665, lift=.8, c=IN, blocks=3) + ball(.012, 4, 3, '#7a9a5a', 'Skin').at(.03, .175, .74)
+    h += eyes(q, .052, .76, .046, c=F1, lid=.4, tilt=20, skin='#7a4aa0', size=.42) + ball((.02, .03, .018), 6, 4, sk, 'Skin').at(0, .14, .725) + mouth(q, .06, .03, .665, lift=.8, c=IN, fangs=2, fang=.03) + sum((decal(q, o_ellipse(.02, .016, 6), (s * .085, .705), F1, 'Glow', lift=.01, rings=1) for s in (1, -1)), None)
     for s in (1, -1): # hair is embers, not hair
         for k in range(3): h += tube([(s * .1, -.02 - .03 * k, .82), (s * (.19 + .02 * k), -.04 - .04 * k, .72), (s * (.17 + .04 * k), -.05 - .05 * k, .58), (s * (.23 + .04 * k), -.06 - .06 * k, .48 + .03 * k)], [.045, .05, .04, 0], 5, [hr, F1, '#ff7a2e'][k], 'Glow', smooth=False)
     # hat, bitten by its own brim
@@ -154,7 +154,7 @@ def _(m):
     arm(m, -1, (.12, 0, .58), (.3, .2, .56), .042, .05, dr, (.27, .03, .46), .042, sk, role='Leaf', hrole='Skin', item=hp.at(-.3, .24, .67))
 
 
-@enemy('bone_serpent', .98, 'slither')
+@enemy('bone_serpent', .92, 'slither')
 def _(m):
     c, dk, fl = BO, '#d8bf98', F2
     h = ball((.16, .17, .14), 11, 7, c, 'Bone').at(0, .24, .78) + tube([(0, .34, .74), (0, .48, .71), (0, .6, .7)], [(.12, .07), (.09, .055), (.06, .035)], 9, c, 'Bone')
@@ -224,7 +224,7 @@ def _(m):
     for i, cc in enumerate(cols):
         a = math.radians(-150 + 300 * i / 10); d = Vector((math.sin(a), math.cos(a) * .82, 0)) * .27
         k = ball((.05, .032, .06), 7, 5, cc, 'Bone') + sum((ball((.013, .01, .018), 4, 3, IN, 'Bone').at(t * .018, .03, .008) for t in (1, -1)), None)
-        b += k.rot(z=-math.degrees(a)).at(d.x, d.y, .77 - .015 * (i % 2))
+        b += k.scale(1.25).rot(z=-math.degrees(a)).at(d.x * 1.03, d.y * 1.03, .75 - .015 * (i % 2))
     b += torus(.235, .035, 14, 4, gold, 'Metal').scale(1, .82, 1).at(0, 0, .82)
     for i in range(7): # loin cloth of flame
         u = -1 + i / 3; b += blade([(u * .16, .17 - .06 * u * u, .76), (u * .2, .22 - .06 * u * u, .56), (u * .17, .2, .36 + .1 * abs(u))], [.055, .06, 0], .025, MA if i % 2 else '#a82a78', up=(0, 1, 0)) + blade([(u * .2, -.14, .8), (u * .3, -.26, .46), (u * .34, -.34, .1)], [.07, .09, 0], .03, MA if i % 2 else '#a82a78', up=(0, 1, 0), ends=(0, 0))
@@ -239,11 +239,11 @@ def _(m):
         h += blade([(s * .14, .08, 1.6), (s * .26, .04, 1.66), (s * .36, .0, 1.72)], [.04, .05, 0], .03, c, up=(0, 1, 0), ends=(0, 0))
     h += sum((flame((x, -.0, 1.74), hh, .07, [F1, '#ffa52e', F2][i % 3], F2, (x * 1.5, -.35)) for i, (x, hh) in enumerate(((0, .36), (.07, .28), (-.07, .3), (.03, .22), (-.04, .2)))), None)
     m.add('Head', h, (0, .05, 1.46))
-    w = batwing(.92, .72, dk, IN, 4, rise=.42, t=.022, br=.032).rot(z=-22)
+    w = batwing(1.0, .84, '#b8347f', bo, 4, rise=.5, t=.022, br=.032).rot(z=-22)
     m.both('Wing', w.at(.16, -.18, 1.26), (.16, -.18, 1.26))
     # a sword he broke off the sunset
     sw = plate([(-.06, 0), (.06, 0), (.085, .3), (.05, .38), (.1, .62), (.0, .98), (-.07, .66), (-.03, .5), (-.085, .34)], .05, .016, '#ff9a2e', 'Glow', edge=F1).at(0, 0, .08) + tube([(-.17, 0, .1), (0, 0, .05), (.17, 0, .1)], [.02, .04, .02], 6, bo, 'Bone') + cyl(.026, .2, 7, 0, IN, 'Bone').at(0, 0, -.15) + ball(.045, 6, 4, gold, 'Metal').at(0, 0, -.17)
-    arm(m, 1, (.36, 0, 1.3), (.62, .24, .94), .085, .07, c, (.62, -.02, 1.06), .09, dk, item=sw.rot(x=-24, y=22).at(.62, .27, .97), cuff=bo)
+    arm(m, 1, (.36, 0, 1.3), (.62, .24, .94), .085, .07, c, (.62, -.02, 1.06), .09, dk, item=sw.scale(1.25).rot(z=-28).rot(x=-18, y=26).at(.63, .28, .97), cuff=bo)
     # the other palm holds the door open
     fl = flame((-.56, .36, 1.14), .28, .085, F1, F2, (0, -.1), seg=6) + flame((-.51, .36, 1.14), .18, .05, F2, F2, (.3, 0)) + flame((-.61, .36, 1.14), .2, .05, '#ffa52e', F2, (-.3, 0))
     arm(m, -1, (.36, 0, 1.3), (.56, .32, 1.06), .085, .07, c, (.62, .02, 1.04), .09, dk, item=fl, cuff=bo)

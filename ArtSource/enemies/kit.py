@@ -14,6 +14,10 @@ from mathutils.bvhtree import BVHTree
 from mathutils.geometry import tessellate_polygon
 
 TAU = math.tau
+DETAIL = 1.     # below 1 makes round things a little coarser; bodies.enemy lowers it for a model over its budget
+
+
+def _seg(n): return n if n <= 5 or DETAIL == 1 else max(5, round(n * DETAIL))
 
 
 # ---------------------------------------------------------------- colour
@@ -210,6 +214,7 @@ def _super(t, p):
 def lathe(prof, seg=12, c='#ffffff', m='Skin', sx=1, sy=1, p=2, smooth=True, phase=0, caps=True):
     """prof: (radius, z) from the bottom up. p > 2 makes the outline squarer. Radius 0 closes to a point;
     open ends are capped flat."""
+    seg = _seg(seg)
     v, rings = [], []
     for r, z in prof:
         if r <= 1e-6:
@@ -231,6 +236,7 @@ def ball(r=1, seg=12, rings=8, c='#ffffff', m='Skin', p=2, pz=None, smooth=True)
     """Sphere, or rounded box when p > 2. r is a number or (rx, ry, rz)."""
     rx, ry, rz = (r, r, r) if not hasattr(r, '__len__') else r
     pz = pz or p
+    rings = _seg(rings)
     prof = []
     for i in range(rings + 1):
         a = -math.pi / 2 + math.pi * i / rings
@@ -260,6 +266,7 @@ def cone(r, h, seg=8, c='#ffffff', m='Skin', b=0, smooth=True, tip=0):
 
 
 def torus(R, r, seg=14, tube_=6, c='#ffffff', m='Skin', arc=360, sq=2):
+    seg = _seg(seg)
     v, rings = [], []
     full = arc >= 360
     n = seg if full else seg + 1
@@ -343,6 +350,7 @@ def spline(pts, n=8):
 def tube(pts, r, seg=8, c='#ffffff', m='Skin', ends=(1, 1), up=(0, 0, 1), p=2, smooth=True, phase=0, roll=0):
     """Sweeps an ellipse along pts. r is a radius, or one radius or (side, up) pair per point. ends: how far each
     end bulges, as a fraction of its radius (0 is a flat cap, None is left open)."""
+    seg = _seg(seg)
     P = [Vector(q[:3]) for q in pts]
     n = len(P)
     if not hasattr(r, '__len__'): r = [r] * n
@@ -574,9 +582,9 @@ def eye(p, r=.1, look=(0, 0), c='#fffdf4', iris=None, pupil='#1b1424', lid=.32, 
     if shine:
         s = G([(0, 0, 0)] + [(math.cos(TAU * i / 6), 0, math.sin(TAU * i / 6)) for i in range(6)], [(0, i + 1, (i + 1) % 6 + 1) for i in range(6)], '#ffffff', m)
         s.scale(r * .17 * (size / .5) ** .5, 1, r * .17 * (size / .5) ** .5)
-        q = Vector((.36, 0, .42)) * (size / .5) ** .8
+        q = Vector((.36, 0, .42 - max(0, (lid if skin is not None else 0) - .12) * 1.15)) * (size / .5) ** .8
         q.y = math.sqrt(max(0, 1 - q.x ** 2 - q.z ** 2))
-        s.aim_y(q).at(*(q * r * 1.04))
+        s.aim_y(q).at(*(q * r * 1.02))
         g = g + s
     if skin is not None and lid > 0:
         g = g + _lid(r, lid, tilt * side, skin, seg)
@@ -605,8 +613,8 @@ def _normal(g, i):
 
 
 def _lid(r, close, roll, skin, seg):
-    R = r * 1.13
     n = max(6, seg - 2)
+    R = r * 1.03 / (.93 * math.cos(math.pi / _seg(n)))      # clears the eyeball even across its flat facets
     d = lathe([(r * .97, R * -.06), (R, 0), (R * .74, R * .67), (0, R)], n, skin, 'Skin', caps=False)
     a = math.pi * close
     ax = Vector((0, -math.cos(a), math.sin(a)))
@@ -797,7 +805,7 @@ class Model:
         else:
             s.p[name] = g
             if pivot is None: pivot = (0, 0, 0)
-            s.parent[name] = parent if parent is not None else ('' if name in ROOTED or name.startswith(('Leg', 'Seg', 'Wheel')) else 'Body')
+            s.parent[name] = parent if parent is not None else ('' if name in ROOTED or name.startswith(('Leg', 'Seg', 'Wheel', 'Track')) else 'Body')
         if pivot is not None: s.pivot[name] = tuple(pivot)
         return s.p[name]
 
@@ -835,6 +843,8 @@ class Model:
             for f, r in zip(g.f, g.m): n[r] = n.get(r, 0) + len(f) - 2
         matte = ('Skin', 'Cloth', 'Leaf', 'Fur', 'Shell', 'Stone', 'Wood', 'Bone')
         total = sum(n.values())
+        hard = max((r for r in ('Metal', 'Gold') if r in n), key=lambda r: n[r], default=None)
+        if hard and 'Skin' in n and n['Skin'] < total * .1 and not any(r in n for r in matte if r != 'Skin'): s.rename('Skin', hard); n.pop('Skin')
         main = max((r for r in n if r in matte), key=lambda r: n[r], default=None)
         if main:
             for r in list(n):

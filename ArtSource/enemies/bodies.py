@@ -1,20 +1,32 @@
 """Body parts shared by many enemies: feet, legs, arms, wings, serpents. Each adds correctly named, correctly
 pivoted parts to a Model. +X is the creature's right."""
 import math
+import json, os
+import kit
 from kit import *
 
 REG = {}
+BUDGET = dict(common=1500, special=2000, elite=3000, boss=4000)
+_DATA = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Docs/content/enemies.json')))
+ROLE = {e['id']: e['role'] for e in _DATA['enemies']}
 
 
 def enemy(id_, h, motion, **extra):
     """Registers a builder. h is the finished height, motion the hint for the game's code animation."""
     def deco(fn):
         def make():
-            m = Model(id_, motion)
-            m.notes.update(extra)
-            fn(m)
-            if fn.__module__.split('.')[-1] not in ('forest', 'orchard') and id_ not in ('cactus_walker', 'missile_bush'): m.rename('Leaf', 'Cloth')
-            return m.fit(h).cull().tidy()
+            """Builds it, coarser each time until it is inside its triangle budget."""
+            for d in (1., .93, .86, .8, .74, .68):
+                kit.DETAIL = d
+                m = Model(id_, motion)
+                m.notes.update(extra)
+                fn(m)
+                if fn.__module__.split('.')[-1] not in ('forest', 'orchard') and id_ not in ('cactus_walker', 'missile_bush'): m.rename('Leaf', 'Cloth')
+                m.fit(h).cull().tidy()
+                if sum(g.tris() for g in m.p.values()) <= BUDGET[ROLE[id_]]: break
+            kit.DETAIL = 1.
+            m.detail = d
+            return m
         REG[id_] = make
         return fn
     return deco
@@ -160,7 +172,11 @@ def serpent(m, path, rad, n, col, belly=None, seg=8, role='Skin', flat=1., per=3
             def f(x, y, z, old):
                 q = Vector((x, y, z)); k = min(range(len(ctr)), key=lambda j: (ctr[j] - q).length)
                 d = q - ctr[k]
-                return belly if d.z < -.45 * d.length else None
+                t = (ctr[min(k + 1, len(ctr) - 1)] - ctr[max(k - 1, 0)]).normalized()
+                # a reared-up stretch shows its belly forward, the rest keeps it on the ground
+                w = Vector((0, 1, 0)) if abs(t.z) > .62 else Vector((0, 0, -1))
+                w = (w - t * w.dot(t)).normalized()
+                return belly if d.dot(w) > .5 * d.length else None
             g.paint(f)
         mid = pts[len(pts) // 2]
         d = (pts[0] - pts[-1]).normalized()

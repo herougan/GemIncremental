@@ -49,7 +49,7 @@ def _(m):
     m.both('Wing', w.at(.06, -.02, .37), (.06, -.02, .37))
 
 
-@enemy('stag_beetle', .78, 'scuttle')
+@enemy('stag_beetle', .7, 'scuttle')
 def _(m):
     c, dk, lt = '#6a2f8f', '#3a1f5a', '#ffd98a'
     b = ball((.33, .36, .15), 12, 6, dk, 'Shell').at(0, -.12, .24)
@@ -121,7 +121,7 @@ def _(m):
     m.both('Arm', a, (.05, .08, .7))
     for name, sg in (('LegR', 1), ('LegL', -1)): # four walking legs, crossed pairs
         g = None
-        for s, y0, y1 in ((sg, .0, .2), (-sg, -.14, -.34)): g = tube([(s * .05, y0, .33), (s * .2, (y0 + y1) / 2, .42), (s * .27, y1, 0)], [.024, .026, .008], 5, c, 'Shell', (0, .4)) + blade([(s * .1, (y0 * .7 + y1 * .3), .36), (s * .17, (y0 + y1) / 2, .36), (s * .21, (y0 + y1) / 2, .4)], [.0, .055, 0], .014, lt, 'Shell', up=(0, 1, .3)) + g
+        for s, y0, y1 in ((sg, .0, .2), (-sg, -.14, -.34)): g = tube([(s * .05, y0, .33), (s * .2, (y0 + y1) / 2, .42), (s * .27, y1, 0)], [.034, .036, .012], 5, c, 'Shell', (0, .4)) + blade([(s * .1, (y0 * .7 + y1 * .3), .36), (s * .17, (y0 + y1) / 2, .36), (s * .21, (y0 + y1) / 2, .4)], [.0, .055, 0], .014, lt, 'Shell', up=(0, 1, .3)) + g
         m.add(name, g, (0, -.05, .33))
 
 
@@ -211,7 +211,8 @@ def _(m):
     P = [(0, .1, .5), (0, -.1, .5), (0, -.4, .47), (0, -.72, .4), (0, -.95, .3), (0, -1.05, .2)]
     R = [(.16, .16), (.3, .3), (.42, .42), (.38, .37), (.2, .2), (.06, .06)]
     ab = tube(spline(P, 11), R, 14, cr, 'Shell', ends=(.3, .6))
-    ab.paint(lambda x, y, z, o: c if int((y + 3) * 7.2) % 2 else '#ffb8d8')
+    k = len(ab.f) // 12
+    ab.c = [rgb(['#ffb8d8', c, '#ffd6ea', c][i // k % 4]) for i in range(len(ab.f))]
     b = ab.copy()
     for y in (-.22, -.44, -.66, -.84):
         for a in (-58, 0, 58):

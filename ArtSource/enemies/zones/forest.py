@@ -61,6 +61,10 @@ def _(m):
             a = math.radians(60 * i + 17 * k)
             t += cone(.03, .12, 4, '#ffe0a8', 'Leaf').rot(y=90).at(R + .02, 0, 0).rot(z=math.degrees(a))
         b += t.rot(ax, ay, az).at(0, 0, .43)
+    for k in range(9):
+        a = 2.4 * k; z = .16 + .065 * k; r = .33 * math.sin(math.acos(max(-1, min(1, (z - .43) / .36))))
+        p = Vector((r * math.sin(a), r * math.cos(a), z)); d = Vector((math.sin(a + 1.1), math.cos(a + 1.1), .3))
+        if p.y < .2: b += blade([p, p + d * .08, p + d * .15], [.015, .05, 0], .015, '#e8c04a' if k % 3 == 0 else '#8a9a3a', 'Leaf', up=(math.sin(a), math.cos(a), .3))
     for p, r in (((.24, .2, .6), .05), ((-.29, .12, .33), .045), ((-.1, .22, .7), .04), ((.05, -.3, .5), .05)):
         b += ball(r, 7, 5, '#ff9a2e', 'Leaf').at(*p)
     for x, a in ((-.05, -25), (.06, 30)):
@@ -103,8 +107,8 @@ def _(m):
     h = ball((.23, .19, .145), 12, 7, c).at(0, .02, .62)
     h.paint(lambda x, y, z, o: bl if z < .585 and y > .02 else None)
     for s in (1, -1): h += ball(.1, 9, 6, c).at(s * .13, .04, .73)
-    h += eyes(h, .135, .745, .085, sink=.25, d=(0, 1, .1), pupil='#1b1424', c='#fff3b8', slit=2.2, lid=.38, tilt=12, skin=sp, size=.38)
-    h += mouth(h, .15, .035, .6, lift=.5, c='#5a1c2a', n=9)
+    h += eyes(h, .135, .745, .085, sink=.25, d=(0, 1, .1), pupil='#1b1424', c='#fff3b8', slit=2.2, lid=.2, tilt=22, skin=sp, size=.36)
+    h += mouth(h, .15, .03, .605, lift=-.35, c='#5a1c2a', n=9)
     for x, y, z, r in ((.0, -.13, .72, .05), (.17, -.08, .64, .045), (-.17, -.09, .66, .04), (-.03, .05, .77, .035)): h += ball((r, r, r * .8), 7, 5, sp).at(x, y, z)
     # half a nutshell for a helmet
     h += dome((.13, .13, .12), 10, 3, '#7a4524', 'Leaf').at(0, -.02, .74) + cone(.025, .07, 5, '#5a2f1c', 'Leaf').at(0, -.02, .85)
@@ -173,7 +177,7 @@ def _(m):
 
 @enemy('temple_guardian', 1.25, 'stomp')
 def _(m):
-    c, dk, gl, mo = '#d6a988', '#8d6464', '#ffd23f', '#6f9a3a'
+    c, dk, gl, mo = '#ecc3a0', '#a06a72', '#ffd23f', '#6f9a3a'
     b = box(.5, .36, .16, .03, dk, 'Stone').at(0, 0, .3)
     b += box(.66, .44, .36, .05, c, 'Stone', taper=1.12).at(0, 0, .43)
     # shoulders stepped like the temple it fell off
@@ -217,11 +221,11 @@ def _(m):
         b += tube([(s * .03, .36, .76), (s * .16, .38, .71), (s * .27, .33, .76), (s * .33, .3, .85)], [.05, .05, .035, .01], 6, lt, 'Wood')
     b += tube([(0, .27, 1.0), (0, .39, .87), (0, .37, .8)], [.04, .062, .05], 7, lt, 'Wood')
     b += decal(b, o_grin(.13, .1, .15, 9), (0, .685), dk, 'Wood', lift=.01)
-    for row, (z0, yy, n, Lm) in enumerate(((.64, .27, 7, .36), (.6, .31, 5, .25))):
+    for row, (z0, yy, n, Lm) in enumerate(((.66, .25, 9, .42), (.62, .3, 6, .3))): # moss beard, thickest in the middle
         for i in range(n):
             u = -1 + 2 * i / (n - 1)
-            x, L = u * (.23 - row * .06), Lm * (1 - .45 * abs(u))
-            b += blade([(x, yy, z0 - abs(u) * -.05), (x * 1.1, yy + .07, z0 - L * .5), (x * .55, yy + .05, z0 - L)], [.04, .055, 0], .035, ['#7fae3c', '#a6cc52', '#5f8f34'][(i + row) % 3], 'Leaf', up=(0, 1, .3))
+            x, L = u * (.25 - row * .07), Lm * (1 - .55 * abs(u)) * (.8 + .35 * ((i * 5 + row * 3) % 4) / 3)
+            b += blade([(x, yy - .04 * u * u, z0 + .04 * abs(u)), (x * 1.18, yy + .06, z0 - L * .45), (x * (1.25 + .1 * (i % 2)) + .02 * (i % 3 - 1), yy + .02, z0 - L)], [.035, .042, 0], .03, ['#7fae3c', '#a6cc52', '#5f8f34'][(i + row) % 3], 'Leaf', up=(u * .7, 1, .2))
     b += ball((.055, .03, .055), 8, 5, dk, 'Wood').at(-.27, .17, .55)
     m.add('Body', b, (0, 0, .36))
     # the crown: big clumps in autumn colours, off-centre, with a hollow nest box

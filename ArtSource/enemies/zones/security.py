@@ -84,11 +84,11 @@ def _(m):
     c, dk = YE, '#c99a12'
     b = lathe([(.14, .24), (.19, .27), (.2, .42), (.17, .56), (.09, .63), (0, .64)], 11, c, 'Leaf', sy=.86)
     b += tube([(-.17, .06, .56), (0, .18, .44), (.18, .06, .3)], [(.05, .018)] * 3, 5, NV, 'Leaf')
-    for k in range(4):
-        t = k / 3; p = Vector((-.12 + .24 * t, .165 - abs(t - .5) * .09, .52 - .18 * t)); b += cyl(.028, .085, 7, .006, [RD, '#dfe4f7'][k % 2], 'Metal').at(p.x, p.y + .02, p.z - .05) + cyl(.014, .02, 5, 0, BK, 'Metal').at(p.x, p.y + .02, p.z + .035)
+    for k in range(3):
+        t = k / 2; p = Vector((-.12 + .24 * t, .165 - abs(t - .5) * .09, .52 - .18 * t)); b += cyl(.028, .085, 6, 0, [RD, '#dfe4f7'][k % 2], 'Metal').at(p.x, p.y + .02, p.z - .05) + cyl(.014, .02, 5, 0, BK, 'Metal').at(p.x, p.y + .02, p.z + .035)
     # tank on the back, already leaking
-    b += cyl(.12, .3, 9, .03, NL, 'Metal').at(0, -.22, .3) + torus(.122, .018, 9, 4, RD, 'Metal').at(0, -.22, .44)
-    b += tube([(0, -.24, .58), (0, -.27, .84), (0, -.27, 1.0)], [.05, .05, .062], 8, NV, 'Metal', (0, 0)) + torus(.056, .014, 8, 4, RD, 'Metal').at(0, -.27, .9)
+    b += cyl(.12, .3, 9, .03, NL, 'Metal').at(0, -.22, .3) + torus(.122, .018, 9, 3, RD, 'Metal').at(0, -.22, .44)
+    b += tube([(0, -.24, .58), (0, -.27, .84), (0, -.27, 1.0)], [.05, .05, .062], 8, NV, 'Metal', (0, 0)) + torus(.056, .014, 7, 3, RD, 'Metal').at(0, -.27, .9)
     for x, y, z, r in ((0, -.28, 1.07, .08), (.09, -.34, 1.15, .095), (-.05, -.4, 1.22, .08)): b += ball(r, 7, 5, '#eef0ff' if r > .08 else '#cfd4f0', 'Leaf', smooth=False).lumpy(r * .3, 9, x * 40 + 2).at(x, y, z)
     m.add('Body', b, (0, 0, .28))
     h = lathe([(.17, .6), (.2, .68), (.185, .82), (.1, .92), (0, .945)], 11, c, 'Leaf', sy=.95) # hood
@@ -96,10 +96,10 @@ def _(m):
     h += ball((.14, .1, .14), 10, 6, NV, 'Metal').at(0, .11, .75)
     for s in (1, -1):
         h += cyl(.058, .03, 10, .008, '#8a92c8', 'Metal').rot(x=-90, z=-s * 16).at(s * .066, .18, .785) + cyl(.044, .012, 9, 0, '#c8ff6a', 'Glow').rot(x=-90, z=-s * 16).at(s * .072, .208, .785)
-        h += cyl(.05, .07, 9, .01, RD, 'Metal').rot(x=-90, z=-s * 40).rot(x=-14).at(s * .07, .17, .665) + torus(.05, .01, 9, 4, BK, 'Metal').rot(x=90, z=-s * 40).at(s * .115, .225, .655)
+        h += cyl(.05, .07, 9, .01, RD, 'Metal').rot(x=-90, z=-s * 40).rot(x=-14).at(s * .07, .17, .665) + torus(.05, .01, 8, 3, BK, 'Metal').rot(x=90, z=-s * 40).at(s * .115, .225, .655)
     h += cyl(.035, .04, 8, .008, '#8a92c8', 'Metal').rot(x=-90).at(0, .19, .68)
     m.add('Head', h, (0, 0, .62))
-    can = cyl(.05, .15, 9, .01, '#dfe4f7', 'Metal') + torus(.051, .014, 9, 4, RD, 'Metal').at(0, 0, .08) + cyl(.022, .03, 6, 0, BK, 'Metal').at(0, 0, .15) + ball(.07, 7, 5, '#eef0ff', 'Leaf', smooth=False).lumpy(.02, 10, 3).at(.02, 0, .24)
+    can = cyl(.05, .15, 8, 0, '#dfe4f7', 'Metal') + torus(.051, .014, 8, 3, RD, 'Metal').at(0, 0, .08) + cyl(.022, .03, 6, 0, BK, 'Metal').at(0, 0, .15) + ball(.07, 7, 5, '#eef0ff', 'Leaf', smooth=False).lumpy(.02, 10, 3).at(.02, 0, .24)
     arm(m, 1, (.17, 0, .55), (.35, .08, .68), .05, .042, c, (.33, -.04, .52), .055, BK, role='Leaf', item=can.rot(x=-14, y=12).at(.36, .1, .67))
     arm(m, -1, (.17, 0, .55), (.26, .16, .34), .05, .042, c, (.29, .0, .42), .055, BK, role='Leaf')
     legs(m, .09, .27, .07, .055, dk, foot=(.08, .13, .08), fc=BK, role='Leaf', frole='Leaf')
@@ -145,7 +145,7 @@ def _(m):
             a = TAU * (i + .5 * r) / n; d = Vector((math.sin(a), math.cos(a), 0))
             if r in (2, 3) and d.y > .82: continue
             b += blade([d * R * .85 + Vector((0, 0, z + .04)), d * (R + .05) + Vector((0, 0, z - L * .4)), d * (R + .07) + Vector((0, 0, z - L))], [.05, .06, .0], .02, cs[(i * 3 + r) % 4], 'Leaf', up=d)
-    for x, y, z in ((.12, -.05, .66), (-.1, -.08, .64), (.02, -.12, .7)): b += blade([(x, y, z), (x * 1.5, y * 1.4, z + .1), (x * 2.2, y * 1.6, z + .17)], [.012, .03, 0], .012, '#6fae3a', 'Leaf', up=(0, 1, 0))
+    for x, y, z in ((.05, -.03, .58), (-.05, -.04, .57), (.01, -.06, .6)): b += blade([(x, y, z), (x * 2, y * 1.4, z + .13), (x * 4, y * 1.6, z + .24)], [.012, .03, 0], .012, '#6fae3a', 'Leaf', up=(0, 1, 0))
     b += ball((.12, .09, .09), 9, 6, BK, 'Leaf').at(0, .13, .47)
     b += eye((-.05, .2, .485), .042, c=WH, lid=.45, tilt=20, skin='#6a4a34', size=.42, side=-1, seg=8)
     m.add('Body', b, (0, 0, .12))
@@ -185,14 +185,14 @@ def _(m):
 
 
 def wheels(m, x, ys, r, w, hub, tyre=BK, n=12):
-    g = None
-    for y in ys:
+    """One part per wheel (WheelR1 is front right), so each can spin about its own axle."""
+    for i, y in enumerate(ys):
         q = lathe([(r * .84, -w / 2), (r, -w * .3), (r, w * .3), (r * .84, w / 2)], n, tyre, 'Metal') + lathe([(r * .55, 0), (r * .5, w * .58), (r * .2, w * .62)], 8, hub, 'Metal') + sum((ball(r * .08, 4, 3, BK, 'Metal').at(r * .36 * math.cos(a * 1.57), r * .36 * math.sin(a * 1.57), w * .6) for a in range(4)), None)
-        g = q.rot(y=90).at(x, y, r) + g
-    m.add('WheelR', g, (x, sum(ys) / len(ys), r), ''); m.add('WheelL', g.mirror(), (-x, sum(ys) / len(ys), r), '')
+        q = q.rot(y=90).at(x, y, r)
+        m.add(f'WheelR{i + 1}', q, (x, y, r), ''); m.add(f'WheelL{i + 1}', q.mirror(), (-x, y, r), '')
 
 
-@enemy('apc', 1.15, 'drive', wheels='each wheel spins about its own centre; Wheel* here are one side each')
+@enemy('apc', 1.15, 'drive')
 def _(m):
     # a sulking box on six wheels
     hull = [(-.62, .22), (.5, .22), (.68, .4), (.62, .56), (.42, .78), (-.6, .78), (-.68, .56)]
@@ -242,7 +242,7 @@ def _(m):
         for y in (-.58, -.2, .18, .56): g += lathe([(.17, 0), (.17, .03), (.12, .05), (.05, .055)], 10, lt, 'Metal').rot(y=90 * s).at(s * .61, y, .24) + ball(.045, 6, 4, tr, 'Metal').at(s * .665, y, .24)
         g += box(.3, 1.5, .05, .015, c, 'Metal').at(s * .5, -.02, .58) + sum((box(.31, .1, .055, 0, YE, 'Metal').at(s * .5, -.6 + .3 * i, .579) for i in range(5)), None)
         return g
-    m.add('WheelR', track(1), (.5, 0, .3), ''); m.add('WheelL', track(-1), (-.5, 0, .3), '')
+    m.add('TrackR', track(1), (.5, 0, .3), ''); m.add('TrackL', track(-1), (-.5, 0, .3), '')
     # turret with a face like a landlady
     t = ball((.44, .46, .26), 12, 7, c, 'Metal', p=2.7).at(0, -.08, 1.0) + torus(.36, .04, 14, 4, tr, 'Metal').at(0, -.08, .8)
     q = ball((.44, .46, .26), 12, 7, p=2.7).at(0, -.08, 1.0)

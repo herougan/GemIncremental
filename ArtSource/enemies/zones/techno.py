@@ -70,7 +70,7 @@ def _(m):
     m.add('Head', e, (0, 0, .5))
     t = None
     for i in range(14): # stragglers, spiralling back in from below
-        a = i * .95 + 2.6; q = i / 13
+        a = i * .95 + 3.7; q = i / 13
         t = cube((.4 * math.sin(a) * (.3 + .8 * q), .4 * math.cos(a) * (.3 + .8 * q), .03 + .7 * q), .03 + .035 * (i % 3) / 2, [OR, EN, ST][i % 3], 'Metal') + t
     m.add('Rotor', t, (0, 0, .4), 'Body')
 
@@ -98,7 +98,7 @@ def _(m):
     for s, tag in ((1, 'R'), (-1, 'L')): # stubby tracks
         g = plate([(-.26, .02), (-.2, 0), (.2, 0), (.28, .08), (.2, .2), (-.2, .2), (-.27, .12)], .13, .02, DK, 'Metal').rot(z=90).at(s * .2, 0, 0)
         g += sum((cyl(.055, .02, 8, .004, YE, 'Metal').rot(y=90 * s).at(s * .26, y, .1) for y in (-.14, .0, .14)), None) + sum((box(.14, .03, .02, 0, ST, 'Metal').at(s * .2, -.18 + .09 * i, .195) for i in range(5)), None)
-        m.add('Wheel' + tag, g, (s * .2, 0, .1), '')
+        m.add('Track' + tag, g, (s * .2, 0, .1), '')
     b = box(.32, .32, .28, .05, OR, 'Metal').at(0, 0, .2) + box(.33, .33, .04, .01, DK, 'Metal').at(0, 0, .3)
     # a hopper of stolen minerals, heaped
     b += box(.36, .24, .24, .03, EN, 'Metal', taper=1.2).at(0, -.2, .42) + box(.36, .22, .02, 0, DK, 'Metal').at(0, -.2, .645)
@@ -133,7 +133,8 @@ def _(m):
         b += q.rot(x=ly, y=lx).at(x, y, .66)
     m.add('Body', b, (0, 0, .12))
     b2 = None
-    for s, tag in ((1, 'R'), (-1, 'L')): m.add('Wheel' + tag, sum((cyl(.075, .05, 9, .014, DK, 'Metal').rot(y=90).at(s * .17 - .025, y, .075) + ball((.03, .025, .025), 5, 4, YE, 'Metal').at(s * .2, y, .075) for y in (.13, -.13)), None), (s * .17, 0, .075), '')
+    for s, tag in ((1, 'R'), (-1, 'L')):
+        for i, y in enumerate((.13, -.13)): m.add(f'Wheel{tag}{i + 1}', cyl(.075, .05, 9, .014, DK, 'Metal').rot(y=90).at(s * .17 - .025, y, .075) + ball((.03, .025, .025), 5, 4, YE, 'Metal').at(s * .2, y, .075), (s * .17, y, .075), '')
 
 
 @enemy('shield_projector', 1.08, 'glide', rotor='y')
@@ -238,6 +239,4 @@ def _(m):
     a = ball(.085, 8, 5, DK, 'Metal').at(-.52, .1, .8) + tube([(-.52, .1, .8), (-.76, .12, .92), (-.8, .34, .86)], [.05, .048, .045], 7, OR, 'Metal') + lathe([(0, 0), (.09, .0), (.11, .06), (.05, .17), (.045, .24), (.06, .25), (.045, .25), (.0, .2)], 10, '#d8f8ff', 'Metal').at(-.8, .38, .84) + lathe([(0, .012), (.093, .012), (.105, .06), (.07, .125)], 10, '#ff5fd0', 'Glow').scale(1.04, 1.04, 1).at(-.8, .38, .84) + ball(.03, 5, 4, '#ff9ae6', 'Glow').at(-.78, .38, 1.14) + ball(.02, 5, 4, '#ff9ae6', 'Glow').at(-.83, .37, 1.2)
     m.add('ArmL', a, (-.52, .1, .8))
     for s, tag in ((1, 'R'), (-1, 'L')):
-        g = None
-        for y, r in ((.42, .19), (-.4, .25)): g = (lathe([(r * .84, -.07), (r, -.04), (r, .04), (r * .84, .07)], 12, DK, 'Metal') + lathe([(r * .55, 0), (r * .5, .085), (r * .2, .095)], 9, YE, 'Metal')).rot(y=90 * s).at(s * .42, y, r) + g
-        m.add('Wheel' + tag, g, (s * .42, 0, .22), '')
+        for i, (y, r) in enumerate(((.42, .19), (-.4, .25))): m.add(f'Wheel{tag}{i + 1}', (lathe([(r * .84, -.07), (r, -.04), (r, .04), (r * .84, .07)], 12, DK, 'Metal') + lathe([(r * .55, 0), (r * .5, .085), (r * .2, .095)], 9, YE, 'Metal')).rot(y=90 * s).at(s * .42, y, r), (s * .42, y, r), '')

@@ -35,7 +35,7 @@ def _(m):
     for s in (1, -1): arm(m, s, (.31, .02, .32), (.4, .13, .24), .035, .03, gr, (.42, .0, .26), .055, '#f7ead0', role='Leaf', hrole='Leaf', thumb=False)
 
 
-@enemy('carrot_charger', .84, 'gallop')
+@enemy('carrot_charger', .68, 'gallop')
 def _(m):
     c, gr = '#ff7a1f', '#3f9a4a'
     # the whole vegetable is the battering ram: tip first, leaves streaming behind
@@ -46,7 +46,6 @@ def _(m):
     b += torus(.19, .028, 14, 4, '#e8f0ff', 'Leaf', sq=3).rot(x=84).at(0, .02, .49)
     b += blade([(.17, -.03, .58), (.25, -.12, .62), (.27, -.24, .6)], [.02, .035, .02], .015, '#e8f0ff', 'Leaf') + blade([(.17, -.03, .56), (.28, -.1, .54), (.33, -.2, .5)], [.02, .035, .02], .015, '#d5def2', 'Leaf')
     for s in (1, -1): b += eye((s * .1, .14, .575), .092, (0, 0), lid=.34, tilt=32, skin=dark(c, .2), size=.45, d=(s * .3, 1, .35), side=s)
-    for s in (1, -1): b += tube([(s * .05, .3, .555), (s * .1, .2, .665), (s * .15, .08, .69)], [.012, .02, .008], 5, dark(c, .45))
     for i, (dx, dz, L) in enumerate(((0, .1, .42), (.12, .06, .38), (-.12, .06, .38), (.07, -.05, .3), (-.08, .16, .34), (.05, .2, .3))):
         p = Vector((dx * .4, -.32, .52 + dz * .3)); d = Vector((dx, -1, dz * 1.6)).normalized()
         b += blade([p, p + d * L * .35, p + d * L * .7 + Vector((0, 0, .02)), p + d * L], [.02, .055, .065, 0], .025, [gr, '#6bbf4a', '#2f7d3a'][i % 3], 'Leaf')

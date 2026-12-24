@@ -12,25 +12,26 @@ def scarf(z, R, c, c2=None, y=0, tail=(.06, -.2, -.1), r=.045, sy=.9, side=1):
     return g
 
 
-@enemy('frostling', .62, 'hop')
+@enemy('frostling', .74, 'hop')
 def _(m):
-    c, lt, rd = '#3f63d8', '#8fb4ff', '#e8344a'
-    # a block of old blue ice under a slab of snow, teeth going
-    b = box(.46, .42, .44, .07, c, 'Ice').at(0, 0, .04)
-    b.map(lambda x, y, z: (x * (1 + .1 * (z - .2)), y * (1 + .1 * (z - .2)), z))
-    b.paint(lambda x, y, z, o: lt if abs(x) > .19 and abs(y) > .16 else (dark(c, .2) if z < .1 else None))
-    cap = lathe([(.24, .42), (.3, .44), (.3, .5), (.24, .57), (.1, .61), (0, .615)], 12, SNOW, 'Skin', p=3.2, phase=.5, sy=.92)
-    cap.map(lambda x, y, z: (x, y, z - (.075 * (.5 + .5 * math.sin(5 * math.atan2(y, x) + 1)) if z < .47 else 0)))
-    b += cap
-    for x, y, L in ((-.13, .21, .12), (.05, .225, .09), (.17, .2, .13), (-.23, .05, .1), (.24, -.05, .12)): b += cone(.028, L, 5, lt, 'Ice').rot(x=180).at(x, y, .44)
-    q = box(.46, .42, .44, .07).at(0, 0, .04)
-    b += eyes(q, .105, .3, .085, lid=.28, tilt=-10, skin='#2a3f9f', size=.42, sink=.2)
-    b += band(q, [(-.11, .025), (0, .03), (.11, .025)], [(-.11, -.035), (0, -.035), (.11, -.035)], (0, .15), '#141c4a', lift=.012)
-    for i in range(5): b += box(.034, .02, .026, 0, SNOW).at(-.08 + .04 * i, .218, .15) + box(.034, .02, .024, 0, SNOW).at(-.062 + .04 * i, .218, .116)
-    for s in (1, -1): b += cyl(.1, .07, 10, .02, rd, 'Leaf').rot(y=90 * s).at(s * .235, 0, .32) + cyl(.07, .03, 8, .008, '#ff7a8a', 'Leaf').rot(y=90 * s).at(s * .295, 0, .32)
-    b += tube(spline([(.26, 0, .4), (.24, 0, .58), (0, 0, .67), (-.24, 0, .58), (-.26, 0, .4)], 7), .022, 5, rd, 'Leaf')
-    m.add('Body', b)
-    for s in (1, -1): m.add('ArmR' if s > 0 else 'ArmL', tube([(s * .24, .08, .2), (s * .33, .14, .17), (s * .3, .24, .22)], [.032, .03, .028], 6, c, 'Ice') + ball((.05, .05, .05), 7, 5, rd, 'Leaf').at(s * .3, .26, .23), (s * .24, .08, .2))
+    c, lt, dk, rd = '#3f6fe8', '#9cc4ff', '#2746ad', '#ff4a5a'
+    # a cube of old ice, crowned with the crystals it grew overnight. You cannot freeze it; it brought a lolly
+    b = box(.46, .4, .4, .045, c, 'Ice').at(0, 0, .09)
+    b.map(lambda x, y, z: (x * (1.06 - .16 * (z - .1)), y * (1.06 - .16 * (z - .1)), z + .06 * x))
+    b.paint(lambda x, y, z, o: lt if abs(x) > .2 and abs(y) > .17 else (dk if z < .13 else None))
+    for x, y, h, r, lx, ly in ((-.02, -.03, .34, .085, 0, 4), (-.14, .02, .22, .065, -24, -4), (.12, -.02, .25, .07, 20, 2), (.05, .1, .14, .05, 10, -18), (-.08, -.12, .18, .055, -12, 22)):
+        q = lathe([(r, -.03), (r * 1.05, h * .5), (0, h)], 5, lt, 'Ice', smooth=False)
+        q.paint(lambda X, Y, Z, o: '#e8f4ff' if X > r * .1 else None)
+        b += q.rot(x=ly, y=lx).at(x, y, .47)
+    for s in (1, -1): b += blade([(s * .2, .2, .48), (s * .1, .23, .47), (0, .235, .47)], [.02, .04, .03], .03, SNOW, 'Ice', up=(0, 1, 0)) # snow on the brow
+    for x, L in ((-.17, .1), (-.06, .06), (.08, .08), (.18, .12)): b += cone(.024, L, 5, SNOW, 'Ice').rot(x=180).at(x, .215, .475)
+    q = box(.46, .4, .4, .045).at(0, 0, .09)
+    b += eyes(q, .105, .345, .085, lid=.3, tilt=16, skin=dk, size=.46, sink=.15)
+    b += mouth(q, .12, .08, .215, lift=.45, c='#141c4a', blocks=6, tc=SNOW)
+    m.add('Body', b, (0, 0, 0))
+    arm(m, 1, (.24, .04, .26), (.38, .14, .32), .035, .03, c, (.36, .04, .2), .05, dk, role='Ice', thumb=False, item=tube([(.38, .15, .3), (.385, .155, .44)], .012, 4, '#e8c08a', 'Ice') + plate([(-.055, 0), (.055, 0), (.055, .13), (.035, .17), (-.035, .17), (-.055, .13)], .06, .014, rd, 'Ice', edge='#ff8a5a').at(.385, .155, .42))
+    arm(m, -1, (.24, .04, .26), (.33, .12, .16), .035, .03, c, (.34, .02, .2), .05, dk, role='Ice', thumb=False)
+    legs(m, .11, .12, .05, .05, dk, foot=(.08, .11, .06), fc=lt, role='Ice', y=.02, footy=.02)
 
 
 @enemy('snow_hare', .72, 'gallop')
@@ -265,5 +266,5 @@ def _(m):
         return g
     serpent(m, path, lambda u: .17 + .05 * math.sin(math.pi * min(1, u * 1.6)) - .13 * max(0, u - .55) / .45, 11, lambda i: c if i % 2 else c2, bl, 9, deco=deco, per=2)
     # wings frozen half open; little use now but he will not be told
-    w = batwing(.62, .42, '#6a78f0', ice, 3, rise=.26, t=.02, role='Ice', brole='Ice', br=.026).rot(z=-24, y=-12)
+    w = batwing(.8, .56, '#7d8cff', ice, 3, rise=.36, t=.02, role='Ice', brole='Ice', br=.028).rot(z=-14, y=-14)
     m.both('Wing', w.at(.16, -.06, .98), (.16, -.06, .98), 'Seg3')
