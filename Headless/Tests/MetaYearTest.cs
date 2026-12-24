@@ -47,9 +47,9 @@ static class MetaYearTest
 		if (args.Contains("--when")) foreach ((string name, Year year) in new[] { ("Average", a), ("Light", l), ("Dedicated", d) }) Console.WriteLine($"{name}\n" + string.Join("\n", year.When));
 
 		double total = a.Prisms.Values.Sum();
-		t.That("Prisms for the average player: 1,300 to 1,700 a year", total >= 1300 && total <= 1700, total);
-		t.That("they trickle: no month below 60 or above a sixth of the year", Months(a.PrismsByDay).All(m => m >= 60 && m <= total / 6), string.Join(" ", Months(a.PrismsByDay)));
-		t.That("a first session's worth to spend", a.PrismsByDay[0] >= 8 && a.PrismsByDay[0] <= 30, a.PrismsByDay[0]);
+		t.That("Prisms for the average player: 500 to 650 a year, as the Architect is priced", total >= 500 && total <= 650, total);
+		t.That("they trickle: no month below 25 or above a fifth of the year", Months(a.PrismsByDay).All(m => m >= 25 && m <= total / 5), string.Join(" ", Months(a.PrismsByDay)));
+		t.That("a first session's worth to spend", a.PrismsByDay[0] >= 8 && a.PrismsByDay[0] <= 25, a.PrismsByDay[0]);
 		int gap = Gap(a.AchievementDays), late = Gap(l.AchievementDays);
 		t.That("an achievement about every other week at the least, all year", gap <= 16, gap);
 		t.That("every five weeks at the least for a light player", late <= 35, late);
@@ -234,7 +234,9 @@ static class MetaYearTest
 		page.AppendLine("| Dust, rounds' worth | " + string.Join(" | ", Months(a.DustByDay).Select(m => m.ToString("N0"))) + " |");
 		page.AppendLine("| Achievements done | " + string.Join(" | ", Enumerable.Range(0, 12).Select(m => a.AchievementDays.Count(d => d / 30 == m))) + " |");
 		page.AppendLine();
-		page.AppendLine($"First session: {a.PrismsByDay[0]:0} Prisms, {a.GemsByDay[0]:0} gems. End of week one: {a.PrismsByDay.Take(7).Sum():0} Prisms, {a.GemsByDay.Take(7).Sum():0} gems.");
+		page.AppendLine("The forges' own year model (`Headless/Tests/ForgesYearTest.cs`) prices the Architect for about 14 Prisms on day 1, 40 by day 7, 90 by day 30, 235 by day 120 and 560 by day 365.");
+		page.AppendLine();
+		page.AppendLine($"First day: {a.PrismsByDay[0]:0} Prisms, {a.GemsByDay[0]:0} gems. End of week one: {a.PrismsByDay.Take(7).Sum():0} Prisms, {a.GemsByDay.Take(7).Sum():0} gems.");
 		page.AppendLine();
 		page.AppendLine("## Three players");
 		page.AppendLine();

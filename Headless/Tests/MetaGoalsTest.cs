@@ -20,6 +20,7 @@ static class MetaGoalsTest
 		QuestDays();
 		HalfWeeks();
 		Achieving();
+		Counting();
 		Bestiary();
 		return t.Failed;
 	}
@@ -62,7 +63,7 @@ static class MetaGoalsTest
 			case "offline": p.GoldRate = 100; p.Wait(1); Game.Offline.Collect(); break;
 			case "gems": p.Grant("ruby", GrantReason.Mulligan); break;
 			case "most_socketed": p.Gems[0].Runes.Add("rune"); break;
-			case "research_running": p.Buy(ForgeId.Research); break;
+			case "research_started": p.Buy(ForgeId.Research); break;
 			case "goals" when key == "goals:day":
 				Goal quest = Game.Quests.Daily.FirstOrDefault(q => !q.Claimed);
 				if (quest == null) { p.Wait(24); break; }
@@ -308,6 +309,30 @@ static class MetaGoalsTest
 		t.That("each pays exactly what it says, once", again == 0 && Money(CurrencyKind.Prism) - prisms == AchievementTable.All.Sum(a => a.Prisms) && p.Granted[GrantReason.Achievement] - gems == AchievementTable.All.Count(a => a.GemTier > 0));
 		t.That("a stranger's goal is refused", !Game.Achievements.Claim(new Goal { Id = "rounds.1", Target = 0 }));
 		Console.WriteLine($"  {all.Count} achievements, {AchievementTable.All.Sum(a => a.Prisms)} Prisms and {AchievementTable.All.Count(a => a.GemTier > 0)} gems in all");
+	}
+
+	/// <summary>The things no event says outright.</summary>
+	static void Counting()
+	{
+		Pretend p = new Pretend("counting").Boot();
+		Tally tally = MetaSystems.Tally;
+		ForgeNode node = p.Nodes[ForgeId.Foundry][0], hidden = new() { Id = "ruby", ValueAt = _ => 0 };
+		node.Level = 10;
+		GameEvents.RaiseForgeBought(Game.Forges[ForgeId.Foundry], node);
+		node.Level = 13;
+		GameEvents.RaiseForgeBought(Game.Forges[ForgeId.Foundry], node);
+		hidden.Level = 4;
+		GameEvents.RaiseForgeBought(Game.Forges[ForgeId.GemCutter], hidden);
+		t.That("ten levels at once count as ten, and a line the forge doesn't list counts too", tally["forge:Foundry"] == 13 && tally["forge:GemCutter"] == 4 && tally["forge"] == 17 && tally["forges_used"] == 2);
+
+		ResearchProject Project() => new() { Node = p.Nodes[ForgeId.Research][0] };
+		p.Projects.Add(Project()); p.Projects.Add(Project());
+		p.Tick(); p.Tick();
+		bool two = tally["research_started"] == 2;
+		p.Projects.RemoveAt(0); GameEvents.RaiseForgeBought(Game.Forges[ForgeId.Research], p.Nodes[ForgeId.Research][0]);
+		p.Projects.Add(Project());
+		p.Boot();
+		t.That("research counts when it's started, not when it's done, and not again after a restart", two && MetaSystems.Tally["research_started"] == 3, MetaSystems.Tally["research_started"]);
 	}
 
 	static void Bestiary()

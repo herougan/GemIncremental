@@ -57,7 +57,12 @@ namespace GemTD
 			save.Tick(seconds);
 		}
 
-		public static void SaveNow() => save?.SaveNow();
+		public static void SaveNow()
+		{
+			if (save == null) return;
+			if (save.IsReady) Tally.Look(); // Whatever happened since the last tick.
+			save.SaveNow();
+		}
 	}
 
 	/// <summary>The one component the meta side needs in the scene.</summary>

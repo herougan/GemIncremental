@@ -92,8 +92,13 @@ namespace GemTD
 				Add("levels", Math.Max(1, gem.Level - before));
 				Best("top_level", gem.Level);
 			};
-			GameEvents.ForgeBought += (forge, node) => { Add("forge"); Add($"forge:{forge.Id}"); Look(); };
-			GameEvents.RuneCrafted += rune => { Add("runes"); Best("rune_rarity", rune.Rarity + 1); };
+			GameEvents.ForgeBought += Bought;
+			GameEvents.RuneCrafted += rune =>
+			{
+				Add("runes");
+				Best("rune_rarity", rune.Rarity + 1);
+				Used(ForgeId.Runeforge, 1); // Crafting is what that forge is for.
+			};
 			GameEvents.RockPlaced += _ => { Add("rocks"); Best("most_rocks", Game.Board?.RocksPlaced ?? 0); };
 			GameEvents.FrozenChanged += frozen => { if (!frozen) return; Add("freezes"); Best("round_freezes", ++freezes); };
 			GameEvents.Defeated += () => { defeatedAt = roundStarted; Add("defeats"); };
@@ -224,18 +229,36 @@ namespace GemTD
 				Best("most_socketed", socketed);
 				Best("board_slots", Game.Inventory.BoardSlots);
 			}
-			if (Game.Research != null) Best("research_running", Game.Research.Running.Count);
-
-			int opened = 0;
-			foreach (KeyValuePair<ForgeId, IForge> forge in Game.Forges)
+			if (Game.Research != null)
 			{
-				double total = 0;
-				foreach (ForgeNode node in forge.Value.Nodes) total += node.Level;
-				if (forge.Key == ForgeId.Runeforge) total += this["runes"]; // Crafting is what that forge is for.
-				if (total > 0) opened++;
-				Best($"forge_level:{forge.Key}", total);
+				// The lab only speaks up when a project is done. What was started is what's in the queue now, plus what has left it since.
+				int queued = Game.Research.Running.Count;
+				if (queuedBefore >= 0) Add("research_started", queued - queuedBefore + researched);
+				queuedBefore = queued;
+				researched = 0;
 			}
-			Best("forges_used", opened);
+		}
+
+		int queuedBefore = -1, researched;
+
+		void Bought(IForge forge, ForgeNode node)
+		{
+			if (forge.Id == ForgeId.Research) researched++;
+			// One purchase can be ten levels, and the event doesn't say. The forge's own list isn't asked either: the Gem Cutter's leaves most of its lines out.
+			string key = $"level:{forge.Id}:{node.Id}";
+			double before = this[key];
+			Best(key, node.Level);
+			double levels = this[key] - before;
+			Add("forge", levels);
+			Used(forge.Id, levels);
+			Look();
+		}
+
+		void Used(ForgeId forge, double levels)
+		{
+			string key = $"forge:{forge}";
+			if (this[key] <= 0 && levels > 0) Add("forges_used");
+			Add(key, levels);
 		}
 
 		#endregion Listening
@@ -253,7 +276,8 @@ namespace GemTD
 			levels.Clear();
 			onBoard.Clear();
 			roundStarted = defeatedAt = -1;
-			leaks = stageLeaks = stageRounds = freezes = 0;
+			leaks = stageLeaks = stageRounds = freezes = researched = 0;
+			queuedBefore = -1;
 			Changed?.Invoke(null);
 		}
 

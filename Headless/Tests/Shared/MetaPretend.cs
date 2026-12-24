@@ -165,7 +165,7 @@ namespace MetaTests
 				Dictionary<string, Func<object[], object>> answers = new()
 				{
 					["Id"] = _ => id, ["Nodes"] = _ => Nodes[id], ["IsUnlocked"] = _ => true, ["Cost"] = _ => (ddouble)1, ["Affordable"] = _ => 1,
-					["QueueSlots"] = _ => 2, ["Running"] = _ => Projects, ["Duration"] = _ => TimeSpan.FromHours(4),
+					["QueueSlots"] = _ => 3, ["Running"] = _ => Projects, ["Duration"] = _ => TimeSpan.FromHours(4),
 					["Runes"] = _ => RuneBag, ["RuneCapacity"] = _ => 40, ["CraftCost"] = _ => (ddouble)1,
 				};
 				if (id == ForgeId.Research) Game.Forges[id] = Game.Research = Fake.Of<IResearchLab>(answers);

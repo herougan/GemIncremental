@@ -43,19 +43,21 @@ namespace GemTD
 
 		#region Rewards
 
-		/// <summary>By kind: fighting pays gold, building pays dust, and the odd one out pays a gem or a Prism.</summary>
+		// Prisms are counted out by the week: the Architect's prices (Game/Forges) assume some 550 to 600 a year from everywhere.
+
+		/// <summary>By kind: fighting pays gold, building pays dust, and the odd one out pays a gem every other day.</summary>
 		public static List<Reward> DailyRewards(QuestKind kind, int day) => kind switch
 		{
 			QuestKind.Fight => new() { Rewards.GoldMinutes(20) },
 			QuestKind.Build => new() { Rewards.DustRounds(10) },
-			_ => new() { day % 2 == 0 ? Rewards.FittingGem(-1) : Rewards.Prisms(1) },
+			_ => new() { day % 2 == 0 ? Rewards.FittingGem(-1) : Rewards.DustRounds(12) },
 		};
 
 		public static List<Reward> WeeklyRewards(QuestKind kind) => kind switch
 		{
-			QuestKind.Fight => new() { Rewards.Prisms(3), Rewards.GoldMinutes(90) },
-			QuestKind.Build => new() { Rewards.Prisms(3), Rewards.DustRounds(45) },
-			_ => new() { Rewards.Prisms(2), Rewards.FittingGem() },
+			QuestKind.Fight => new() { Rewards.Prisms(1), Rewards.GoldMinutes(90) },
+			QuestKind.Build => new() { Rewards.Prisms(1), Rewards.DustRounds(45) },
+			_ => new() { Rewards.Prisms(1), Rewards.FittingGem() },
 		};
 
 		#endregion Rewards
@@ -135,7 +137,7 @@ namespace GemTD
 			yield return Wild("daily_gems", "Gem of the Day", "daily", "Claim {0} daily gems", "daily", 4, () => DaysLeft >= 6);
 			yield return Wild("errands", "Errand Runner", "quest", "Finish {0} daily quests", "goals:day", 8, () => DaysLeft >= 6);
 			yield return Wild("offline", "While You Were Out", "offline", "Collect offline earnings {0} times", "offline", 4, () => DaysLeft >= 6 && Did("offline"));
-			yield return Build("research", "Do Your Homework", "forge_research", "Start {0} research projects", "forge:Research", 2, () => DaysLeft >= 6 && CanResearch(2));
+			yield return Build("research", "Do Your Homework", "forge_research", "Start {0} research projects", "research_started", 2, () => DaysLeft >= 6 && CanResearch(2));
 
 			#endregion Wild
 		}
@@ -207,7 +209,7 @@ namespace GemTD
 			Game.Runeforge != null && Game.Runeforge.CraftCost <= Affordable(CurrencyKind.Dust) && Game.Runeforge.RuneCapacity - Game.Runeforge.Runes.Count >= count;
 
 		static bool CanResearch(double count) =>
-			Game.Research != null && Game.Research.QueueSlots > Game.Research.Running.Count
+			Game.Research != null && Game.Research.QueueSlots - Game.Research.Running.Count >= count
 			&& Game.Research.Nodes.Count(n => Game.Research.IsUnlocked(n) && !n.IsMaxed && Game.Research.Duration(n).TotalHours <= 24 && Game.Research.Cost(n) <= Affordable(CurrencyKind.Dust)) >= count;
 
 		/// <summary>Levels still open for enemies already met.</summary>

@@ -7,7 +7,7 @@ namespace GemTD
 	/// <summary>
 	/// The year of daily gems. Four rhythms laid over each other, so no two weeks are quite alike:
 	///  - every day a gem, new to the player whenever there's one left to show;
-	///  - a seven-step week that ends in a fine gem and Prisms;
+	///  - a seven-step week that ends in a fine gem and a Prism;
 	///  - a moon every fourth week, with a gem a whole tier ahead, and a name of its own;
 	///  - once a calendar month, that month's birthstone, in the finest cut the player can use.
 	/// And each calendar week leans towards one element.
@@ -33,25 +33,25 @@ namespace GemTD
 			new() { DustRounds = 6 },
 			new() { GoldMinutes = 20 },
 			new() { DustRounds = 9 },
-			new() { Prisms = 3, Big = true, Name = "Seventh day" },
+			new() { Prisms = 1, Big = true, Name = "Seventh day" },
 		};
 
 		/// <summary>Instead of every fourth seventh day. After the thirteenth they start again.</summary>
 		public static readonly Step[] Moons =
 		{
-			new() { Prisms = 8, Big = true, Above = 1, Name = "Kindling Moon" },
-			new() { Prisms = 8, Big = true, Above = 1, Name = "Pebble Moon" },
-			new() { Prisms = 9, Big = true, Above = 1, Name = "Sprout Moon" },
-			new() { Prisms = 9, Big = true, Above = 1, Name = "Lantern Moon" },
-			new() { Prisms = 10, Big = true, Above = 1, Name = "Honey Moon" },
-			new() { Prisms = 10, Big = true, Above = 1, Name = "Tide Moon" },
-			new() { Prisms = 11, Big = true, Above = 1, Name = "Gilded Moon" },
-			new() { Prisms = 11, Big = true, Above = 1, Name = "Frost Moon" },
-			new() { Prisms = 12, Big = true, Above = 1, Name = "Attic Moon" },
-			new() { Prisms = 12, Big = true, Above = 1, Name = "Copper Moon" },
-			new() { Prisms = 13, Big = true, Above = 1, Name = "Mirror Moon" },
-			new() { Prisms = 13, Big = true, Above = 1, Name = "Ember Moon" },
-			new() { Prisms = 20, Big = true, Above = 1, Name = "Whole-Year Moon" },
+			new() { Prisms = 3, Big = true, Above = 1, Name = "Kindling Moon" },
+			new() { Prisms = 3, Big = true, Above = 1, Name = "Pebble Moon" },
+			new() { Prisms = 3, Big = true, Above = 1, Name = "Sprout Moon" },
+			new() { Prisms = 3, Big = true, Above = 1, Name = "Lantern Moon" },
+			new() { Prisms = 4, Big = true, Above = 1, Name = "Honey Moon" },
+			new() { Prisms = 4, Big = true, Above = 1, Name = "Tide Moon" },
+			new() { Prisms = 4, Big = true, Above = 1, Name = "Gilded Moon" },
+			new() { Prisms = 4, Big = true, Above = 1, Name = "Frost Moon" },
+			new() { Prisms = 5, Big = true, Above = 1, Name = "Attic Moon" },
+			new() { Prisms = 5, Big = true, Above = 1, Name = "Copper Moon" },
+			new() { Prisms = 5, Big = true, Above = 1, Name = "Mirror Moon" },
+			new() { Prisms = 5, Big = true, Above = 1, Name = "Ember Moon" },
+			new() { Prisms = 8, Big = true, Above = 1, Name = "Whole-Year Moon" },
 		};
 
 		public const int DaysPerMoon = 28;
@@ -81,7 +81,7 @@ namespace GemTD
 			new[] { "turquoise", "tanzanite", "zircon" },
 		};
 
-		public const int BirthstonePrisms = 2;
+		public const int BirthstonePrisms = 1;
 
 		static readonly ElementType[] elements =
 		{
