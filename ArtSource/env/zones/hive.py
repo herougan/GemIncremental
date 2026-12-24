@@ -34,7 +34,7 @@ def build():
     flower7 = [(0, 0)] + [(.262 * math.cos(math.radians(a)), .262 * math.sin(math.radians(a))) for a in range(0, 360, 60)]
     def tile(seed, wells=()):
         rnd = random.Random(seed)
-        out = ground('#e2a04c', '#d99542', seed, bumps=0, joint='#b87434', sides='#7a4434', n=1, seam=.02).at(0, 0, -.012)
+        out = ground('#e2a04c', '#d99542', seed, bumps=0, joint='#c98a42', sides='#7a4434', n=1, seam=.02).at(0, 0, -.012)
         for i, c in enumerate(cells(.146, flower7)):
             tone = mix(HONEY, HONEY2, rnd.random())
             if i in wells: out += prism(c, -.03, -.004, GLOW, 'Glow', .02, top='#ffc84d', edge='#ffdf8f', skirt=False)
@@ -44,11 +44,11 @@ def build():
     P['floor_2'] = tile(2, (4,)) + ball(.035, '#ffd98c', 'Wax', 0).at(-.1, -.12, .01)
     P['floor_3'] = tile(3, (2, 3))
     rnd = random.Random(5)
-    lump = block(WAX, WAX2, lip=dark(WAX2, .1), lip_h=.14, edge='#d98a3a', alt='#874c36', bumps=.0, n=1, mat='Wax', top_mat='Wax')
+    lump = block(WAX, WAX2, lip=dark(WAX2, .1), lip_h=.14, edge='#a8623c', alt='#874c36', bumps=.0, n=1, mat='Wax', top_mat='Wax')
     def humps(seed, glow):
         r2, out = random.Random(seed), Part()
         for i, (x, y) in enumerate([(-.27, -.24), (.02, -.27), (.3, -.22), (-.13, .01), (.16, .02), (-.28, .27), (.02, .28), (.31, .27)]):
-            h, c = r2.uniform(.02, .16), mix(WAX2, '#96573a', r2.random())
+            h, c = r2.uniform(.02, .16), mix(WAX2, r2.choice(('#96573a', '#b4703a')), r2.random())
             if i in glow: out += prism(ngon(6, .15, 30), 0, h, c, 'Wax', .03, top='#5a2a12').at(x, y) + prism(ngon(6, .1, 30), h - .02, h + .014, GLOW, 'Glow', .012, top='#ffc84d').at(x, y)
             else: out += prism(ngon(6, .15, 30), 0, h, c, 'Wax', .03).at(x, y)
         return out.at(0, 0, WALL_TOP)

@@ -19,6 +19,8 @@ namespace GemTD
 		const double Scenery = 0.45;
 		/// <summary>Below this share of its health the Core shows its cracks.</summary>
 		const double Cracked = 0.35;
+		/// <summary>Lamps are lit per vertex and every one costs, so only the few nearest the path are.</summary>
+		const int Lamps = 4;
 
 		Board board;
 		Transform map;
@@ -54,6 +56,7 @@ namespace GemTD
 			string[] floors = Variants(zone, "floor", 3), walls = Variants(zone, "wall", 2);
 			string[] props = Enumerable.Range(1, 9).Select(i => $"prop_{i}").Where(p => ModelLibrary.Exists($"Art/Env/{zone}/{p}")).ToArray();
 
+			List<Transform> scenery = new();
 			foreach (TileData tile in board.Map.AllTiles())
 			{
 				Vector3 at = board.TileToWorld(tile.Position);
@@ -61,7 +64,7 @@ namespace GemTD
 				{
 					case TileType.Wall:
 						Piece(zone, Pick(walls, random), at, random.Next(4) * 90, new Vector3(1, WallTop - SlabBottom, 1), WallTop, WallTint);
-						if (props.Length > 0 && random.NextDouble() < Scenery) Prop(zone, props[random.Next(props.Length)], at, random);
+						if (props.Length > 0 && random.NextDouble() < Scenery) scenery.Add(Prop(zone, props[random.Next(props.Length)], at, random));
 						break;
 					case TileType.Buildable:
 						Piece(zone, "buildable", at, 0, new Vector3(0.94f, PlotTop - SlabBottom, 0.94f), PlotTop, PlotTint);
@@ -71,6 +74,8 @@ namespace GemTD
 						break;
 				}
 			}
+
+			PlaceLamps(zone, scenery);
 
 			foreach (IReadOnlyList<Vector2Int> route in board.Routes)
 			{
@@ -131,7 +136,23 @@ namespace GemTD
 			return holder.gameObject;
 		}
 
-		void Prop(string zone, string prop, Vector3 at, System.Random random)
+		/// <summary>What gives light in this zone (candles in the attic, tubes in the laboratory) does, where it's close enough to the path to be seen doing it.</summary>
+		void PlaceLamps(string zone, List<Transform> scenery)
+		{
+			ZonePalette palette = ZonePalette.Get(zone);
+			if (string.IsNullOrEmpty(palette.LampProp) || VisualSettings.Quality == VisualQuality.Low) return;
+			List<Vector3> path = board.Routes.SelectMany(r => r).Select(board.TileToWorld).ToList();
+			foreach (Transform prop in scenery.Where(p => p.gameObject.name == palette.LampProp).OrderBy(p => path.Min(tile => (tile - p.position).magnitude)).Take(Lamps))
+			{
+				Light lamp = Child("Lamp", prop, prop.position + new Vector3(0, 0.9f, 0)).gameObject.AddComponent<Light>();
+				lamp.type = LightType.Point;
+				lamp.color = palette.Lamp;
+				lamp.range = 4;
+				lamp.intensity = 2;
+			}
+		}
+
+		Transform Prop(string zone, string prop, Vector3 at, System.Random random)
 		{
 			Vector3 spot = new Vector3(at.x + (float)(random.NextDouble() - 0.5) * 0.2f, WallTop, at.z + (float)(random.NextDouble() - 0.5) * 0.2f);
 			Transform holder = Child(prop, map, spot);
@@ -140,6 +161,7 @@ namespace GemTD
 			float scale = 0.85f + (float)random.NextDouble() * 0.3f;
 			holder.localScale = new Vector3(scale, scale, scale);
 			ModelLibrary.Env(zone, prop, holder);
+			return holder;
 		}
 
 		static Transform Child(string name, Transform parent, Vector3 at)
