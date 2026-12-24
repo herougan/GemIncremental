@@ -1,7 +1,7 @@
 // Films real fights for a page that plays them back with the real models: where every enemy was, what hit
 // it, and when. The whole game runs as it does in the scene; only the drawing is left to the page.
 //   Headless/run.sh ReplayTest content <file>      the names and descriptions of everything, as JSON
-//   Headless/run.sh ReplayTest record <folder> <Assets/Resources> <name:round:slots:rich:seconds>...
+//   Headless/run.sh ReplayTest record <folder> <Assets/Resources> <name:round:slots:rich:seconds[:photograph the interface at]>...
 // Without arguments it films a few seconds and checks the film.
 using System;
 using System.Collections.Generic;
@@ -11,6 +11,7 @@ using System.Linq;
 using System.Text;
 using GemTD;
 using GemTD.UI;
+using Headless;
 using TowerDefence.Entity.Skills.Buffs;
 using TowerDefence.Map;
 using TowerDefence.Stats;
@@ -34,12 +35,15 @@ static class ReplayTest
 		if (args.Length == 2 && args[0] == "content") { File.WriteAllText(args[1], Content()); return 0; }
 		if (args.Length >= 4 && args[0] == "record")
 		{
+			UiAssets.Loader = path => File.Exists(Path.Combine(args[2], path + ".png")) ? new Texture2D { name = path } : null;
 			foreach (string scene in args.Skip(3))
 			{
 				string[] part = scene.Split(':');
 				double Number(int i) => double.Parse(part[i], CultureInfo.InvariantCulture);
+				photograph = part.Length > 5 ? Number(5) : -1;
 				string film = Film(args[2], (int)Number(1), (int)Number(2), Number(3), Number(4), out string said);
 				File.WriteAllText(Path.Combine(args[1], $"film_{part[0]}.json"), film);
+				foreach (var (screen, html) in photographs) File.WriteAllText(Path.Combine(args[1], $"ui_{part[0]}{screen}.html"), html);
 				Console.WriteLine($"{part[0]}: {said}, {film.Length / 1024} KB");
 			}
 			Play.Forget();
@@ -50,6 +54,30 @@ static class ReplayTest
 		Play.T("a fight can be filmed", sample.Contains("\"enemies\":[{") && sample.Contains("\"hits\":[["), told);
 		Play.T("and nothing went wrong in it", Play.Faults.Count == 0, Play.FaultList);
 		return Play.Bad;
+	}
+
+	/// <summary>When to write down the interface as HTML too, in seconds into the film, and what each screen was.</summary>
+	static double photograph = -1;
+	static readonly Dictionary<string, string> photographs = new();
+
+	static void Photograph()
+	{
+		GameUi app = Play.App;
+		while (app.Cards.Showing) app.Cards.Close();
+		void Take(string name) { app.Flush(); UiSim.Pass(app.App, 300); photographs[name] = UiSim.Html(app.App); }
+		void Sheet(string name, Sheet sheet) { app.Open(sheet); Take("_" + name); }
+		Take("");
+		Sheet("gem", new GemSheet(Game.Inventory.OnBoard.OrderByDescending(g => g.Def.Tier).First()));
+		Sheet("gems", new GemsSheet());
+		Sheet("fuse", new FuseSheet());
+		Sheet("forges", new ForgesSheet());
+		Sheet("foundry", ForgesSheet.For(ForgeId.Foundry));
+		Sheet("research", ForgesSheet.For(ForgeId.Research));
+		Sheet("goals", new GoalsSheet());
+		Sheet("bestiary", new BestiarySheet());
+		Sheet("collection", new CollectionSheet());
+		app.Close();
+		UiSim.Pass(app.App, 300);
 	}
 
 	sealed class Track
@@ -116,12 +144,18 @@ static class ReplayTest
 		void Lost() { beats.Add($"[{tick},\"lost\"]"); over = true; }
 		GameEvents.HitLanded += Hit; GameEvents.LineFired += Line; GameEvents.AreaStruck += Area; GameEvents.EnemyKilled += Death; GameEvents.EnemyLeaked += Leak; GameEvents.RoundCleared += Cleared; GameEvents.Defeated += Lost;
 
+		photographs.Clear();
+		Play.App.Splash.Dismiss();
 		Game.Run.StartRun();
 		int wave = -1;
 		double tail = 0;
 		for (int sample = 0; sample < seconds * PerSecond && tail < 2.5; sample++)
 		{
 			tick = sample * 5;
+			if (photograph >= 0 && sample == (int)(photograph * PerSecond))
+			{
+				Photograph();
+			}
 			foreach (EnemyUnit unit in EnemyField.Units)
 			{
 				if (unit.HasLeft) continue;
