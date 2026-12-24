@@ -20,7 +20,7 @@ static class PlaySeamsTest
 	static int Main(string[] args)
 	{
 		Shows = false;
-		(string, Action)[] cases = { ("wipe", Wiping), ("import", Importing), ("background", Background), ("guide", Guiding), ("farm", FarmingAZone), ("fingers", Fingers), ("clock", WrongClock), ("days", Days), ("huge", Huge), ("chance", SecondChance) };
+		(string, Action)[] cases = { ("wipe", Wiping), ("import", Importing), ("background", Background), ("guide", Guiding), ("farm", FarmingAZone), ("fingers", Fingers), ("clock", WrongClock), ("days", Days), ("huge", Huge), ("chance", SecondChance), ("splash", Splashes) };
 		foreach ((string name, Action test) in cases)
 		{
 			if (args.Length > 0 && !args.Contains(name)) continue;
@@ -259,6 +259,38 @@ static class PlaySeamsTest
 			Close(); Open();
 			T($"round {round}: and saves", Run.BestRound >= round && Game.Wallet.Get(CurrencyKind.Gold).IsFinite);
 		}
+	}
+
+	/// <summary>The painted pictures, which every other test goes without: they come first, and what waits behind them isn't lost.</summary>
+	static void Splashes()
+	{
+		Func<string, Texture2D> none = UiAssets.Loader;
+		UiAssets.Loader = path => path.StartsWith("Splash/") ? new Texture2D { name = path } : null;
+		UiAssets.Forget();
+		NewDevice(4);
+		Deep.Place(90, slots: 10, rich: 500);
+		Regular player = new();
+		player.Spend(0.3);
+		player.Turn();
+		player.Play(120);
+		Away(TimeSpan.FromHours(20));
+		T("the title comes up when the game opens", App.Splash.Showing && !App.Cards.Showing);
+		Pass(6);
+		T("goes by itself, and the night's earnings come after it", !App.Splash.Showing && App.Cards.Name == "offline", App.Cards.Name);
+		Tap("Collect", App.Cards.Layer); Pass(1); Tap("Take it", App.Cards.Layer); Pass(1);
+		bool seen = false;
+		for (int i = 0; i < 3000 && !seen; i++)
+		{
+			if (App.Cards.Name != null && App.Cards.Name.StartsWith("zone")) { Tap(Buttons(App.Cards.Layer).First(b => b.ClassListContains("btn--go"))); seen = App.Splash.Showing; T("the next zone is shown when they go there", seen && Says("Orchard Uprising", App.Splash.Layer)); break; }
+			player.Turn(); Pass(1);
+		}
+		GameEvents.RaiseDefeated();
+		Pass(1);
+		App.Splash.Dismiss();
+		Pass(1);
+		T("and leaves the game as it was", !App.Splash.Showing && seen);
+		UiAssets.Loader = none;
+		UiAssets.Forget();
 	}
 
 	static void SecondChance()

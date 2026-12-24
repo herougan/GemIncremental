@@ -79,7 +79,7 @@ static class PlayRulesTest
 		{
 			foreach (ForgeNode node in forge.Nodes.ToList())
 			{
-				if (forge is IGemCutter && GemLibrary.TryGet(node.Id, out _)) continue; // masteries below
+				if (node.IsMaxed || forge is IGemCutter && GemLibrary.TryGet(node.Id, out _)) continue; // masteries below
 				tried++;
 				string where = $"{forge.Name}, {node.Name} ('{node.EffectAt(node.Level + 1)}')";
 				if (!forge.IsUnlocked(node)) { Fault(where + " isn't open near the end of the first World"); continue; }
@@ -142,12 +142,6 @@ static class PlayRulesTest
 			}
 			return null;
 		}
-		string Hits(Func<Damage, bool> _, Func<EnemyUnit> enemy)
-		{
-			EnemyUnit unit = enemy();
-			if (unit == null) return null; // nobody of that kind about; the next check has them
-			return null;
-		}
 		bool All(GemInstance gem) => true;
 		bool Beside(GemInstance gem) => Share.BesideRock(gem) > 0;
 		double slots = Game.NodeValue(forge.Id, node.Id);
@@ -172,7 +166,7 @@ static class PlayRulesTest
 			case "offline_cap": return Offline.Cap == TimeSpan.FromHours(Balance.OfflineCapHours + now) ? null : "cap " + Offline.Cap;
 			case "rune_capacity": return Game.Runeforge.RuneCapacity == RuneTable.StartingCapacity + (int)now ? null : "capacity";
 			case "desk": return Game.Research.Desks == 1 + (int)now ? null : "desks";
-			default: return null; // what depends on a kill, a hit or a round is Fights' business
+			default: return null; // what depends on a kill, a hit or a round is tried in ForgesEffectsTest
 		}
 	}
 
@@ -270,7 +264,7 @@ static class PlayRulesTest
 		T("no fifth gem goes down", Game.Inventory.OnBoard.Count() == 4);
 		T("and none goes back into a full storage", !Game.Board.Store(Game.Inventory.OnBoard.First()) && Game.Inventory.Stored.Count() == 12 && Game.Inventory.Overflow.Count == 15);
 		Look();
-		Game.Wallet.Add(CurrencyKind.Prism, 700);
+		Game.Wallet.Add(CurrencyKind.Prism, 2000);
 		IForge architect = Game.Forges[ForgeId.Architect];
 		foreach (string id in new[] { "slots", "storage", "rocks" }) { ForgeNode node = architect.Nodes.First(n => n.Id == id); while (architect.Buy(node)) { } }
 		foreach (GemInstance gem in Game.Inventory.All.ToList()) if (!gem.OnBoard && plots.Any(p => Game.Board.GemAt(p) == null)) Game.Board.Place(gem, plots.First(p => Game.Board.GemAt(p) == null));
