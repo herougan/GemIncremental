@@ -96,6 +96,9 @@ namespace GemTD
 
 		#region The hit
 
+		// A Damage with no Target is a damage-per-second readout asking what a hit is worth in general, so
+		// anything about the enemy answers 0 to it.
+
 		public static double IsBig(GemInstance gem, Damage hit)
 		{
 			EnemyDef def = EnemyFactory.DefOf(hit.Target);
@@ -115,7 +118,7 @@ namespace GemTD
 		}
 
 		public static double IsWounded(GemInstance gem, Damage hit) => HealthLeft(hit.Target) < WoundedBelow ? 1 : 0;
-		public static double IsUnhurt(GemInstance gem, Damage hit) => HealthLeft(hit.Target) >= 0.999 ? 1 : 0;
+		public static double IsUnhurt(GemInstance gem, Damage hit) => hit.Target != null && HealthLeft(hit.Target) >= 0.999 ? 1 : 0;
 
 		public static double HitsWeakness(GemInstance gem, Damage hit)
 		{

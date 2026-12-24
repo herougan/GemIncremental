@@ -251,6 +251,16 @@ static class ForgesYearTest
 		List<int> openings = news.Keys.ToList(); int gap = openings.Zip(openings.Skip(1), (a, b) => b - a).Max();
 		if (mode == "news") foreach (var item in news) Console.WriteLine($"  day {item.Key}: {item.Value}");
 		Console.WriteLine($"  longest wait for something new: {gap} days");
+		if (mode == "path")
+		{
+			// What each source adds over every 10 rounds, in the stretch before each day. Together they have to come to one doubling once health has gone exponential.
+			(int from, int to)[] spans = { (0, 1), (14, 30), (60, 90), (150, 180), (320, 365) };
+			double Added(int source, (int from, int to) span) => (at[span.to].power[source] - (span.from == 0 ? 0 : at[span.from].power[source])) / (at[span.to].g - (span.from == 0 ? 0 : at[span.from].g)) * 10;
+			Console.WriteLine($"| Doublings per 10 rounds | {string.Join(" | ", spans.Select(x => $"To day {x.to}"))} |\n|---|{string.Concat(spans.Select(x => "---|"))}");
+			for (int i = 0; i < sources.Length; i++) Console.WriteLine($"| {sources[i]} | {string.Join(" | ", spans.Select(x => Added(i, x).ToString("0.00")))} |");
+			Console.WriteLine($"| **Together** | {string.Join(" | ", spans.Select(x => $"**{Enumerable.Range(0, sources.Length).Sum(i => Added(i, x)):0.00}**"))} |");
+			Console.WriteLine($"| Enemy health | {string.Join(" | ", spans.Select(x => ((Need(at[x.to].g) - (x.from == 0 ? 0 : Need(at[x.from].g))) / (at[x.to].g - (x.from == 0 ? 0 : at[x.from].g)) * 10).ToString("0.00")))} |");
+		}
 		if (mode == "path") Console.WriteLine("  power less need, on the target curve: " + string.Join("  ", new[] { 1, 2, 3, 5, 7, 10, 14, 21, 30, 45, 60, 90, 120, 150, 180, 225, 270, 320, 365 }.Select(d => $"d{d} {at[d].power.Sum() - Need(at[d].g):+0.0;-0.0}")));
 
 		int[] days = { 1, 7, 30, 90, 180, 365 };

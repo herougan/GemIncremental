@@ -195,6 +195,16 @@ static class ForgesEffectsTest
 		b.Run.CoreHealth = 5;
 		Near("three quarters gone: that much of Last Stand, no Vigil", b.Hit(tower, plain), 1 + 0.05 * 0.75);
 		Near("a Tower that stands for no gem gets nothing", b.Hit(stranger, big), 1);
+
+		b.Run.CoreHealth = 5; double core = 1 + 0.05 * 0.75; // the Core's state is no business of the enemy's, so it stays
+		Near("a readout with no enemy in it counts nothing about the enemy", b.Hit(tower, null), core);
+		GemInstance gem = tower.Gem; Runeforge forge = b.Set.Runeforge;
+		foreach (AffixRow row in RuneTable.Affixes.Where(row => row.When != null))
+		{
+			Rune rune = forge.Gain(); rune.Affixes.Clear(); rune.Affixes.Add(new RuneAffix { Key = row.Key, Stat = row.Stat, Value = 1 }); forge.Socket(gem, rune);
+			Near($"nor does a rune's \"{row.Key}\" line", b.Hit(tower, null), core);
+			forge.Unsocket(gem, rune);
+		}
 	}
 
 	static void Caps()
