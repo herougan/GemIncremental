@@ -111,7 +111,7 @@ static class Play
 	/// <summary>The app goes away: politely, or killed by the system with nothing saved since the last autosave.</summary>
 	public static void Close(bool save = true)
 	{
-		if (save) MetaSystems.SaveNow();
+		if (save) { MetaSystems.SaveNow(); Game.Expedition?.SaveNow(); }
 		foreach (GameObject thing in World.All.ToList()) World.Kill(thing);
 		World.Doomed.Clear();
 		Camera.main = null;

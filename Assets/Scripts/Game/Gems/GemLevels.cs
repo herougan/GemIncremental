@@ -13,7 +13,7 @@ namespace GemTD
 	{
 		#region Levels
 
-		public int MaxLevel(GemInstance gem) => Balance.GemLevelCap(gem.Def.Tier, Game.Run?.BestRound ?? 0);
+		public int MaxLevel(GemInstance gem) => Game.Expedition != null ? Balance.ExpeditionLevelCap(Game.Expedition.Depth) : Balance.GemLevelCap(gem.Def.Tier, Game.Run?.BestRound ?? 0);
 
 		/// <summary>A geometric series, summed in one go, so asking for a hundred levels costs no more than asking for one.</summary>
 		public ddouble Cost(GemInstance gem, int levels = 1)

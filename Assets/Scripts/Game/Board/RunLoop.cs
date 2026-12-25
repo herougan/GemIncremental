@@ -193,7 +193,7 @@ namespace GemTD
 			wavesSent = 0;
 		}
 
-		static void ClearField()
+		internal static void ClearField()
 		{
 			if (Waves != null) Waves.ClearWave();
 			foreach (IEntity entity in EntityManager.GetAllEntities())

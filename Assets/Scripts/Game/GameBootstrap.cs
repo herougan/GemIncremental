@@ -25,6 +25,8 @@ namespace GemTD
 		public Board Board { get; private set; }
 		public RunLoop Run { get; private set; }
 		public Mulligan Mulligan { get; private set; }
+		/// <summary>Set instead of the two above when the scene boots into the rogue-lite. See GameMode.</summary>
+		public Expedition Expedition { get; private set; }
 
 		void Awake()
 		{
@@ -43,6 +45,7 @@ namespace GemTD
 			Instance = null;
 			Run?.Detach();
 			Mulligan?.Detach();
+			Expedition?.Detach();
 			Board?.Detach();
 			BoardInput.Clear();
 			BoardCamera.Viewport = () => new Rect(0, 0, 1, 1);
@@ -61,6 +64,12 @@ namespace GemTD
 			Manager<EntityManager>();
 			Manager<TickManager>();
 			Manager<GameManager>(); // Makes Player, which owns the gold and the forges.
+
+			if (GameMode.Now == Mode.Expedition)
+			{
+				BootExpedition();
+				return;
+			}
 
 			Call("GemTD.MetaSystems", "Install");
 			Call("GemTD.GemSystems", "Install");
@@ -91,6 +100,41 @@ namespace GemTD
 
 			// A new player places a gem and presses Start. Anyone coming back finds it running.
 			if (returning || !hasInterface) Run.StartRun();
+		}
+
+		/// <summary>The same game on other systems: no forges, quests or idle earnings, and a save of its own.</summary>
+		void BootExpedition()
+		{
+			MetaSystems.Uninstall();
+			GameManager.Instance.Player.Forges.Uninstall();
+
+			Wallet wallet = new();
+			Inventory inventory = new();
+			SaveSystem save = new(System.IO.Path.Combine(Application.persistentDataPath, "expedition"));
+			Game.Wallet = wallet;
+			Game.Save = save;
+			Game.Inventory = inventory;
+			Game.Levels = new GemLevels();
+			Game.Fusion = new Fusion(inventory);
+			Game.Board = Board = new Board();
+			Game.Run = Game.Expedition = Expedition = new Expedition(Board);
+			Game.Mulligan = Expedition.Picks;
+			save.Listen();
+			// The Hall first, since its upgrades say how much fits; the run last, since it may set the others back to before a fight.
+			foreach (ISaveable part in new ISaveable[] { Expedition.Hall, wallet, inventory, Board, Expedition.Picks, Expedition }) save.Register(part);
+
+			Board.Attach();
+			Expedition.Attach();
+			Manager<EntityWaveManager>(); // After Expedition, for the same reason as after Run.
+			save.Load();
+
+			Expedition.ShowStage();
+			BoardView.Create(Board);
+			BoardCamera.Create(Board);
+			gameObject.AddComponent<ExpeditionRunner>();
+			Call("GemTD.AudioDirector", "Boot");
+			Call("GemTD.VisualDirector", "Boot");
+			StartInterface();
 		}
 
 		bool LoadSave()

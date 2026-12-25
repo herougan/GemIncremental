@@ -439,6 +439,8 @@ namespace GemTD
 		public static ICompendium Compendium;
 		public static ISaveSystem Save;
 		public static IAudio Audio;
+		/// <summary>The rogue-lite run, and the sign that this is its mode: null in the main game. See GameMode.</summary>
+		public static Expedition Expedition;
 
 		/// <summary>A node's total effect by id, or 0 if that forge or node isn't there: the safe way for one system to read another's upgrade.</summary>
 		public static double NodeValue(ForgeId forge, string nodeId)
@@ -457,7 +459,7 @@ namespace GemTD
 		{
 			Wallet = null; Inventory = null; Levels = null; Fusion = null; Board = null; Run = null; Mulligan = null;
 			Forges.Clear(); Runeforge = null; GemCutter = null; Research = null; Quests = null; Achievements = null; Daily = null;
-			Offline = null; Compendium = null; Save = null; Audio = null;
+			Offline = null; Compendium = null; Save = null; Audio = null; Expedition = null;
 			EnemyField.Reset();
 			GameEvents.Clear();
 		}

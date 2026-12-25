@@ -43,7 +43,7 @@ namespace GemTD
 			Scaling scale = new Scaling
 			{
 				Health = Balance.HealthScale(globalRound) * (Balance.BaseHealth * def.Health * group.HealthFactor),
-				Attack = Balance.AttackScale(globalRound) * (Balance.BaseAttack * def.Attack),
+				Attack = Balance.AttackScale(globalRound) * (Balance.BaseAttack * def.Attack * group.AttackFactor),
 				Reward = Balance.GoldScale(globalRound) * (Balance.BaseGold * def.Gold * group.GoldFactor),
 				Size = 1f,
 			};
@@ -193,6 +193,6 @@ namespace GemTD
 		/// <summary>Extra modifiers on this group, by key: armoured, swift, ... See EnemyAffixes.</summary>
 		public List<string> Affixes = new();
 		/// <summary>On top of the round's scaling and the enemy's own numbers. WaveComposer uses them to make every round of the same kind add up to the same amount.</summary>
-		public double HealthFactor = 1, GoldFactor = 1;
+		public double HealthFactor = 1, GoldFactor = 1, AttackFactor = 1;
 	}
 }

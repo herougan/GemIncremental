@@ -1,0 +1,85 @@
+using System;
+
+namespace GemTD
+{
+	// Everything about the rogue-lite that is tuned as a whole. Relics, curios and the Hall have their own
+	// tables. Nothing here reads the main game's curves for health, attack or gold, so tuning the year can't
+	// move an expedition's difficulty. Checked by Headless/run.sh ExpeditionBalanceTest.
+	public static partial class Balance
+	{
+		#region The route
+
+		public const int ExpeditionActs = 3;
+		/// <summary>Rooms from the first fight of an act to its boss, both counted.</summary>
+		public const int ExpeditionRows = 9;
+		public const int ExpeditionLanes = 3;
+		/// <summary>The row where every lane has a chest, and the one before the boss, where every lane has a camp.</summary>
+		public const int ExpeditionChestRow = 4, ExpeditionCampRow = 7;
+		/// <summary>Chance that a room also leads one lane over.</summary>
+		public static double ExpeditionCrossing = 0.45;
+		/// <summary>How the other rooms are dealt: fight, elite, shop, curio.</summary>
+		public static readonly double[] ExpeditionRooms = { 0.46, 0.18, 0.14, 0.22 };
+
+		#endregion The route
+
+		#region Fights
+
+		/// <summary>Enemy health at a depth (rooms from the start, 0 to 26), next to the first fight's.</summary>
+		public static double ExpeditionHealth(int depth) => Math.Pow(ExpeditionHealthGrowth, depth) * (1 + 0.05 * depth);
+		public static double ExpeditionHealthGrowth = 1.22;
+		public static double ExpeditionAttack(int depth) => 1 + 0.045 * depth;
+		/// <summary>Gold for a wave, next to the first fight's. Levels cost a third more each time, so this has to grow as well.</summary>
+		public static double ExpeditionGold(int depth) => Math.Pow(ExpeditionGoldGrowth, depth);
+		public static double ExpeditionGoldGrowth = 1.20, ExpeditionGoldBase = 1.7;
+
+		/// <summary>Waves in a fight, an elite's and a boss's; the last wave of the latter two is the big one.</summary>
+		public const int FightWaves = 3, EliteWaves = 4, BossWaves = 5;
+		/// <summary>A wave's size in average commons, on the first row and the last.</summary>
+		public static double ExpeditionWaveFirst = 6, ExpeditionWaveLast = 10;
+		public static double EliteWaveSize = 1.6, BossWaveSize = 4.5;
+
+		#endregion Fights
+
+		#region What a run starts with and earns
+
+		public const double ExpeditionCore = 20;
+		public const int ExpeditionSlots = 4, ExpeditionStorage = 12, ExpeditionRocks = 3;
+		public const double ExpeditionStartGold = 60;
+		/// <summary>Dust is the shops' money. Scrapping a gem gives some too.</summary>
+		public static double FightDust = 5, EliteFightDust = 12, BossFightDust = 25;
+		public const int ExpeditionChoices = 3, ExpeditionRerolls = 1;
+		/// <summary>How likely each tier is to turn up, by act.</summary>
+		public static readonly double[][] ExpeditionTiers =
+		{
+			new[] { 0.78, 0.22 },
+			new[] { 0.30, 0.48, 0.20, 0.02 },
+			new[] { 0.10, 0.38, 0.36, 0.13, 0.03 },
+		};
+		/// <summary>Gems found later come with some levels on them, or the first ones would always be the best.</summary>
+		public static int ExpeditionGemLevel(int depth) => 1 + depth * 2 / 3;
+		/// <summary>The most a gem can be levelled at a depth.</summary>
+		public static int ExpeditionLevelCap(int depth) => 6 + depth;
+		/// <summary>Share of the Core that comes back at a camp, and after an act's boss.</summary>
+		public static double CampHeal = 0.35, BossHeal = 0.5;
+		public const int CampLevels = 3;
+
+		public static double GemPrice(int tier) => 7 * Math.Pow(1.75, tier - 1);
+		public static double RelicPrice(RelicRarity rarity) => rarity == RelicRarity.Rare ? 38 : 22;
+		public const double HealPrice = 14, HealBought = 5;
+
+		#endregion What a run starts with and earns
+
+		#region Heat and echoes
+
+		public const int MostHeat = 10;
+		public static double HeatHealth(int heat) => 1 + 0.10 * heat;
+		/// <summary>From this heat on: elites carry a modifier; shops charge more; camps mend less; ordinary waves may carry one too; the boss does.</summary>
+		public const int HeatElites = 2, HeatPrices = 3, HeatCamps = 5, HeatWaves = 7, HeatBosses = 9;
+
+		public static int EchoesForRoom(int act) => 1 + act;
+		public const int EchoesForElite = 3, EchoesForBoss = 10, EchoesForWin = 30;
+		public static double HeatEchoes(int heat) => 1 + 0.2 * heat;
+
+		#endregion Heat and echoes
+	}
+}

@@ -136,7 +136,7 @@ namespace GemTD
 			return Math.Clamp(top - down, 1, Balance.MaxTier);
 		}
 
-		static T Weighted<T>(List<T> from, Func<T, double> weight, System.Random random)
+		internal static T Weighted<T>(List<T> from, Func<T, double> weight, System.Random random)
 		{
 			double roll = random.NextDouble() * from.Sum(weight);
 			foreach (T item in from)
@@ -147,7 +147,7 @@ namespace GemTD
 			return from[from.Count - 1];
 		}
 
-		static Dictionary<string, int> Owned()
+		internal static Dictionary<string, int> Owned()
 		{
 			Dictionary<string, int> owned = new();
 			if (Game.Inventory == null) return owned;
@@ -159,7 +159,7 @@ namespace GemTD
 		}
 
 		/// <summary>Gems that are the one thing standing between the player and a recipe.</summary>
-		static HashSet<string> Missing(Dictionary<string, int> owned)
+		internal static HashSet<string> Missing(Dictionary<string, int> owned)
 		{
 			HashSet<string> wanted = new();
 			foreach (GemDef recipe in GemLibrary.All)
