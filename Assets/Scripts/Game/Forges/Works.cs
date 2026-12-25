@@ -73,7 +73,7 @@ namespace GemTD
 				() => Balance.WheelLoop / (1 + Value("wheel_size")), () => Value("wheel_yield"));
 			Add(MachineId.Bench, "Apprentice's Bench", "upgrades bought", "Watches you work. Every level you buy, of a gem or at a forge, teaches it something.", Balance.BenchRound, CurrencyKind.Spark,
 				() => Balance.BenchLoop / (1 + Value("bench_size")), () => Value("bench_yield"));
-			Add(MachineId.Dial, "Moon Dial", "minutes", "Real minutes, whether you're here or not. When it comes round, every machine before it goes round once.", Balance.DialRound, null,
+			Add(MachineId.Dial, "Moon Dial", "minutes", "Real minutes, whether you're here or not. Every time it comes round your gems are stronger for good, and every machine before it goes round once.", Balance.DialRound, null,
 				() => Balance.DialLoop / (1 + Value("dial_speed")), () => 0);
 			Add(MachineId.Orrery, "The Orrery", "loops of any machine", "Every turn of every other machine moves the planets a little.", Balance.OrreryRound, CurrencyKind.Star,
 				() => Balance.OrreryLoop / (1 + Value("orrery_size")), () => Value("star_yield"));
@@ -105,13 +105,13 @@ namespace GemTD
 			{
 				Id = "press_yield", Name = "Seed Crystals", Description = "Every pressing brings more crystals.", Currency = CurrencyKind.Crystal, UnlockRound = Balance.PressRound,
 				Text = "+{0} crystals",
-				Price = Price.Grow(4, 1.6), Curve = Curve.Growing(0.2, 10, 2),
+				Price = Price.Grow(4, 1.6), Curve = Curve.Growing(0.2, 10, Balance.WorksMore),
 			},
 			new NodeRow
 			{
 				Id = "press_power", Name = "Crystal Lattice", Description = "Crystal set behind every gem makes it hit harder.", Currency = CurrencyKind.Crystal, UnlockRound = Balance.PressRound,
 				Text = "+{0} attack", Stat = StatType.Attack,
-				Price = Price.Grow(5, 1.3), Curve = Curve.Growing(0.05, 10, 1.5),
+				Price = Price.Grow(5, 1.3), Curve = Curve.Growing(Balance.WorksStep, 10, Balance.WorksJump),
 			},
 			new NodeRow
 			{
@@ -129,19 +129,19 @@ namespace GemTD
 			{
 				Id = "wheel_yield", Name = "Long Memory", Description = "Every turn of the Wheel brings more miles.", Currency = CurrencyKind.Mile, UnlockRound = Balance.WheelRound,
 				Text = "+{0} miles",
-				Price = Price.Grow(4, 1.6), Curve = Curve.Growing(0.2, 10, 2),
+				Price = Price.Grow(4, 1.6), Curve = Curve.Growing(0.2, 10, Balance.WorksMore),
 			},
 			new NodeRow
 			{
 				Id = "wheel_gold", Name = "Toll Road", Description = "Whoever walks your path pays for it: kills bring more Gold.", Currency = CurrencyKind.Mile, UnlockRound = Balance.WheelRound,
 				Text = "+{0} Gold",
-				Price = Price.Grow(5, 1.3), Curve = Curve.Growing(0.05, 10, 1.6),
+				Price = Price.Grow(5, 1.3), Curve = Curve.Growing(0.05, 10, Balance.WorksToll),
 			},
 			new NodeRow
 			{
 				Id = "wheel_power", Name = "Sore Feet", Description = "The further they've come, the harder they fall.", Currency = CurrencyKind.Mile, UnlockRound = Balance.WheelRound + 30,
 				Text = "+{0} attack", Stat = StatType.Attack,
-				Price = Price.Grow(6, 1.35), Curve = Curve.Growing(0.05, 10, 1.5),
+				Price = Price.Grow(6, 1.35), Curve = Curve.Growing(Balance.WorksStep, 10, Balance.WorksJump),
 			},
 			new NodeRow
 			{
@@ -153,19 +153,19 @@ namespace GemTD
 			{
 				Id = "bench_yield", Name = "Bright Ideas", Description = "Every lesson strikes more sparks.", Currency = CurrencyKind.Spark, UnlockRound = Balance.BenchRound,
 				Text = "+{0} sparks",
-				Price = Price.Grow(4, 1.6), Curve = Curve.Growing(0.2, 10, 2),
+				Price = Price.Grow(4, 1.6), Curve = Curve.Growing(0.2, 10, Balance.WorksMore),
 			},
 			new NodeRow
 			{
 				Id = "bench_power", Name = "Second Pair of Hands", Description = "The Apprentice finishes what you began, on every gem.", Currency = CurrencyKind.Spark, UnlockRound = Balance.BenchRound,
 				Text = "+{0} attack", Stat = StatType.Attack,
-				Price = Price.Grow(5, 1.3), Curve = Curve.Growing(0.05, 10, 1.5),
+				Price = Price.Grow(5, 1.3), Curve = Curve.Growing(Balance.WorksStep, 10, Balance.WorksJump),
 			},
 			new NodeRow
 			{
-				Id = "dial_speed", Name = "Early Moonrise", Description = "The Moon Dial comes round sooner.", Currency = CurrencyKind.Dust, UnlockRound = Balance.DialRound, MaxLevel = 40,
+				Id = "dial_speed", Name = "Early Moonrise", Description = "The Moon Dial comes round sooner.", Currency = CurrencyKind.Dust, UnlockRound = Balance.DialRound, MaxLevel = 20,
 				Text = "+{0} Dial speed",
-				Price = Price.Elites(20, 1.25), Curve = Curve.Linear(0.1, 10, 0.5),
+				Price = Price.Elites(20, 1.6), Curve = Curve.Linear(0.05),
 			},
 			new NodeRow
 			{
@@ -177,7 +177,7 @@ namespace GemTD
 			{
 				Id = "star_yield", Name = "Bright Nights", Description = "Every turn of the Orrery brings more stars.", Currency = CurrencyKind.Star, UnlockRound = Balance.OrreryRound,
 				Text = "+{0} stars",
-				Price = Price.Grow(4, 1.6), Curve = Curve.Growing(0.2, 10, 2),
+				Price = Price.Grow(4, 1.6), Curve = Curve.Growing(0.2, 10, Balance.WorksMore),
 			},
 			new NodeRow
 			{
@@ -189,13 +189,22 @@ namespace GemTD
 			{
 				Id = "star_power", Name = "Written in the Stars", Description = "Every gem, everywhere, for good.", Currency = CurrencyKind.Star, UnlockRound = Balance.OrreryRound,
 				Text = "+{0} attack", Stat = StatType.Attack,
-				Price = Price.Grow(5, 1.3), Curve = Curve.Growing(0.05, 10, 1.6),
+				Price = Price.Grow(5, 1.3), Curve = Curve.Growing(Balance.WorksStep, 10, Balance.WorksJump),
 			},
 		};
 
 		/// <summary>Whole doublings only: gems are brought up to date when one is reached, not with every loop.</summary>
 		static double Doublings(MachineId id) => Game.Works == null ? 0 : Doublings(Game.Works.Machines[(int)id].Loops);
 		static double Doublings(double loops) => Math.Floor(Math.Log(1 + loops, 2));
+
+		/// <summary>What the Dial's loops have made of every gem's attack so far. The one bonus in the game that grows with the calendar: it compounds, but nobody can hurry it by much.</summary>
+		public ddouble MoonPower => new ddouble(1, this[MachineId.Dial].Loops * Math.Log10(1 + Balance.DialGift));
+
+		public override IEnumerable<IStatMod> GetMods(GemInstance gem)
+		{
+			foreach (IStatMod mod in base.GetMods(gem)) yield return mod;
+			if (this[MachineId.Dial].Loops > 0) yield return new StatMod(MoonPower, StatType.Attack, MathOperation.Multiply);
+		}
 
 		/// <summary>Which machine an upgrade belongs to, by the front of its id.</summary>
 		public static MachineId MachineOf(ForgeNode node) => node.Id.Split('_')[0] switch
@@ -232,6 +241,7 @@ namespace GemTD
 			{
 				case MachineId.Crushinator: Feed(MachineId.Press, loops); break;
 				case MachineId.Dial:
+					TowerDefence.Entity.EntityManager.MarkEnhancementsDirty();
 					// The press gets its turn from the Crushinator's, like any other.
 					foreach (MachineId other in new[] { MachineId.Crushinator, MachineId.Wheel, MachineId.Bench }) if (this[other].IsOpen) GoRound(this[other], loops);
 					break;

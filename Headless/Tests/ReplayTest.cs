@@ -72,6 +72,10 @@ static class ReplayTest
 		Sheet("fuse", new FuseSheet());
 		Sheet("forges", new ForgesSheet());
 		Sheet("foundry", ForgesSheet.For(ForgeId.Foundry));
+		// Placed straight into round so-and-so, nothing has gone round yet: some weeks' worth.
+		Works hall = (Works)Game.Works;
+		foreach ((MachineId id, double loops) in new[] { (MachineId.Crushinator, 412.6), (MachineId.Wheel, 233.3), (MachineId.Bench, 38.7), (MachineId.Dial, 96.4) }) hall.Feed(id, hall[id].Size() * loops);
+		Sheet("works", ForgesSheet.For(ForgeId.Works));
 		Sheet("research", ForgesSheet.For(ForgeId.Research));
 		Sheet("goals", new GoalsSheet());
 		Sheet("bestiary", new BestiarySheet());
@@ -125,7 +129,7 @@ static class ReplayTest
 			Game.Board.PlaceRock(best.Position);
 		}
 		if (Game.Inventory.OnBoard.Count() < Game.Inventory.BoardSlots) ((Board)Game.Board).AutoFill();
-		((RunLoop)Game.Run).Load($"{{\"Stage\":{round / 10},\"Round\":{round % 10},\"BestRound\":{round},\"Core\":1,\"Speed\":1}}");
+		((RunLoop)Game.Run).Load($"{{\"Stage\":{round / Balance.RoundsPerStage},\"Round\":{round % Balance.RoundsPerStage},\"BestRound\":{round},\"Core\":1,\"Speed\":1}}");
 		BoardView view = World.All.SelectMany(g => g.comps).OfType<BoardView>().First();
 		typeof(BoardView).GetMethod("Rebuild", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(view, null);
 
@@ -186,7 +190,7 @@ static class ReplayTest
 
 		StringBuilder json = new();
 		string List(IEnumerable<string> items) => "[" + string.Join(",", items) + "]";
-		json.Append($"{{\"zone\":\"{zone.Id}\",\"zoneName\":{Text(zone.Name)},\"round\":{round},\"stage\":{round / 10 % 10 + 1},\"inStage\":{round % 10 + 1},\"width\":{width},\"height\":{height},\"perSecond\":{PerSecond},\"samples\":{core.Count},");
+		json.Append($"{{\"zone\":\"{zone.Id}\",\"zoneName\":{Text(zone.Name)},\"round\":{round},\"stage\":{round / Balance.RoundsPerStage % Balance.StagesPerZone + 1},\"inStage\":{round % Balance.RoundsPerStage + 1},\"width\":{width},\"height\":{height},\"perSecond\":{PerSecond},\"samples\":{core.Count},");
 		json.Append($"\"defs\":{List(defs.Select(d => $"{{\"id\":\"{d.Id}\",\"name\":{Text(d.Name)},\"body\":\"{d.Body}\",\"role\":\"{d.Role}\"}}"))},");
 		json.Append($"\"gems\":{List(stood)},");
 		json.Append($"\"pieces\":{List(pieces)},");
@@ -206,13 +210,14 @@ static class ReplayTest
 	static IEnumerable<string> Pieces(BoardView view)
 	{
 		Transform map = view.transform.GetChild(view.transform.childCount - 1);
+		Vector3 at = Game.Board.TileToWorld(default);
 		for (int i = 0; i < map.childCount; i++)
 		{
 			Transform piece = map.GetChild(i);
 			string name = piece.gameObject.name;
 			if (name == "core_cracked") continue;
 			string N(float v) => Math.Round(v, 2).ToString(CultureInfo.InvariantCulture);
-			yield return $"[\"{name}\",{N(piece.position.x)},{N(piece.position.y)},{N(piece.position.z)},{N(piece.rotation.yaw)},{N(piece.localScale.x == 0 ? 1 : piece.localScale.x)}]";
+			yield return $"[\"{name}\",{N(piece.position.x)},{N(piece.position.y)},{N(piece.position.z)},{N(piece.rotation.yaw)},{N(piece.localScale.x == 0 ? 1 : piece.localScale.x)},{(((Board)Game.Board).Marks.InGarden(new Vector2Int((int)Math.Round(piece.position.x - at.x), (int)Math.Round(piece.position.z - at.z))) ? 1 : 0)}]";
 		}
 	}
 }

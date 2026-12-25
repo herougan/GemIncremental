@@ -11,6 +11,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using GemTD;
+using TowerDefence.Entity;
 using TowerDefence.Map;
 using UnityEngine;
 using Util.Maths;
@@ -76,14 +77,23 @@ static class YearTest
 		return Bad;
 	}
 
+	/// <summary>Who was still standing when the last round ran out of time.</summary>
+	static string late = "";
+	static void Late()
+	{
+		if (!((RunLoop)Run).Overtime) return;
+		late = " out of time, left: " + string.Join(", ", EntityManager.GetAllEntities().OfType<TowerDefence.Entity.Monster.Monster>().Where(m => !m.HasLeftField).Take(4).Select(m => $"{m.Plan?.Name} at {EntityManager.GetTransform(m)?.position} health {(double)(m.StatBlock.Health.Current / m.GetStat(TowerDefence.Stats.StatType.Health)):0.00} targetable {m.Targetable}"));
+	}
+
 	static void Listen()
 	{
 		GameEvents.Defeated += () =>
 		{
 			defeats++;
-			string where = $"{Run.GlobalRound} ({string.Join(" ", through.OrderByDescending(p => p.Value).Take(3).Select(p => $"{p.Key} {p.Value}"))})";
+			string where = $"{Run.GlobalRound}{late} ({string.Join(" ", through.OrderByDescending(p => p.Value).Take(3).Select(p => $"{p.Key} {p.Value}"))})";
 			walls[Run.GlobalRound] = (walls.GetValueOrDefault(Run.GlobalRound).times + 1, where);
 			through.Clear();
+			late = "";
 		};
 		GameEvents.RoundStarted += _ => through.Clear();
 		GameEvents.EnemyKilled += (_, _) => { if (!paying) kills++; };
@@ -97,7 +107,23 @@ static class YearTest
 		List<GemInstance> on = Game.Inventory.OnBoard.ToList();
 		Console.WriteLine($"  day {day,3}: round {Run.BestRound,4} (plan {Balance.TargetRound(day):0}, {Run.BestRound / Balance.TargetRound(day):0.00}), {on.Count} slots, tier {on.Average(g => g.Def.Tier):0.0}, level {on.Average(g => g.Level):0}, kinds {Game.Inventory.DiscoveredCount}, "
 			+ $"dust {Game.Wallet.Get(CurrencyKind.Dust).PrettyPrint()}, prisms {Game.Wallet.Get(CurrencyKind.Prism).PrettyPrint()}, {roundSeconds:0} s a round, tries {attempts}, leaked {leaks / Math.Max(1, kills + leaks) * 100:0}%, fought {fought / 3600:0.0} h, paid {skipped / 3600:0.0} h; {watch.Elapsed.TotalSeconds:0} s");
+		if (Split) Console.WriteLine("       doublings: " + Sources(on));
 		attempts = 0; kills = leaks = 0;
+	}
+
+	static readonly bool Split = Environment.GetEnvironmentVariable("SPLIT") != null;
+
+	/// <summary>Where the board's power comes from, in doublings, beside the health it's up against. Only what's always on: bonuses that depend on the target are left out.</summary>
+	static string Sources(List<GemInstance> on)
+	{
+		List<string> parts = new() { $"need {Math.Log2((double)Balance.HealthScale(Run.BestRound)):0.0}", $"level {on.Average(g => (g.Level - 1) * Math.Log2(Balance.GemAttackPerLevel)):0.0}", $"tier {on.Average(g => (g.Def.Tier - 1) * Math.Log2(Balance.PowerPerTier)):0.0}" };
+		foreach (Player.Forge forge in Game.Forges.Values.OfType<Player.Forge>())
+		{
+			double all = on.Average(g => forge.GetMods(g).Where(m => m.Operation == MathOperation.Multiply && m.StatType is TowerDefence.Stats.StatType.Attack or TowerDefence.Stats.StatType.AttackSpeed).Sum(m => Math.Log2((double)m.Value)));
+			if (all > 0.05) parts.Add($"{forge.Name} {all:0.0}");
+		}
+		return string.Join(", ", parts) + $"; gold x{(double)Balance.GoldGain:0.#e0}; loops {string.Join(" ", Game.Works.Machines.Select(m => m.Loops.ToString("0.#e0")))}; "
+			+ string.Join(" ", Enum.GetValues(typeof(CurrencyKind)).Cast<CurrencyKind>().Select(c => $"{c} {Game.Wallet.Get(c).PrettyPrint()}"));
 	}
 
 	/// <summary>One sitting: collect, spend, push until beaten; then let it repeat while the money comes in, and try again.</summary>
@@ -113,6 +139,7 @@ static class YearTest
 			double before = Played;
 			Pass(1);
 			fought += Played - before;
+			Late();
 			if ((shop += Played - before) >= 15) { shop = 0; Stopwatch w = Stopwatch.StartNew(); Rocks(); double r = w.Elapsed.TotalMilliseconds; player.Turn(); if (Trace) Console.WriteLine($"{Played:0} best {Run.BestRound} at {Run.GlobalRound} {Run.Phase} speed {Run.Speed} rocks {r:0} turn {w.Elapsed.TotalMilliseconds - r:0} core {Run.CoreHealth:0}"); }
 			if (Run.Phase == RunPhase.Idle) player.Turn();
 			if (defeats == lost) continue;
@@ -148,6 +175,7 @@ static class YearTest
 		MetaSystems.Tick(seconds);
 		RunLoop run = (RunLoop)Game.Run;
 		if (run.FurthestStage == 0) return;
+		if (Game.Works is Works hall) hall.Feed(MachineId.Wheel, hall[MachineId.Wheel].PerMinute * seconds * run.Speed / 60);
 		(object stage, int round) = (stageField.GetValue(run), run.RoundInStage);
 		int farm = Math.Min(run.Reach, run.FurthestStage - 1);
 		stageField.SetValue(run, farm);

@@ -12,12 +12,20 @@ namespace GemTD
 		/// <summary>The rounds at which the machines are wheeled in.</summary>
 		public const int CrushRound = 25, PressRound = 45, WheelRound = 90, BenchRound = 150, DialRound = 260, OrreryRound = 600;
 
+		/// <summary>What each loop of the Moon Dial adds to every gem's attack, on top of all the loops before it. This sets how many rounds a day the year runs at.</summary>
+		public static double DialGift = 0.003;
+
 		/// <summary>An elite is this many ordinary kills to the Crushinator, a boss that many.</summary>
 		public const double EliteCrush = 10, BossCrush = 250;
 
 		/// <summary>A loop yields twice as much for every so many rounds of progress: work at the frontier is worth more.</summary>
-		public static double YieldRounds = 40;
+		public static double YieldRounds = 300;
 		public static ddouble YieldScale(double bestRound) => new ddouble(1, bestRound / YieldRounds * Math.Log10(2));
+
+		/// <summary>What the four upgrades that turn machine money into attack add per level, and how many times over every tenth level makes it. The dial for the whole year: see Docs/balance/power-budget.md.</summary>
+		public static double WorksStep = 0.05, WorksJump = 1.2;
+		/// <summary>The same tenth-level jump for the upgrades that bring more of a machine's own money, and for the Wheel's Gold.</summary>
+		public static double WorksMore = 1.5, WorksToll = 1.25;
 
 		/// <summary>The machines' pace while the player is away is a fading average over this many seconds of play.</summary>
 		public const double WorksRateWindow = 600;
