@@ -57,6 +57,7 @@ namespace GemTD.EditorTools
 			Try("3D renderer", () => SetUpRenderer(done, problems));
 			Try("Fog", () => KeepFog(done));
 			Try("App name", () => NameApp(done));
+			Try("App icon", () => SetIcon(done, problems));
 			Try("Build list", () => PutSceneFirst(done, problems));
 			Try("Models", () => ReimportGreyModels(done));
 			AssetDatabase.SaveAssets();
@@ -183,6 +184,16 @@ namespace GemTD.EditorTools
 				PlayerSettings.SetApplicationIdentifier(target, "com.gemincremental.td");
 				done.Add($"set the {target.TargetName} identifier");
 			}
+		}
+
+		/// <summary>The default icon, for every platform that has none of its own. Android's layered one is in Assets/AppIcon, for Player Settings > Icon > Adaptive.</summary>
+		static void SetIcon(List<string> done, List<string> problems)
+		{
+			if (PlayerSettings.GetIcons(NamedBuildTarget.Unknown, IconKind.Any).Any(each => each != null)) return;
+			Texture2D icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/Splash/app_icon.png");
+			if (icon == null) { problems.Add("app icon (Assets/Resources/Splash/app_icon.png is missing)"); return; }
+			PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+			done.Add("set the app icon");
 		}
 
 		static void PutSceneFirst(List<string> done, List<string> problems)

@@ -225,10 +225,12 @@ def _(m):
         r = .085 if s > 0 else .068
         hd += cyl(r, .07, 11, .012, DK, 'Metal').rot(x=-90, z=-s * 10).at(s * .08, .14, 1.38) + eye((s * .083, .19, 1.38), r * .84, (-s * 10, 0), c='#e8fff0', iris=LM, size=.26 if s > 0 else .4, lid=0, side=s)
     hd += torus(.17, .02, 12, 4, OR, 'Metal').at(0, .02, 1.38) + tube([(0, .17, 1.33), (0, .24, 1.29), (0, .22, 1.265)], [.022, .034, .02], 6, '#ffb08a', 'Skin') + mouth(qh, .1, .05, 1.235, lift=.7, blocks=6)
-    for i in range(11): # struck by his own ideas
-        a = math.radians(-150 + 300 * i / 10); d = Vector((math.sin(a), -.35 - .3 * (i % 2), math.cos(a) * .9 + .25)).normalized()
-        o = Vector((0, -.01, 1.42)); L = .34 if i % 2 else .26
-        hd += blade([o + d * .12, o + d * (.12 + L * .5), o + d * (.12 + L)], [.055, .055, 0], .045, hair if i % 2 else '#ff9ae6', 'Cloth', up=(0, 1, 0))
+    # his hair asks the questions: one tall curl in the shape of a question mark, a bolt for its dot, and two tufts over the ears
+    curl = spline([(.0, -.02, 1.44), (.03, -.03, 1.56), (.12, -.03, 1.66), (.17, -.03, 1.79), (.09, -.03, 1.92), (-.05, -.03, 1.93), (-.12, -.03, 1.83), (-.07, -.03, 1.75)], 12)
+    hd += tube(curl, [.12, .115, .105, .1, .094, .088, .08, .07, .06, .05, .038, .02][:len(curl)] + [.02] * max(0, len(curl) - 12), 8, hair, 'Cloth', ends=(.5, .5))
+    hd += tube([(p[0] * .8, p[1] + .075, p[2]) for p in curl[1:-3]], [.022] * len(curl[1:-3]), 5, '#ffc2ef', 'Cloth')
+    for s in (1, -1): hd += ball((.075, .08, .095), 8, 5, '#ff9ae6', 'Cloth').at(s * .175, -.03, 1.33) + ball((.05, .055, .06), 7, 4, hair, 'Cloth').at(s * .215, -.05, 1.41)
+    hd += cyl(.028, .1, 6, .006, YE, 'Metal').rot(y=78).at(-.06, .1, 1.5) # a spare fuse, tucked in
     m.add('Head', h + hd, (0, 0, .76))
     # machine one: a claw. machine three: the grower
     a = ball(.085, 8, 5, DK, 'Metal').at(.52, .1, .8) + tube([(.52, .1, .8), (.78, .16, 1.0), (.8, .4, .82)], [.05, .048, .045], 7, OR, 'Metal') + ball(.06, 7, 5, DK, 'Metal').at(.78, .16, 1.0) + cyl(.08, .07, 9, .015, DK, 'Metal').rot(x=-110).at(.8, .4, .82)

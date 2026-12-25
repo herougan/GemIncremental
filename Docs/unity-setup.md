@@ -9,6 +9,7 @@ Unity 6000.5.6f1, URP 17.5. There's nothing to wire up by hand.
    - sets the URP asset to 4x MSAA, HDR, one 2048 shadow map with soft edges, and vertex lighting for lamps,
    - keeps the fog variants of the shaders in builds (the fog is switched on in code, where Unity's automatic stripping can't see it),
    - replaces the template's company name and app identifiers, but only while they still say `DefaultCompany`,
+   - sets the app icon, if there's none yet,
    - puts `Assets/Scenes/Game.unity` first in the build list.
 3. Open `Assets/Scenes/Game.unity` and press Play.
 
