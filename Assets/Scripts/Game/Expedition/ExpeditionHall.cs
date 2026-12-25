@@ -125,7 +125,7 @@ namespace GemTD
 		}
 
 		/// <summary>For tests and the balance bot.</summary>
-		internal void Give(int echoes) { saved.Echoes += echoes; Changed?.Invoke(); }
+		public void Give(int echoes) { saved.Echoes += echoes; Changed?.Invoke(); }
 
 		public string SaveKey => "expedition_hall";
 		public string Save() => JsonUtility.ToJson(saved);

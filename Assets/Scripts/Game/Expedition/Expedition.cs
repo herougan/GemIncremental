@@ -376,14 +376,14 @@ namespace GemTD
 		/// <summary>A fresh source for one decision. The count is saved, so it can't be asked twice.</summary>
 		internal Random Dice() => new(unchecked(run.Seed * 92821 + ++run.Rolls * 68917));
 
-		internal void Heal(double amount)
+		public void Heal(double amount)
 		{
 			CoreHealth = Math.Min(CoreMaxHealth, CoreHealth + Math.Max(0, amount));
 			Raise();
 		}
 
 		/// <summary>From a curio: it never takes the last of the Core.</summary>
-		internal void Hurt(double amount)
+		public void Hurt(double amount)
 		{
 			CoreHealth = Math.Max(1, CoreHealth - amount);
 			Raise();

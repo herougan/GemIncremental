@@ -26,7 +26,7 @@ namespace GemTD
 
 		/// <summary>Enemy health at a depth (rooms from the start, 0 to 26), next to the first fight's.</summary>
 		public static double ExpeditionHealth(int depth) => Math.Pow(ExpeditionHealthGrowth, depth) * (1 + 0.05 * depth);
-		public static double ExpeditionHealthGrowth = 1.22;
+		public static double ExpeditionHealthGrowth = 1.20;
 		public static double ExpeditionAttack(int depth) => 1 + 0.045 * depth;
 		/// <summary>Gold for a wave, next to the first fight's. Levels cost a third more each time, so this has to grow as well.</summary>
 		public static double ExpeditionGold(int depth) => Math.Pow(ExpeditionGoldGrowth, depth);
@@ -35,8 +35,14 @@ namespace GemTD
 		/// <summary>Waves in a fight, an elite's and a boss's; the last wave of the latter two is the big one.</summary>
 		public const int FightWaves = 3, EliteWaves = 4, BossWaves = 5;
 		/// <summary>A wave's size in average commons, on the first row and the last.</summary>
-		public static double ExpeditionWaveFirst = 6, ExpeditionWaveLast = 10;
-		public static double EliteWaveSize = 1.6, BossWaveSize = 4.5;
+		public static double ExpeditionWaveFirst = 13, ExpeditionWaveLast = 18;
+		/// <summary>The very first fight, met with three gems and nothing else, is this much of its size.</summary>
+		public static double FirstFight = 0.65;
+		public static double EliteWaveSize = 1.3, BossWaveSize = 2.7;
+		/// <summary>Enemies quicker than this (tiles a second) count for more of a wave, by how much quicker to this power.</summary>
+		public static double ExpeditionWalk = 1.2, ExpeditionHaste = 1.2;
+		/// <summary>What the rank and file do to the Core, next to elites and bosses: a few getting through should hurt, not end it.</summary>
+		public static double CommonAttack = 0.6;
 
 		#endregion Fights
 
@@ -72,7 +78,7 @@ namespace GemTD
 		#region Heat and echoes
 
 		public const int MostHeat = 10;
-		public static double HeatHealth(int heat) => 1 + 0.10 * heat;
+		public static double HeatHealth(int heat) => 1 + 0.13 * heat;
 		/// <summary>From this heat on: elites carry a modifier; shops charge more; camps mend less; ordinary waves may carry one too; the boss does.</summary>
 		public const int HeatElites = 2, HeatPrices = 3, HeatCamps = 5, HeatWaves = 7, HeatBosses = 9;
 
