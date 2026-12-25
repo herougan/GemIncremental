@@ -411,6 +411,11 @@
 .tap:hover { border-top-color: var(--cream); }
 .tap:active { translate: 0 2px; }
 .tap:focus { border-top-color: var(--frost); }
+/* Where a controller is. A frame round the outside would be cut off by a list's edge, so it's the element's own border. */
+.tap.pad { border-width: 3px; border-color: var(--frost); }
+.slider.pad .unity-base-slider__dragger { border-color: var(--frost); }
+.btn.pad, .seg__item.pad { border-width: 3px; border-color: var(--cream); }
+.padhint { position: absolute; left: 0; bottom: 4px; padding: 3px 12px 4px 12px; border-top-right-radius: 12px; background-color: var(--felt); color: var(--cream); font-size: 13px; }
 
 .seg { flex-direction: row; flex-shrink: 0; padding: 3px; border-radius: 14px; background-color: var(--bark-soft); }
 .seg__item { min-width: 46px; height: 38px; flex-grow: 1; padding: 0 8px 0 8px; align-items: center; justify-content: center; border-radius: 11px; font-size: 13px; color: var(--ink); -unity-text-align: middle-center; -unity-font-definition: resource("UI/Fonts/MPlusRounded1c-ExtraBold"); }

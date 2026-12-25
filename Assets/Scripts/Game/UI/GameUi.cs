@@ -37,6 +37,7 @@ namespace GemTD.UI
 		public Guide Guide { get; private set; }
 		public Splash Splash { get; private set; }
 		public Sheet Sheet { get; private set; }
+		public Pad Pad { get; private set; }
 
 		/// <summary>Upright: bar at the bottom. Otherwise the bar is a rail at the right.</summary>
 		public bool Tall { get; private set; } = true;
@@ -77,7 +78,8 @@ namespace GemTD.UI
 			Guide = new Guide(this);
 			Splash = new Splash(this);
 			foreach (VisualElement see in new[] { dock, toasts }) see.pickingMode = PickingMode.Ignore;
-			App.Put(Field.Surface, Field.Overlay, Floaters.Layer, Hud.Root, dock, Guide.Layer, Cards.Layer, Field.DragLayer, toasts, Splash.Layer);
+			Pad = new Pad(this);
+			App.Put(Field.Surface, Field.Overlay, Floaters.Layer, Hud.Root, dock, Guide.Layer, Cards.Layer, Field.DragLayer, toasts, Pad.Hint, Splash.Layer);
 			document.rootVisualElement.style.flexGrow = 1; // the default theme stretches it too, but only if it loaded
 			document.rootVisualElement.Add(App);
 
@@ -91,6 +93,8 @@ namespace GemTD.UI
 			App.schedule.Execute(Beat).Every(100);
 			App.schedule.Execute(() => { App.Focus(); Cards.Welcome(); }).StartingIn(300);
 		}
+
+		void Update() => Pad.Tick(Time.unscaledDeltaTime);
 
 		void OnDestroy()
 		{
@@ -409,6 +413,12 @@ namespace GemTD.UI
 			root.RemoveFromClassList("sheet--in");
 			root.AddToClassList("sheet--out");
 			root.schedule.Execute(root.RemoveFromHierarchy).StartingIn(180);
+		}
+
+		/// <summary>One step out of whatever is open: to the sheet before, or to the field.</summary>
+		public void StepBack()
+		{
+			if (Sheet != null && !Sheet.GoBack()) Close();
 		}
 
 		/// <summary>Bar items: a second tap closes.</summary>

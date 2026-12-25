@@ -96,12 +96,13 @@ namespace UnityEngine.UIElements
 
 	public delegate void EventCallback<in TEventType>(TEventType evt);
 	public interface IEventHandler { }
-	public abstract class EventBase
+	public abstract class EventBase : IDisposable
 	{
 		public IEventHandler target { get; set; } public IEventHandler currentTarget { get; internal set; }
 		public bool isPropagationStopped { get; private set; }
 		public void StopPropagation() => isPropagationStopped = true;
 		internal virtual bool Bubbles => true;
+		public void Dispose() { }
 	}
 	public abstract class EventBase<T> : EventBase where T : EventBase<T>, new() { public static T GetPooled() => new(); }
 	public interface IPointerEvent { int pointerId { get; } Vector3 position { get; } int button { get; } string pointerType { get; } }
@@ -120,6 +121,7 @@ namespace UnityEngine.UIElements
 	public class GeometryChangedEvent : EventBase<GeometryChangedEvent> { internal override bool Bubbles => false; public Rect oldRect { get; private set; } public Rect newRect { get; private set; } public static GeometryChangedEvent GetPooled(Rect oldRect, Rect newRect) => new() { oldRect = oldRect, newRect = newRect }; }
 	public class AttachToPanelEvent : EventBase<AttachToPanelEvent> { internal override bool Bubbles => false; } public class DetachFromPanelEvent : EventBase<DetachFromPanelEvent> { internal override bool Bubbles => false; }
 	public class ChangeEvent<T> : EventBase<ChangeEvent<T>> { public T previousValue { get; private set; } public T newValue { get; private set; } public static ChangeEvent<T> GetPooled(T previousValue, T newValue) => new() { previousValue = previousValue, newValue = newValue }; }
+	public class NavigationMoveEvent : EventBase<NavigationMoveEvent> { } public class NavigationCancelEvent : EventBase<NavigationCancelEvent> { } public class NavigationSubmitEvent : EventBase<NavigationSubmitEvent> { }
 	public static class PointerType { public static readonly string mouse = "mouse", touch = "touch", pen = "pen"; }
 
 	public abstract class CallbackEventHandler : IEventHandler
@@ -258,7 +260,7 @@ namespace UnityEngine.UIElements
 	{
 		public Clickable clickable { get; set; }
 		public event Action clicked { add => clickable.clicked += value; remove => clickable.clicked -= value; }
-		public Button() : this(null) { } public Button(Action clickEvent) { clickable = new Clickable(clickEvent); focusable = true; AddToClassList("unity-button"); }
+		public Button() : this(null) { } public Button(Action clickEvent) { clickable = new Clickable(clickEvent); focusable = true; RegisterCallback<NavigationSubmitEvent>(e => { clickable.Fire(); e.StopPropagation(); }); AddToClassList("unity-button"); }
 	}
 	public interface INotifyValueChanged<T> { T value { get; set; } void SetValueWithoutNotify(T newValue); }
 	public abstract class BaseField<T> : VisualElement, INotifyValueChanged<T>

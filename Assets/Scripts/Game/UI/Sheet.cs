@@ -45,6 +45,14 @@ namespace GemTD.UI
 		protected virtual Dirty Rebuilds => Dirty.None;
 		/// <summary>Where the back button goes, or null for none.</summary>
 		protected virtual Func<Sheet> Back => null;
+		/// <summary>What the back button does; without one, false.</summary>
+		public bool GoBack()
+		{
+			if (Back == null) return false;
+			Owner.Open(Back());
+			return true;
+		}
+
 		/// <summary>The gem on the field this is about, for its range ring.</summary>
 		public virtual GemInstance About => null;
 

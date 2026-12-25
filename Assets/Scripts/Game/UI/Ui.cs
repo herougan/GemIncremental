@@ -179,7 +179,7 @@ namespace GemTD.UI
 			["core"] = "Core", ["rock"] = "Rock", ["streak"] = "", ["boss"] = "!",
 		};
 		/// <summary>These have colours of their own.</summary>
-		static readonly HashSet<string> Coloured = new() { "gold", "dust", "prism" };
+		static readonly HashSet<string> Coloured = new() { "gold", "dust", "prism", "crystal", "mile", "spark", "starlight" };
 
 		public Icon() { pickingMode = PickingMode.Ignore; }
 
