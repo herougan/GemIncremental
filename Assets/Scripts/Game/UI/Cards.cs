@@ -200,7 +200,7 @@ namespace GemTD.UI
 				{
 					int index = i;
 					GemDef def = mulligan.Choices[i];
-					row.Add(Ui.Tap("pick", () => Choose(index), Glyph(def, "pick__gem"), Ui.Text(def.Name, "pick__name"), Ui.Text($"{Look.Elements(def)}, tier {def.Tier}", "pick__sub"), Ui.Text(def.Blurb, "pick__sub pick__blurb"), Ui.Text(Use(def), "pick__sub strong mt4")));
+					row.Add(Ui.Tap("pick", () => Choose(index), Glyph(def, "pick__gem"), Ui.Text(def.Name, "pick__name"), Ui.Text($"{Look.Elements(def)}, tier {def.Tier}{(Game.Expedition == null ? "" : ", level " + Game.Expedition.FoundLevel)}", "pick__sub"), Ui.Text(def.Blurb, "pick__sub pick__blurb"), Ui.Text(Use(def), "pick__sub strong mt4")));
 				}
 				more.Say(mulligan.PendingPicks > 1 ? $"{mulligan.PendingPicks} picks waiting" : Game.Expedition != null ? "One to keep for this run" : "For clearing a stage");
 				reroll.text = mulligan.RerollsLeft > 0 ? $"Reroll, {mulligan.RerollsLeft} left" : "No rerolls left";

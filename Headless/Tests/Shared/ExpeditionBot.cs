@@ -66,7 +66,7 @@ class ExpeditionBot
 		};
 	}
 
-	void Pick()
+	public void Pick()
 	{
 		while (E.HasPick)
 		{

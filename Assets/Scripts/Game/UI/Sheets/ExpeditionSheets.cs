@@ -26,7 +26,7 @@ namespace GemTD.UI
 
 		public static string Icon(RoomKind room) => room switch
 		{
-			RoomKind.Fight => "attack", RoomKind.Elite => "elite", RoomKind.Boss => "boss", RoomKind.Shop => "bounty", RoomKind.Camp => "heart", RoomKind.Chest => "trophy", _ => "help",
+			RoomKind.Fight => "attack", RoomKind.Elite => "elite", RoomKind.Boss => "boss", RoomKind.Shop => "thrift", RoomKind.Camp => "heart", RoomKind.Chest => "trophy", _ => "help",
 		};
 
 		public static string Name(RoomKind room) => room switch
@@ -290,7 +290,6 @@ namespace GemTD.UI
 	{
 		protected override string Title => Trek.Name(Trek.E.Room);
 		public override string Tab => "route";
-		public override SheetSize Size => SheetSize.Fit;
 		protected override string Note => $"Core {Trek.Core}";
 		protected override Dirty Rebuilds => Dirty.None;
 

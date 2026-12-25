@@ -74,3 +74,17 @@ Warm, tactile, toy-like 3D: chunky low-poly gems with bright bevels on small pli
 
 ## Non-goals for now
 Real-money shop, ads, accounts, multiplayer, prestige resets.
+
+## Expedition, the rogue-lite
+
+A second mode, opened from the menu once round 10 of the main game is cleared. It uses the same gems, enemies, maps and fusions, and shares nothing that is owned.
+
+**A run** is three acts, each in a zone drawn at random from four, with one map to an act. An act is nine rooms: a branching route of fights, elites, shops and curious places, a chest half way, a camp before the boss. The Core has 20 health and doesn't mend by itself. When it breaks the run is over. About half an hour with the picking, some ten minutes of it fighting at 1x.
+
+**What makes runs differ:** the satchel (three gems and a relic), the zones, the gem picked after each fight (one of three), and 40 relics, most of which reward a way of building: gems side by side or alone, one element or many, twins, tier 1 only, rocks, the last tiles before the Core.
+
+**What lasts:** echoes, earned by every room whether the run is won or not. The Hall sells eight upgrades for them. Winning opens the next of ten heats, each tougher and better paid.
+
+**Kept apart on purpose:** nothing flows to the main game. If it did, a year's pacing would hang on how often someone plays this. The main game counts the time as time away and pays its idle earnings.
+
+**Difficulty**, held by `ExpeditionBalanceTest`: a sensible bot wins about a third of its first runs and four in five with everything in the Hall; one that picks at random wins about one in ten.

@@ -81,7 +81,11 @@ namespace GemTD
 			this.board = board;
 			Picks = new ExpeditionPicks(this);
 			Perks = new ExpeditionPerks(this);
-			Hall.Changed += Raise;
+			Hall.Changed += () =>
+			{
+				if (!Running) CoreHealth = CoreMaxHealth; // nothing has hurt it yet, however much thicker it has just become
+				Raise();
+			};
 		}
 
 		public event Action Changed;
@@ -153,7 +157,7 @@ namespace GemTD
 			Satchel with = Hall.OpenSatchels.FirstOrDefault(s => s.Id == satchel);
 			if (with == null || heat < 0 || heat > Hall.OpenHeat) return false;
 
-			run = new Saved { Seed = seed ?? Guid.NewGuid().GetHashCode(), Heat = heat, Satchel = satchel, Step = ExpeditionStep.Route, Speed = Speed };
+			run = new Saved { Seed = seed ?? UnityEngine.Random.Range(int.MinValue, int.MaxValue), Heat = heat, Satchel = satchel, Step = ExpeditionStep.Route, Speed = Speed };
 			Hall.Remember(satchel, heat);
 			route = null;
 			Empty();
@@ -166,6 +170,7 @@ namespace GemTD
 			CoreHealth = CoreMaxHealth;
 			cameBack = false;
 			foreach (string gem in with.Gems) Game.Inventory.Grant(gem, GrantReason.Starter);
+			Phase = RunPhase.Between;
 			EnterAct();
 			Raise();
 			return true;

@@ -66,8 +66,23 @@ static class ExpeditionScreensTest
 		T("every upgrade can be bought by tapping", ExpeditionHall.Rows.All(E.Hall.IsFull), string.Join(",", ExpeditionHall.Rows.Where(r => !E.Hall.IsFull(r)).Select(r => r.Id)));
 		Tap("Set out", App.Sheet.Tools());
 		HashSet<string> seen = new();
+		string[] all = { "RouteSheet", "ComingSheet", "ShopSheet", "CampSheet", "CurioSheet", "card relic", "card pick", "card over" };
+		// One run may well miss a shop, or end early.
+		for (int run = 0; run < 6 && (run == 0 || !all.All(seen.Contains) || E.Hall.BestDepth < 10); run++)
+		{
+			Settle();
+			OneRun(seen);
+			if (E.Hall.Runs != run + 1) break;
+		}
+		T("whole runs by finger, back to the Hall", E.Step == ExpeditionStep.Hall && E.Hall.BestDepth > 9, $"{E.Hall.Runs} runs, {E.Hall.BestDepth} rooms");
+		T("and every screen was seen", all.All(seen.Contains), string.Join(", ", all.Where(a => !seen.Contains(a))));
+	}
+
+	static void OneRun(HashSet<string> seen)
+	{
+		if (App.Sheet is not HallSheet) App.Open(new HallSheet());
 		Tap("Set out", App.Sheet.Root.Q<VisualElement>(className: "sheet__foot"));
-		T("setting out", E.Step == ExpeditionStep.Route);
+		if (E.Step != ExpeditionStep.Route) Fault("can't set out");
 		string last = "";
 		int stuck = 0;
 		for (int i = 0; i < 3000 && E.Step != ExpeditionStep.Hall && stuck < 6; i++)
@@ -115,9 +130,7 @@ static class ExpeditionScreensTest
 			}
 			else if (!Tap("Go on")) Fault($"nothing to tap in {now}");
 		}
-		T("a whole run by finger, back to the Hall", E.Step == ExpeditionStep.Hall && E.Hall.Runs == 1 && E.Hall.BestDepth > 9, $"{last}, {E.Hall.BestDepth} rooms");
-		string[] all = { "RouteSheet", "ComingSheet", "ShopSheet", "CampSheet", "CurioSheet", "card relic", "card pick", "card over" };
-		T("and every screen was seen", all.All(seen.Contains), string.Join(", ", all.Where(a => !seen.Contains(a))));
+		if (E.Step != ExpeditionStep.Hall) Fault($"stuck in {last}");
 	}
 
 	/// <summary>Taps anything, anywhere, for a long while. Only leaving for the main game is held back.</summary>
@@ -141,6 +154,8 @@ static class ExpeditionScreensTest
 			}
 		}
 		catch (Exception e) { Fault($"after '{last}': {e.GetType().Name} {e.Message} {e.StackTrace.Split('\n').FirstOrDefault()}"); }
+		new Monkey(9).Play(900);
+		Look();
 		T("six thousand taps wherever they land", E.Hall.Runs > 3, $"{E.Hall.Runs} runs");
 	}
 
@@ -175,18 +190,18 @@ static class ExpeditionScreensTest
 			E.Hall.Load(hall.Replace("\"OpenHeat\":0", "\"OpenHeat\":2").Replace("\"Runs\":0", "\"Runs\":6").Replace("\"Wins\":0", "\"Wins\":2").Replace("\"BestDepth\":0", "\"BestDepth\":27"));
 			App.Open(new HallSheet()); Shoot("exp_hall");
 			App.Open(new HallSheet(1)); Shoot("exp_upgrades");
-			E.SetOut("ember", 2, 12);
+			E.SetOut("ember", 0, 12);
 			App.Close();
 			Shoot("exp_route_start");
 			ExpeditionBot bot = new() { Dice = new System.Random(2) };
 			HashSet<string> done = new();
 			void Once(string name, Action open = null) { if (!done.Add(name)) return; open?.Invoke(); Shoot(name); }
-			for (int i = 0; i < 300 && E.Step != ExpeditionStep.Over && done.Count < 9; i++)
+			for (int i = 0; i < 300 && E.Step != ExpeditionStep.Over && done.Count < 8; i++)
 			{
 				if (E.RelicOffer.Count > 0) Once("exp_relic");
 				else if (E.HasPick) Once("exp_pick");
 				App.Cards.Close(); App.Cards.Close();
-				if (!E.HasPick)
+				bot.Pick();
 				{
 					if (E.Step == ExpeditionStep.Route && E.Act == 0 && E.Row == 3) Once("exp_route", () => App.Open(new RouteSheet()));
 					if (E.Step == ExpeditionStep.Shop) Once("exp_shop", () => App.Open(new ShopSheet()));

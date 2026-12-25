@@ -21,7 +21,18 @@ A **wave** is a group of enemies; 5 waves are a **round**, 10 rounds a **stage**
 - **Board/**: placing gems and rocks (a rock is refused if any source would lose its route or a walker would be sealed in), `RunLoop` (waves, rounds, stages, defeat, farming, travel), the pick after a stage, the camera.
 - **Gems/**: inventory and storage, levels, fusion, attack shapes and specials. **Enemies/**: behaviours, affixes, the wave composer. **Forges/**: the eight upgrade systems. **Meta/**: money, saving, offline earnings, the daily gem, quests, achievements, compendium. **UI/**: the UI Toolkit interface, built by `GameUi.Create()`. **Visual/**: effects and zone mood; never part of the rules. **Audio/**: music and sounds.
 - **Defeat** costs nothing owned: gems, layout, money and forges stay, and the stage starts again.
+- **Expedition/**: the rogue-lite, a second mode with its own save, gems and money (see "The rogue-lite" below).
 - **Money** is `Game.Wallet`: Gold (kills), Dust (scrapping, bosses, quests), Prisms (achievements, streaks), all `ddouble`.
+
+### The rogue-lite
+
+`GameMode.Now` says which game the scene boots into; `GameMode.Go` saves one and reloads the scene as the other. `Game.Expedition` is null in the main game, and is how shared code tells the modes apart. In an expedition there are no forges, quests, achievements, offline earnings or prisms, and nothing it owns goes back to the main game, for which it's simply time away.
+
+- `Expedition` is that mode's `IRunLoop`: three acts of nine rooms (`ExpeditionRoute`, from the seed alone), fights from `ExpeditionWaves`, shops, camps, `CurioTable`, relics (`RelicTable`). All its randomness is `Dice()`, seed plus a saved count, so a restart can't change what comes. A fight that's quit halfway starts again from a snapshot.
+- `ExpeditionPerks` turns relics and Hall upgrades into StatMods, and stands in for the Architect so that slots, storage and rocks are read the usual way. A relic is a table row: a `StatType` with an optional `Per`, or a `Knob`.
+- `ExpeditionHall` is what lasts: echoes, upgrades, heat, relics seen.
+- Numbers are in `BalanceExpedition.cs` and use none of the main game's round, stage or zone counts. After changing them, or gem levels, run `Headless/run.sh ExpeditionBalanceTest 40 tell`; `Name=value` tries another value without editing.
+- UI: `ExpeditionSheets.cs`, the cards at the end of `Cards.cs`, and `ExpeditionFlow`, which opens whatever the run waits for.
 
 Whatever a rule depends on must run from `TickManager.OnTick` or `Entity.Tick`, never `Update`: freezing runs no steps, and 2x and 3x run more steps of the same size.
 
