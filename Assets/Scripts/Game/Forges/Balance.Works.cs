@@ -12,8 +12,8 @@ namespace GemTD
 		/// <summary>The rounds at which the machines are wheeled in.</summary>
 		public static int CrushRound = 25, PressRound = 45, WheelRound = 90, BenchRound = 150, DialRound = 190, OrreryRound = 600;
 
-		/// <summary>What each loop of the Moon Dial adds to every gem's attack, on top of all the loops before it. This sets how many rounds a day the year runs at.</summary>
-		public static double DialGift = 0.0045;
+		/// <summary>What each loop of the Moon Dial adds to every gem's attack, on top of all the loops before it, and how much bigger that is for each biome cleared. This sets how many rounds a day the year runs at: the first number its spring, the second its autumn.</summary>
+		public static double DialGift = 0.004, DialPerBiome = 0.25;
 
 		/// <summary>An elite is this many ordinary kills to the Crushinator, a boss that many.</summary>
 		public const double EliteCrush = 10, BossCrush = 250;

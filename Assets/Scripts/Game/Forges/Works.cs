@@ -73,7 +73,7 @@ namespace GemTD
 				() => Balance.WheelLoop / (1 + Value("wheel_size")), () => Value("wheel_yield"));
 			Add(MachineId.Bench, "Apprentice's Bench", "upgrades bought", "Watches you work. Every level you buy, of a gem or at a forge, teaches it something.", Balance.BenchRound, CurrencyKind.Spark,
 				() => Balance.BenchLoop / (1 + Value("bench_size")), () => Value("bench_yield"));
-			Add(MachineId.Dial, "Moon Dial", "minutes", "Real minutes, whether you're here or not. Every time it comes round your gems are stronger for good, and every machine before it goes round once.", Balance.DialRound, null,
+			Add(MachineId.Dial, "Moon Dial", "minutes", "Real minutes, whether you're here or not. Every time it comes round your gems are stronger for good, a little more so for each biome behind you, and every machine before it goes round once.", Balance.DialRound, null,
 				() => Balance.DialLoop / (1 + Value("dial_speed")), () => 0);
 			Add(MachineId.Orrery, "The Orrery", "loops of any machine", "Every turn of every other machine moves the planets a little.", Balance.OrreryRound, CurrencyKind.Star,
 				() => Balance.OrreryLoop / (1 + Value("orrery_size")), () => Value("star_yield"));
@@ -197,13 +197,17 @@ namespace GemTD
 		static double Doublings(MachineId id) => Game.Works == null ? 0 : Doublings(Game.Works.Machines[(int)id].Loops);
 		static double Doublings(double loops) => Math.Floor(Math.Log(1 + loops, 2));
 
+		/// <summary>The Dial's gift so far, as a power of ten. Kept as it was given: the gift grows, and what was given before stays what it was.</summary>
+		double moon;
 		/// <summary>What the Dial's loops have made of every gem's attack so far. The one bonus in the game that grows with the calendar: it compounds, but nobody can hurry it by much.</summary>
-		public ddouble MoonPower => new ddouble(1, this[MachineId.Dial].Loops * Math.Log10(1 + Balance.DialGift));
+		public ddouble MoonPower => new ddouble(1, moon);
+		/// <summary>What its next loop adds.</summary>
+		public double MoonGift => Balance.DialGift * (1 + Balance.DialPerBiome * (BestRound / Balance.RoundsPerZone));
 
 		public override IEnumerable<IStatMod> GetMods(GemInstance gem)
 		{
 			foreach (IStatMod mod in base.GetMods(gem)) yield return mod;
-			if (this[MachineId.Dial].Loops > 0) yield return new StatMod(MoonPower, StatType.Attack, MathOperation.Multiply);
+			if (moon > 0) yield return new StatMod(MoonPower, StatType.Attack, MathOperation.Multiply);
 		}
 
 		/// <summary>Which machine an upgrade belongs to, by the front of its id.</summary>
@@ -241,6 +245,7 @@ namespace GemTD
 			{
 				case MachineId.Crushinator: Feed(MachineId.Press, loops); break;
 				case MachineId.Dial:
+					moon += loops * Math.Log10(1 + MoonGift);
 					TowerDefence.Entity.EntityManager.MarkEnhancementsDirty();
 					// The press gets its turn from the Crushinator's, like any other.
 					foreach (MachineId other in new[] { MachineId.Crushinator, MachineId.Wheel, MachineId.Bench }) if (this[other].IsOpen) GoRound(this[other], loops);
@@ -346,11 +351,11 @@ namespace GemTD
 		[Serializable]
 		class MachineState { public string Id; public double Progress, Loops, Recent; }
 		[Serializable]
-		class WorksState : ForgeState { public List<MachineState> Machines = new(); public double RecentSeconds; }
+		class WorksState : ForgeState { public List<MachineState> Machines = new(); public double RecentSeconds, Moon; }
 
 		public override string Save()
 		{
-			WorksState state = WriteLevels(new WorksState { RecentSeconds = recentSeconds });
+			WorksState state = WriteLevels(new WorksState { RecentSeconds = recentSeconds, Moon = moon });
 			foreach (Machine machine in machines)
 				state.Machines.Add(new MachineState { Id = machine.Id.ToString(), Progress = machine.Progress, Loops = machine.Loops, Recent = recent[(int)machine.Id] });
 			return JsonUtility.ToJson(state);
@@ -362,6 +367,7 @@ namespace GemTD
 			levels.Clear();
 			looked = false;
 			recentSeconds = Math.Max(0, state.RecentSeconds);
+			moon = Sane(state.Moon);
 			foreach (Machine machine in machines)
 			{
 				MachineState saved = state.Machines?.FirstOrDefault(m => m.Id == machine.Id.ToString()) ?? new MachineState();

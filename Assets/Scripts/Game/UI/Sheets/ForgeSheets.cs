@@ -357,7 +357,7 @@ namespace GemTD.UI
 		static string Brings(Machine machine)
 		{
 			if (machine.Product is CurrencyKind kind) { ddouble yield = machine.Yield(); return $"Each loop: {Fmt.Num(yield)} {Look.Name(kind, yield == 1)}"; }
-			if (machine.Id == MachineId.Dial) return $"Each loop: +{Fmt.Percent(Balance.DialGift)} attack, for good. Now x{Fmt.Num(((Works)Hall).MoonPower)}";
+			if (machine.Id == MachineId.Dial && Hall is Works hall) return $"Each loop: +{Fmt.Percent(hall.MoonGift)} attack, for good. Now x{Fmt.Num(hall.MoonPower)}";
 			return Hall.Machines[(int)MachineId.Press].IsOpen ? "Each loop drives the Crystal Press" : $"The Crystal Press will run on its loops, from {Stage(Balance.PressRound)}";
 		}
 

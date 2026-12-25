@@ -39,8 +39,8 @@ namespace GemTD
 		/// </summary>
 		public static double OvertimeAfter = 180, OvertimeDrain = 0.02;
 
-		/// <summary>What a common enemy takes at the least, as a share of the Core's full health; others in proportion to their attack.</summary>
-		public static double LeakShare = 0.015;
+		/// <summary>What a common enemy takes at the least and at the most, as shares of the Core's full health; others in proportion to their attack.</summary>
+		public static double LeakShare = 0.015, LeakCap = 0.1;
 		/// <summary>Seconds before the Core's thorn pulse can go off again.</summary>
 		public static double ThornRest = 8;
 

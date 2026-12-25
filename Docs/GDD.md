@@ -77,7 +77,7 @@ The first eight are open from the first day, each with its cheapest node afforda
 | Crystal Press | 45 | 3 Crushinator loops | Crystals |
 | Wayfarer's Wheel | 90 | 25,000 tiles walked by enemies | Miles |
 | Apprentice's Bench | 150 | 100 upgrades bought | Sparks |
-| Moon Dial | 190 | 60 real minutes, played or not | A little attack on every gem for good, and a turn of each machine above |
+| Moon Dial | 190 | 60 real minutes, played or not | A little attack on every gem for good, more for each biome behind you, and a turn of each machine above |
 | Orrery | 600 | 500 loops of any machine | Stars |
 
 The Dial is what makes the year a year: its bonus compounds by the hour, not by play, so it carries steady progress for someone who comes daily and can't be rushed by someone who never leaves.

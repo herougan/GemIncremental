@@ -384,10 +384,11 @@ namespace GemTD
 			if (context.Entity is not Monster monster || Phase != RunPhase.Fighting) return;
 			gone.Add(monster);
 			// However thick the walls, a leak always costs a share of them. Otherwise enough Core health and mending
-			// lets a whole round walk past, and rounds are cleared that no gem could win.
+			// lets a whole round walk past, and rounds are cleared that no gem could win. And however thin, one is never the end:
+			// a lone flyer that always slips by would hold the player on one round for good.
 			double attack = (double)monster.GetStat(StatType.Attack);
 			double common = Balance.BaseAttack * (double)Balance.AttackScale(GlobalRound);
-			HurtCore(attack * Math.Max(1, CoreMaxHealth * Balance.LeakShare / common));
+			HurtCore(attack / common * Math.Clamp(common, CoreMaxHealth * Balance.LeakShare, CoreMaxHealth * Balance.LeakCap));
 			ThornPulse();
 			Changed?.Invoke();
 		}

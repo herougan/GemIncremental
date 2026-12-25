@@ -57,6 +57,10 @@ static class ForgesWorksTest
 		hall.Minutes(Balance.DialLoop);
 		T("the Dial's hour turns every machine before it once", At(MachineId.Crushinator).Loops == crush + 1 && At(MachineId.Wheel).Loops == wheel + 1 && At(MachineId.Bench).Loops == lessons + 1);
 
+		ddouble once = hall.MoonPower; double gift = hall.MoonGift;
+		T("and makes every gem stronger", once > 1);
+		Best(Balance.RoundsPerZone * 4);
+		T("a later loop gives more, and nothing already given changes", hall.MoonGift > gift && hall.MoonPower == once);
 		Best(Balance.OrreryRound);
 		hall.Feed(MachineId.Wheel, Balance.WheelLoop * Balance.OrreryLoop);
 		T("the Orrery counts the others' loops", At(MachineId.Orrery).Loops == 1 && Have(CurrencyKind.Star) > 0, At(MachineId.Orrery).Loops.ToString());
@@ -72,7 +76,7 @@ static class ForgesWorksTest
 		Node("press_power").Level = 7;
 		string saved = hall.Save();
 		Works other = new Works(); other.Load(saved);
-		T("a save keeps levels, loops and the part count", other.Save() == saved && other[MachineId.Crushinator].Progress == 5000 && other.Nodes.First(n => n.Id == "press_power").Level == 7);
+		T("a save keeps levels, loops and the part count", other.Save() == saved && other.MoonPower == hall.MoonPower && other[MachineId.Crushinator].Progress == 5000 && other.Nodes.First(n => n.Id == "press_power").Level == 7);
 		other.Load("{\"Machines\":[{\"Id\":\"Crushinator\",\"Progress\":-5,\"Loops\":1e999},{\"Id\":\"Gone\",\"Loops\":3}]}");
 		T("a damaged one is made sane", other.Machines.All(m => double.IsFinite(m.Progress) && m.Progress >= 0 && double.IsFinite(m.Loops)));
 		other.Load(null);

@@ -8,6 +8,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using GemTD;
@@ -49,7 +50,10 @@ static class YearTest
 		Listen();
 		Stopwatch watch = Stopwatch.StartNew();
 		List<(int day, int best)> path = new();
-		for (int day = 1; day <= days; day++)
+		int first = 1;
+		if (Environment.GetEnvironmentVariable("FROM") is string kept) { first = int.Parse(kept.Split('_')[^1]) + 1; Resume(kept); Listen(); }
+		string keep = Environment.GetEnvironmentVariable("KEEP");
+		for (int day = first; day <= days; day++)
 		{
 			for (int session = 0; session < sessions; session++)
 			{
@@ -60,6 +64,7 @@ static class YearTest
 				Listen();
 			}
 			path.Add((day, Run.BestRound));
+			if (keep != null && day % 50 == 0) Keep($"{keep}_{day}");
 			if (days <= 10 || day <= 7 || day % 10 == 0 || day == 14 || day == 365) Report(day, watch);
 		}
 		if (args.Length > 0)
@@ -70,7 +75,7 @@ static class YearTest
 		if (args.Length > 0) foreach (var wall in walls.Values.OrderByDescending(w => w.times).Take(12)) Console.WriteLine($"  lost {wall.times} times at {wall.where}");
 		Look();
 		T("nothing went wrong on the way", Faults.Count == 0, FaultList);
-		if (days >= 3) T("three days in, near the plan", path[2].best is > 40 and < 130, $"{path[2].best} for {Balance.TargetRound(3):0}");
+		if (days >= 3 && first == 1) T("three days in, near the plan", path[2].best is > 40 and < 130, $"{path[2].best} for {Balance.TargetRound(3):0}");
 		foreach ((int day, int best) in path.Where(p => p.day is 7 or 14 or 30 or 60 or 90 or 180 or 270 or 365))
 			if (minutes == 20 && sessions == 2 && played == 1) T($"day {day} is within a tenth of the plan", Math.Abs(best / Balance.TargetRound(day) - 1) <= 0.1, $"{best} for {Balance.TargetRound(day):0}");
 		Forget();
@@ -100,6 +105,25 @@ static class YearTest
 		GameEvents.EnemyLeaked += (def, _) => { leaks++; through[def.Id] = through.GetValueOrDefault(def.Id) + 1; };
 		GameEvents.RoundStarted += _ => { if (!paying) startedAt = Game.Run.Speed > 0 ? Played : 0; };
 		GameEvents.RoundCleared += _ => { if (paying) return; cleared++; roundSeconds += 0.05 * ((Played - startedAt) * Game.Run.Speed + Balance.RoundBreather - roundSeconds); };
+	}
+
+	/// <summary>KEEP=/tmp/name leaves the save of every 50th day in /tmp/name_50 and so on, and FROM=/tmp/name_150 goes on from one: a change to the late game needn't wait for the early one.</summary>
+	static void Keep(string folder)
+	{
+		MetaSystems.SaveNow();
+		Directory.CreateDirectory(folder);
+		foreach (string file in Directory.GetFiles(Folder)) File.Copy(file, Path.Combine(folder, Path.GetFileName(file)), true);
+		File.WriteAllText(folder + ".now", $"{Now.Ticks} {roundSeconds:0.0}");
+	}
+
+	static void Resume(string folder)
+	{
+		Close(save: false);
+		foreach (string file in Directory.GetFiles(folder)) File.Copy(file, Path.Combine(Folder, Path.GetFileName(file)), true);
+		string[] kept = File.ReadAllText(folder + ".now").Split(' ');
+		Now = new DateTime(long.Parse(kept[0]), DateTimeKind.Utc);
+		roundSeconds = double.Parse(kept[1]);
+		Open();
 	}
 
 	static void Report(int day, Stopwatch watch)
