@@ -113,7 +113,7 @@ namespace GemTD
 			GemInstance other = GemAt(tile);
 			if (gem.OnBoard) return other == gem ? "It's already there." : null;
 			// A swap leaves as many gems off the board as before, so it's fine even with storage overflowing.
-			return other != null || GemsOnBoard().Count() < GemSlots ? null : $"All {GemSlots} gem slots are in use. Swap one out, or open a slot at the Architect's Table.";
+			return other != null || GemsOnBoard().Count() < GemSlots ? null : $"All {GemSlots} gem slots are in use. Swap one out{(Game.Expedition == null ? ", or open a slot at the Architect's Table" : "")}.";
 		}
 
 		public bool Place(GemInstance gem, Vector2Int tile)
@@ -283,7 +283,7 @@ namespace GemTD
 				case TileType.Buildable: return "That's a gem plot. Rocks go on the path.";
 				default: return "There's no path here to block.";
 			}
-			if (rocks.Count >= RockLimit) return $"All {RockLimit} rocks are down. Pick one up first, or get more at the Architect's Table.";
+			if (rocks.Count >= RockLimit) return $"All {RockLimit} rocks are down. Pick one up first{(Game.Expedition == null ? ", or get more at the Architect's Table" : "")}.";
 
 			DistanceField blocked = new DistanceField(Map, tile);
 			foreach (TileData source in Map.GetTilesOfType(TileType.Source))

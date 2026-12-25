@@ -9,6 +9,8 @@ namespace GemTD
 	{
 		#region The route
 
+		/// <summary>The main game's round that opens the mode: by then placing, fusing and rocks are familiar.</summary>
+		public const int ExpeditionOpensAt = 10;
 		public const int ExpeditionActs = 3;
 		/// <summary>Rooms from the first fight of an act to its boss, both counted.</summary>
 		public const int ExpeditionRows = 9;

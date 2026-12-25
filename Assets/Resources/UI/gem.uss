@@ -507,6 +507,18 @@
 .empty { align-items: center; padding: 22px 18px 22px 18px; flex-shrink: 0; }
 .empty__text { font-size: 15px; -unity-text-align: middle-center; white-space: normal; max-width: 300px; }
 
+/* ---------- the route of an expedition ---------- */
+
+.route { flex-shrink: 0; margin-bottom: 4px; }
+/* Placed by its middle: left and top are where the lines meet. */
+.room { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; align-items: center; justify-content: center; border-radius: 24px; background-color: var(--birch); border-width: 2px; border-bottom-width: 4px; border-color: var(--bark-soft); }
+.room--boss { width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 29px; }
+.room--open { background-color: var(--flag); border-color: var(--flag-lip); }
+.room--sel { border-width: 4px; border-bottom-width: 6px; border-color: var(--ink); }
+.room--here, .room--done { background-color: var(--go); border-color: var(--go-lip); }
+.room--here .icon, .room--done .icon { -unity-background-image-tint-color: var(--cream); }
+.room--lost { opacity: 0.35; }
+
 /* ---------- cards: moments that want an answer ---------- */
 
 .scrim { background-color: rgba(18, 32, 36, 0.62); align-items: center; justify-content: flex-end; }

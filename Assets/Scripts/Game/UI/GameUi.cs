@@ -37,6 +37,8 @@ namespace GemTD.UI
 		public Guide Guide { get; private set; }
 		public Splash Splash { get; private set; }
 		public Sheet Sheet { get; private set; }
+		/// <summary>Leads through a run of the rogue-lite. Does nothing in the main game.</summary>
+		public ExpeditionFlow Flow { get; private set; }
 
 		/// <summary>Upright: bar at the bottom. Otherwise the bar is a rail at the right.</summary>
 		public bool Tall { get; private set; } = true;
@@ -76,6 +78,7 @@ namespace GemTD.UI
 			Cards = new Cards(this);
 			Guide = new Guide(this);
 			Splash = new Splash(this);
+			Flow = new ExpeditionFlow(this);
 			foreach (VisualElement see in new[] { dock, toasts }) see.pickingMode = PickingMode.Ignore;
 			App.Put(Field.Surface, Field.Overlay, Floaters.Layer, Hud.Root, dock, Guide.Layer, Cards.Layer, Field.DragLayer, toasts, Splash.Layer);
 			document.rootVisualElement.style.flexGrow = 1; // the default theme stretches it too, but only if it loaded
@@ -86,7 +89,7 @@ namespace GemTD.UI
 			UiPrefs.Changed += OnPrefs;
 			Bind();
 			Arrange();
-			Splash.Title();
+			if (Game.Expedition == null) Splash.Title(); // else it has been seen, a moment or an evening ago
 			Flush();
 			App.schedule.Execute(Beat).Every(100);
 			App.schedule.Execute(() => { App.Focus(); Cards.Welcome(); }).StartingIn(300);
@@ -280,6 +283,7 @@ namespace GemTD.UI
 		void OnDefeated()
 		{
 			Mark(Dirty.Run);
+			if (Game.Expedition != null) return; // its Flow has a card of its own
 			Cards.Defeated();
 		}
 
@@ -291,7 +295,8 @@ namespace GemTD.UI
 
 		void OnDiscovered(string id)
 		{
-			if (GemLibrary.TryGet(id, out GemDef def)) Toast("collection", $"New in your collection: {def.Name}");
+			// A run starts with an empty bag, so in there everything would be new.
+			if (Game.Expedition == null && GemLibrary.TryGet(id, out GemDef def)) Toast("collection", $"New in your collection: {def.Name}");
 		}
 
 		void OnGained(GemInstance gem, GrantReason reason)
@@ -335,6 +340,7 @@ namespace GemTD.UI
 			Field.Watch();
 			Guide.Follow();
 			Cards.Next();
+			Flow.Look();
 		}
 
 		/// <summary>Redraws what's stale. Runs right after every tap too, so its effect shows in the same frame.</summary>
@@ -362,6 +368,13 @@ namespace GemTD.UI
 		#endregion Following the game
 
 		#region Sheets
+
+		/// <summary>To the rogue-lite or back. This outlives scenes, and the other mode needs another one of it.</summary>
+		public void Leave(Mode to)
+		{
+			Destroy(gameObject);
+			GameMode.Go(to);
+		}
 
 		public void Open(Sheet sheet)
 		{
@@ -479,8 +492,8 @@ namespace GemTD.UI
 				case KeyCode.R: Field.ToggleRocks(); break;
 				case KeyCode.G: Toggle("gems", () => new GemsSheet()); break;
 				case KeyCode.F: Toggle("fuse", () => new FuseSheet()); break;
-				case KeyCode.E: Toggle("forges", () => new ForgesSheet()); break;
-				case KeyCode.Q: Toggle("goals", () => new GoalsSheet()); break;
+				case KeyCode.E: if (Game.Expedition != null) Toggle("relics", () => new RelicsSheet()); else Toggle("forges", () => new ForgesSheet()); break;
+				case KeyCode.Q: if (Game.Expedition != null) Toggle("route", Trek.Here); else Toggle("goals", () => new GoalsSheet()); break;
 				default: return;
 			}
 			Flush();

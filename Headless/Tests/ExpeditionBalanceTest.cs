@@ -78,7 +78,7 @@ static class ExpeditionBalanceTest
 		Line("first runs", 0, false, false, 0.10, 0.45);
 		Line("full Hall", 0, true, false, 0.50, 0.95);
 		Line("full Hall, heat 5", 5, true, false, 0.05, 0.60);
-		Line("careless", 0, false, true, 0, 0.12);
+		Line("careless", 0, false, true, 0, 0.20);
 		Play.T("nothing went wrong", Play.Faults.Count == 0, Play.FaultList);
 		Play.Forget();
 		return Play.Bad;

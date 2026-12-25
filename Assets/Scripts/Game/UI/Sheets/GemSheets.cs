@@ -22,6 +22,7 @@ namespace GemTD.UI
 			IInventory inventory = Game.Inventory;
 			if (inventory == null || inventory.All.Count == 0)
 			{
+				if (Game.Expedition != null) { Add(Ui.Empty("gem", "No gems yet. Set out with a satchel of them.", "The Hall", () => Owner.Open(Trek.Here()))); return; }
 				Add(Ui.Empty("gem", "No gems yet. The daily gem and every cleared stage bring new ones.", "Goals", () => Owner.Open(new GoalsSheet())));
 				return;
 			}
@@ -33,7 +34,7 @@ namespace GemTD.UI
 			foreach (GemInstance gem in gems.OrderByDescending(g => g.IsNew).ThenByDescending(g => g.Def.Tier).ThenByDescending(g => g.Level).ThenBy(g => g.Def.Name))
 				grid.Add(Cell(gem, () => Owner.Open(new GemSheet(gem, () => new GemsSheet()))));
 			if (grid.childCount == 0) Add(Ui.Empty("gem", filter == 1 ? "Nothing is on the field. Drag a gem up from the tray." : "Nothing in storage. Every gem is on the field."));
-			if (Game.Forges.ContainsKey(ForgeId.Architect)) Add(Ui.Row(Ui.Block("storage"), "Room for more", "The Architect's Table adds storage and board slots.", Ui.Btn("Go", "", () => Owner.Open(ForgesSheet.For(ForgeId.Architect))), null, "mt8"));
+			if (Game.Expedition == null && Game.Forges.ContainsKey(ForgeId.Architect)) Add(Ui.Row(Ui.Block("storage"), "Room for more", "The Architect's Table adds storage and board slots.", Ui.Btn("Go", "", () => Owner.Open(ForgesSheet.For(ForgeId.Architect))), null, "mt8"));
 		}
 
 		public static VisualElement Cell(GemInstance gem, Action act) => Ui.Tap("cell", act, new GemWell().Show(gem), Ui.Pips(gem.Def.Tier), Ui.Text(gem.Def.Name, "cell__name"));
@@ -132,7 +133,7 @@ namespace GemTD.UI
 			Foot.Put(Ui.Seg(new[] { "x1", "x10", "Max" }, step, i => { step = i; Refresh(Dirty.Money); }), raise);
 			Keep(() =>
 			{
-				if (gem.Level >= levels.MaxLevel(gem)) raise.ShowDone($"Level {gem.Level}, the most for now", "This is as high as it goes. A stronger gem can go higher.");
+				if (gem.Level >= levels.MaxLevel(gem)) raise.ShowDone($"Level {gem.Level}, the most for now", Game.Expedition != null ? "Every room cleared lets gems go one level higher." : "This is as high as it goes. A stronger gem can go higher.");
 				else raise.Show($"Raise to level {gem.Level + Wanted()}", CurrencyKind.Gold, levels.Cost(gem, Wanted()));
 			});
 		}

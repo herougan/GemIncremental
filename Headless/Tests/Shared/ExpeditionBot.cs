@@ -47,7 +47,7 @@ class ExpeditionBot
 				if (E.CoreHealth < E.CoreMaxHealth * 0.7) E.Rest(); else E.Train();
 				break;
 			case ExpeditionStep.Curio:
-				for (int i = 0; i < E.Curio.Choices.Length; i++) if ((!Careless || Dice.Next(2) == 0 || i > 0) && E.Choose(i)) break;
+				for (int i = 0; i < E.Curio.Choices.Length; i++) if (E.Choose(Careless ? E.Curio.Choices.Length - 1 - i : i)) break;
 				if (E.Outcome == "") Play.Fault($"no way past {E.Curio.Name}");
 				if (E.Step == ExpeditionStep.Curio && !E.Leave()) Play.Fault("can't leave a curio");
 				break;
@@ -109,6 +109,8 @@ class ExpeditionBot
 	static double Worth(GemInstance gem) => gem.Def.Shape == AttackShape.Support ? 0.5 : Big.Log(Game.Levels.DamagePerSecond(gem) + 1);
 
 	/// <summary>Everything one does to a board between fights.</summary>
+	public void Prepare() => Improve();
+
 	void Improve()
 	{
 		for (int i = 0; i < 10; i++)

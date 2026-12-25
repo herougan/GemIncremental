@@ -17,10 +17,24 @@ namespace GemTD.UI
 		protected override void Fill()
 		{
 			void Go(string icon, string name, string sub, Func<Sheet> sheet) => Add(Ui.Row(Ui.Block(icon), name, sub, Ui.Icon("arrow_right"), () => Owner.Open(sheet())));
+			if (Game.Expedition != null) { Trek(); Go("settings", "Settings", "Sound, motion, numbers", () => new SettingsSheet()); return; }
+			if (Game.Run != null && Game.Save != null)
+			{
+				bool open = Game.Run.BestRound >= Balance.ExpeditionOpensAt;
+				Add(Ui.Row(Ui.Block(open ? "expedition" : "lock"), "Expedition", open ? "A run through three acts with one Core. Your main game goes on without you" : $"Opens when you clear round {Balance.ExpeditionOpensAt}", open ? Ui.Icon("arrow_right") : null, open ? () => Owner.Leave(Mode.Expedition) : null, open ? "" : "row--asleep"));
+			}
 			if (Game.Run != null) Go("travel", "Travel", "Go back to any stage you've reached", () => new TravelSheet());
 			if (GemLibrary.All.Count > 0) Go("collection", "Collection", $"{Game.Inventory?.DiscoveredCount ?? 0} of {GemLibrary.All.Count} gems found", () => new CollectionSheet());
 			if (EnemyLibrary.All.Count > 0) Go("bestiary", "Bestiary", BestiarySheet.Met(), () => new BestiarySheet());
 			Go("settings", "Settings", "Sound, motion, numbers, your save", () => new SettingsSheet());
+
+			void Trek()
+			{
+				Expedition run = Game.Expedition;
+				Add(Ui.Row(Ui.Block("back"), "Back to your main game", run.Running ? "This run waits here until you come back" : "With whatever it earned while you were gone", Ui.Icon("arrow_right"), () => Owner.Leave(Mode.Main)));
+				Go("trophy", "Hall of Echoes", "Upgrades that stay, and the relics you've found", () => new HallSheet(run.Running ? 1 : 0));
+				if (run.Running && run.Step != ExpeditionStep.Over) Add(Ui.Row(Ui.Block("skull"), "Give this run up", $"Worth {Fmt.Count(run.Echoes, "echo", "echoes")} so far", Ui.Icon("arrow_right"), () => Owner.Cards.GiveUp()));
+			}
 		}
 	}
 
@@ -182,7 +196,7 @@ namespace GemTD.UI
 			Add(Choice("Damage numbers", "Shown over monsters as they're hit.", new[] { "All", "Crits", "Off" }, (int)UiPrefs.Numbers, i => UiPrefs.Numbers = (DamageNumbers)i));
 			Add(Choice("Big numbers", "1.28B, or 1.28e9.", new[] { "Letters", "Scientific" }, UiPrefs.Scientific ? 1 : 0, i => UiPrefs.Scientific = i == 1));
 			Add(Choice("Size of everything", null, Sizes.Select(s => s + "%").ToArray(), Math.Max(0, Array.IndexOf(Sizes, UiPrefs.Size)), i => UiPrefs.Size = Sizes[i]));
-			if (Game.Save != null) Saves();
+			if (Game.Save != null && Game.Expedition == null) Saves();
 			Add(Ui.Text("Instruments: FluidR3 GM by Frank Wen (MIT). Lettering: Caprasimo and M PLUS Rounded 1c (Open Font License).", "small soft wrap mt8"));
 		}
 

@@ -81,6 +81,7 @@ namespace GemTD
 			this.board = board;
 			Picks = new ExpeditionPicks(this);
 			Perks = new ExpeditionPerks(this);
+			Hall.Changed += Raise;
 		}
 
 		public event Action Changed;

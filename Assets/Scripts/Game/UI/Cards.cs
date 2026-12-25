@@ -202,7 +202,7 @@ namespace GemTD.UI
 					GemDef def = mulligan.Choices[i];
 					row.Add(Ui.Tap("pick", () => Choose(index), Glyph(def, "pick__gem"), Ui.Text(def.Name, "pick__name"), Ui.Text($"{Look.Elements(def)}, tier {def.Tier}", "pick__sub"), Ui.Text(def.Blurb, "pick__sub pick__blurb"), Ui.Text(Use(def), "pick__sub strong mt4")));
 				}
-				more.Say(mulligan.PendingPicks > 1 ? $"{mulligan.PendingPicks} picks waiting" : "For clearing a stage");
+				more.Say(mulligan.PendingPicks > 1 ? $"{mulligan.PendingPicks} picks waiting" : Game.Expedition != null ? "One to keep for this run" : "For clearing a stage");
 				reroll.text = mulligan.RerollsLeft > 0 ? $"Reroll, {mulligan.RerollsLeft} left" : "No rerolls left";
 				reroll.EnableInClassList("btn--off", mulligan.RerollsLeft <= 0);
 				Choose(-1);
@@ -221,7 +221,7 @@ namespace GemTD.UI
 				if (mulligan.PendingPicks > 0 && mulligan.PendingPicks < left) Deal();
 				else Close();
 			});
-			VisualElement card = Card("Pick a gem", null, more, row, Ui.Box("actions", reroll, Ui.Box("push"), Ui.Btn("Decide later", "btn--quiet", Close), take));
+			VisualElement card = Card("Pick a gem", null, more, row, Ui.Box("actions", reroll, Ui.Box("push"), Game.Expedition is Expedition run ? Ui.Btn($"Take {ExpeditionPicks.SkipDust} dust", "btn--quiet", () => { if (run.Picks.Skip()) Deal(); }) : Ui.Btn("Decide later", "btn--quiet", Close), take));
 			Deal();
 			return card;
 		}
@@ -301,6 +301,77 @@ namespace GemTD.UI
 			int forges = Game.Forges.Values.Count(ForgesSheet.HasWork);
 			if (forges > 0) yield return To("forge", $"{Fmt.Count(forges, "forge has", "forges have")} an upgrade in reach", () => new ForgesSheet());
 		}
+
+		#region Expedition
+
+		/// <summary>What a room left behind: the relic first, since it may change which gem is wanted.</summary>
+		public void Rewards()
+		{
+			if (Game.Expedition == null) return;
+			if (Game.Expedition.RelicOffer.Count > 0) Add("relic", RelicCard);
+			if (Game.Expedition.Picks.PendingPicks > 0) Pick();
+		}
+
+		VisualElement RelicCard()
+		{
+			Expedition run = Game.Expedition;
+			if (run == null || run.RelicOffer.Count == 0) return null;
+			string chosen = null;
+			Button take = null;
+			VisualElement rows = Ui.Box("mt12");
+			void Show()
+			{
+				rows.Clear();
+				foreach (string id in run.RelicOffer)
+				{
+					RelicDef relic = RelicLibrary.Get(id);
+					rows.Add(Ui.Tap(id == chosen ? "row row--sel" : "row", () => { chosen = id; Show(); }, Ui.Block(relic.Icon), Ui.Box("row__text", Ui.Text(relic.Name, "row__name"), Ui.Text(relic.Text, "row__sub")), Ui.Text(Trek.Kind(relic.Rarity), "small soft")));
+				}
+				take.text = chosen == null ? "Choose one" : "Take " + RelicLibrary.Get(chosen).Name;
+				take.EnableInClassList("btn--go", chosen != null);
+				take.EnableInClassList("btn--off", chosen == null);
+			}
+			take = Ui.Btn("", "btn--wide", () =>
+			{
+				if (chosen == null) { ui.Refuse("Tap one of the relics first"); return; }
+				if (run.TakeRelic(chosen)) Close();
+			});
+			Show();
+			return Card("Pick a relic", "It works for the rest of this run.", rows, Ui.Box("actions", Ui.Box("push"), Ui.Btn("Leave them", "btn--quiet", () => { if (run.SkipRelic()) Close(); }), take));
+		}
+
+		/// <summary>The end of a run: how far it got and what it leaves behind.</summary>
+		public void RunOver()
+		{
+			ui.Field.StopTools();
+			Add("over", () =>
+			{
+				Expedition run = Game.Expedition;
+				if (run == null || run.Step != ExpeditionStep.Over) return null;
+				canDismiss = false;
+				VisualElement felt = Ui.Box("card__felt", Ui.Text(Fmt.Count(run.Echoes, "echo", "echoes"), "card__big"), Ui.Text($"to spend in the Hall, where there are {run.Hall.Echoes} now", "pick__sub"));
+				VisualElement facts = Ui.Box("stats");
+				void Fact(string icon, string name, string value) => facts.Add(Ui.Box("stat", Ui.Icon(icon, "icon--sm"), Ui.Text(name, "stat__name"), Ui.Text(value, "stat__value")));
+				Fact("map", "Rooms", $"{run.RoomsCleared} of {Balance.ExpeditionActs * Balance.ExpeditionRows}");
+				Fact("kill", "Beaten", Fmt.Num(run.Kills));
+				Fact("trophy", "Relics", run.Relics.Count.ToString());
+				Fact("special", "Heat", run.Heat.ToString());
+				string text = !run.Won ? $"It got as far as {run.Zone.Name}. Gems and relics stay behind; the echoes come home with you."
+					: run.Heat < Balance.MostHeat && run.Hall.OpenHeat == run.Heat + 1 ? $"Three acts, one Core. Heat {run.Hall.OpenHeat} is open now, for whoever finds this too easy." : "Three acts, one Core, and it held.";
+				if (run.Won) ui.Floaters.Confetti(new UnityEngine.Vector2(ui.Units.x / 2, ui.Units.y * 0.35f));
+				return Under(run.Won ? "victory" : "defeat", Card(run.Won ? "You made it" : "The Core broke", text, felt, facts, Ui.Btn("Back to the Hall", "btn--go btn--wide mt12", () =>
+				{
+					run.GoHome();
+					Close();
+					ui.Mark(Dirty.All);
+				})));
+			});
+		}
+
+		public void GiveUp() => Add("giveup", () => Card("Give this run up?", $"Its gems and relics are gone then. You keep the {Fmt.Count(Game.Expedition.Echoes, "echo", "echoes")} it has earned.",
+			Ui.Box("line mt12", Ui.Btn("Keep going", "btn--wide grow", Close), Ui.Btn("Give up", "btn--stop btn--wide grow ml8", () => { Close(); Game.Expedition.Abandon(); }))));
+
+		#endregion Expedition
 
 		#endregion Playing
 

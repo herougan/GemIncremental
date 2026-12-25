@@ -23,7 +23,7 @@ namespace GemTD.UI
 		readonly List<Item> items = new();
 		readonly VisualElement purse, top, plaque, core, coreFill, chips, main, frame, frost, status;
 		readonly Label zone, stage, coreValue, statusText, rocksLeft, placed, bigLabel, trayNote;
-		readonly BeadRail rounds = new BeadRail(Balance.RoundsPerStage, true);
+		readonly BeadRail rounds = Trek == null ? new BeadRail(Balance.RoundsPerStage, true) : new BeadRail(Balance.ExpeditionRows, true);
 		readonly Button speed, farm, picks, rocks, big;
 		readonly Label speedText, farmText, picksText;
 		readonly Icon farmIcon, bigIcon;
@@ -57,7 +57,7 @@ namespace GemTD.UI
 			farmIcon = new Icon().Of("push", "icon--sm");
 			speed = Ui.Tap("chip", () => SetSpeed(Game.Run == null ? 1 : Game.Run.Speed % Math.Max(1, Game.Run.MaxSpeed) + 1), Ui.Icon("speed", "icon--sm"), speedText);
 			farm = Ui.Tap("chip", ToggleFarm, farmIcon, farmText);
-			picks = Ui.Tap("chip chip--flag", () => ui.Cards.Pick(), Ui.Icon("gem", "icon--sm"), picksText);
+			picks = Ui.Tap("chip chip--flag", () => { if (Trek != null) ui.Cards.Rewards(); else ui.Cards.Pick(); }, Ui.Icon("gem", "icon--sm"), picksText);
 			chips = Ui.Box("chips", Ui.Box("chips__side", speed), picks, Ui.Box("chips__side chips__side--end", farm));
 			Open = Ui.Box("mid", status, chips);
 
@@ -73,13 +73,21 @@ namespace GemTD.UI
 			main = Ui.Box("hud__main", top, Open, Tray);
 			VisualElement bar = Ui.Box("bar");
 			AddItem(bar, "gems", "Gems", "gem", () => new GemsSheet(), () => true);
-			AddItem(bar, "fuse", "Fuse", "fuse", () => new FuseSheet(), () => Best > 0 || (Game.Inventory != null && Game.Inventory.All.Count >= 2));
+			AddItem(bar, "fuse", "Fuse", "fuse", () => new FuseSheet(), () => Trek != null || Best > 0 || (Game.Inventory != null && Game.Inventory.All.Count >= 2));
 			bigIcon = new Icon().Of("play", "icon--lg");
 			bigLabel = Ui.Text("", "big__label");
 			big = Ui.Tap("big", BigButton, bigIcon, bigLabel);
 			bar.Add(big);
-			AddItem(bar, "forges", "Forges", "forge", () => new ForgesSheet(), () => Best >= 1);
-			AddItem(bar, "goals", "Goals", "goals", () => new GoalsSheet(), () => Best >= 2);
+			if (Trek != null)
+			{
+				AddItem(bar, "relics", "Relics", "trophy", () => new RelicsSheet(), () => Trek.Running);
+				AddItem(bar, "route", "Route", "map", UI.Trek.Here, () => Trek.Step != ExpeditionStep.Over);
+			}
+			else
+			{
+				AddItem(bar, "forges", "Forges", "forge", () => new ForgesSheet(), () => Best >= 1);
+				AddItem(bar, "goals", "Goals", "goals", () => new GoalsSheet(), () => Best >= 2);
+			}
 
 			frame = Ui.Box("layer hud", main, bar);
 			frost = Ui.Box("frost gone");
@@ -89,6 +97,8 @@ namespace GemTD.UI
 		}
 
 		static int Best => Game.Run?.BestRound ?? 0;
+		/// <summary>Set in the rogue-lite, which has the same frame with other things in it. The mode never changes under a living HUD.</summary>
+		static Expedition Trek => Game.Expedition;
 
 		void AddItem(VisualElement bar, string tab, string name, string icon, Func<Sheet> make, Func<bool> awake)
 		{
@@ -125,11 +135,13 @@ namespace GemTD.UI
 		{
 			IRunLoop run = Game.Run;
 			if (run == null) return;
+			if (Trek != null && Trek.Step != ExpeditionStep.Fight) { ui.Flow.Show(); return; }
 			if (run.Phase == RunPhase.Defeated) { ui.Cards.Dismiss(); run.StartRun(); }
 			else if (run.Phase == RunPhase.Idle)
 			{
 				if (Game.Inventory != null && !Game.Inventory.OnBoard.Any()) { ui.Refuse("Put a gem on the field first"); return; }
 				run.Frozen = false;
+				if (Trek != null) ui.Close(); // it would be over the field on a phone, just as the fight begins
 				run.StartRun();
 			}
 			else run.Frozen = !run.Frozen;
@@ -186,7 +198,7 @@ namespace GemTD.UI
 			{
 				ddouble amount = Game.Wallet?.Get(coin.Kind) ?? 0;
 				// Dust and Prisms appear with the first one earned, and stay.
-				bool show = coin.Kind == CurrencyKind.Gold || amount > 0 || coin.Shown != null || Best > 5;
+				bool show = Trek != null ? coin.Kind != CurrencyKind.Prism : coin.Kind == CurrencyKind.Gold || amount > 0 || coin.Shown != null || Best > 5;
 				coin.Root.Show(show);
 				if (!show) continue;
 				shown++;
@@ -211,12 +223,18 @@ namespace GemTD.UI
 			plaque.Show(run != null);
 			status.Show(run != null);
 			speed.Show(run != null && run.MaxSpeed > 1);
-			farm.Show(run != null && run.BestRound >= Balance.RoundsPerStage);
+			farm.Show(run != null && Trek == null && run.BestRound >= Balance.RoundsPerStage);
 			if (run == null) return;
 
 			zone.Say((run.Zone?.Name ?? "") + (run.World > 0 ? " " + Look.Roman(run.World + 1) : ""));
-			stage.Say($"{run.StageInZone + 1}-{run.RoundInStage + 1}");
-			rounds.Set(run.RoundInStage, run.Phase == RunPhase.Fighting || run.Phase == RunPhase.Between ? (run.WaveInRound + 0.5f) / Balance.WavesPerRound : 0);
+			if (Trek != null)
+			{
+				stage.Say(UI.Trek.Act);
+				bool fight = run.Phase == RunPhase.Fighting;
+				rounds.Set(Trek.Step == ExpeditionStep.Route ? Trek.Row + 1 : System.Math.Max(0, Trek.Row), fight ? (Trek.WavesSent - 0.5f) / Trek.Waves : 0);
+			}
+			else stage.Say($"{run.StageInZone + 1}-{run.RoundInStage + 1}");
+			if (Trek == null) rounds.Set(run.RoundInStage, run.Phase == RunPhase.Fighting || run.Phase == RunPhase.Between ? (run.WaveInRound + 0.5f) / Balance.WavesPerRound : 0);
 			double most = Math.Max(1, run.CoreMaxHealth);
 			coreValue.Say($"{Fmt.Num(Math.Ceiling(Math.Max(0, run.CoreHealth)))} of {Fmt.Num(Math.Ceiling(most))}");
 			core.EnableInClassList("core--low", run.CoreHealth < most * 0.35);
@@ -224,8 +242,11 @@ namespace GemTD.UI
 
 			(string label, string icon, string paint) = run.Phase switch
 			{
+				RunPhase.Defeated when Trek != null => ("Go on", "push", ""),
+				RunPhase.Idle when Trek != null && Trek.Step == ExpeditionStep.Hall => ("Set out", "map", ""),
 				RunPhase.Defeated => ("Try again", "retry", "big--retry"),
 				RunPhase.Idle => ("Start", "play", ""),
+				_ when Trek != null && Trek.Step != ExpeditionStep.Fight => ("Go on", "push", ""),
 				_ => run.Frozen ? ("Resume", "play", "") : ("Freeze", "freeze", "big--freeze"),
 			};
 			bigLabel.Say(label);
@@ -245,6 +266,7 @@ namespace GemTD.UI
 
 		static string Status(IRunLoop run)
 		{
+			if (Trek != null) return Status(Trek);
 			switch (run.Phase)
 			{
 				case RunPhase.Idle: return Game.Inventory != null && !Game.Inventory.OnBoard.Any() ? "Place a gem, then start" : "Ready when you are";
@@ -254,6 +276,18 @@ namespace GemTD.UI
 					string wave = $"{(run.RoundInStage == Balance.RoundsPerStage - 1 ? "Boss round, wave" : "Wave")} {run.WaveInRound + 1} of {Balance.WavesPerRound}";
 					return run.EnemiesLeft > 0 ? $"{wave}, {run.EnemiesLeft} left" : wave;
 			}
+		}
+
+		static string Status(Expedition run)
+		{
+			if (run.Phase == RunPhase.Fighting) return $"Wave {run.WavesSent} of {run.Waves}{(run.EnemiesLeft > 0 ? $", {run.EnemiesLeft} left" : "")}";
+			return run.Step switch
+			{
+				ExpeditionStep.Hall => "A new run waits",
+				ExpeditionStep.Over => run.Won ? "You made it" : "The run is over",
+				ExpeditionStep.Fight => $"{UI.Trek.Name(run.Room)}, {run.Waves} waves. Start when you're ready",
+				_ => run.HasPick ? "Something to pick" : "Move gems now, or go on",
+			};
 		}
 
 		const int MostWells = 40;
@@ -286,7 +320,7 @@ namespace GemTD.UI
 
 		void RockTool()
 		{
-			rocks.Show(Game.Board != null && Game.Board.RockLimit > 0 && (Best > 0 || ui.Guide.Wants("rock")));
+			rocks.Show(Game.Board != null && Game.Board.RockLimit > 0 && (Best > 0 || Trek != null || ui.Guide.Wants("rock")));
 			if (Game.Board != null) rocksLeft.Say($"{Math.Max(0, Game.Board.RockLimit - Game.Board.RocksPlaced)} left");
 		}
 
@@ -294,6 +328,12 @@ namespace GemTD.UI
 		{
 			int waiting = Game.Mulligan?.PendingPicks ?? 0;
 			picks.Show(waiting > 0);
+			if (Trek != null && Trek.RelicOffer.Count > 0)
+			{
+				picks.Show(true);
+				picksText.Say("Pick a relic");
+				return;
+			}
 			picksText.Say(waiting > 1 ? $"Pick {waiting} gems" : "Pick a gem");
 		}
 
@@ -335,6 +375,7 @@ namespace GemTD.UI
 				{
 					"gems" => Game.Inventory?.All.Count(g => g.IsNew) ?? 0,
 					"fuse" => Game.Fusion?.Available().Count ?? 0,
+					"relics" or "route" => 0,
 					"forges" => Game.Forges.Values.Count(ForgesSheet.HasWork),
 					_ => GoalsSheet.Waiting,
 				};
