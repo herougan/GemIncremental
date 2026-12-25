@@ -215,7 +215,7 @@ namespace GemTD.UI
 			});
 			take = Ui.Btn("", "btn--wide", () =>
 			{
-				if (chosen < 0) { ui.Refuse("Tap one of the gems first"); return; }
+				if (chosen < 0) { ui.Refuse($"{ui.Press} one of the gems first"); return; }
 				int left = mulligan.PendingPicks;
 				GemInstance gem = mulligan.Pick(chosen);
 				if (gem != null) ui.Toast("gem", $"{gem.Def.Name} is in storage");
@@ -223,6 +223,7 @@ namespace GemTD.UI
 				else Close();
 			});
 			VisualElement card = Card("Pick a gem", null, more, row, Ui.Box("actions", reroll, Ui.Box("push"), Ui.Btn("Decide later", "btn--quiet", Close), take));
+			card.AddToClassList("card--pick");
 			Deal();
 			return card;
 		}
@@ -300,7 +301,7 @@ namespace GemTD.UI
 			int levels = best == null ? 0 : Game.Levels.Affordable(best);
 			if (levels > 0) yield return To("level", $"{best.Def.Name} can gain {Fmt.Count(levels, "level", "levels")}", () => new GemSheet(best));
 			int forges = Game.Forges.Values.Count(ForgesSheet.HasWork);
-			if (forges > 0) yield return To("forge", $"{Fmt.Count(forges, "forge has", "forges have")} an upgrade in reach", () => new ForgesSheet());
+			if (forges > 0) yield return To("forge", $"{Fmt.Count(forges, "forge has", "forges have")} an upgrade in reach", ForgesSheet.Start);
 		}
 
 		#endregion Playing

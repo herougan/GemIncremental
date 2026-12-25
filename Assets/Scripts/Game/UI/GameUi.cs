@@ -38,11 +38,24 @@ namespace GemTD.UI
 		public Splash Splash { get; private set; }
 		public Sheet Sheet { get; private set; }
 		public Pad Pad { get; private set; }
+		/// <summary>What a hint calls it: a mouse clicks, a finger taps.</summary>
+		public string Press => Desk ? "Click" : "Tap";
+		public Side Side { get; private set; }
+		public Tips Tips { get; private set; }
+		/// <summary>On a computer the panel at the right is never empty: with nothing asked for, this is what stays in it.</summary>
+		public Sheet Rest { get; private set; }
+		/// <summary>Whichever sheet can be seen.</summary>
+		public Sheet Visible => Sheet ?? Rest;
 
 		/// <summary>Upright: bar at the bottom. Otherwise the bar is a rail at the right.</summary>
 		public bool Tall { get; private set; } = true;
 		/// <summary>A phone on its side: little height.</summary>
 		public bool Low { get; private set; }
+		/// <summary>A computer's screen, the arrangement the game is designed in first: an overview at the left, the field in the middle, a panel that's always open at the right.</summary>
+		public bool Desk { get; private set; }
+		/// <summary>Widths of the two columns in that arrangement.</summary>
+		public float SideWidth { get; private set; }
+		public float PanelWidth { get; private set; }
 
 		PanelSettings panel;
 		VisualElement dock, toasts;
@@ -71,6 +84,7 @@ namespace GemTD.UI
 
 			Field = new Field(this);
 			Floaters = new Floaters();
+			Side = new Side(this);
 			Hud = new Hud(this);
 			dock = Ui.Box("dock");
 			toasts = Ui.Box("toasts");
@@ -79,7 +93,8 @@ namespace GemTD.UI
 			Splash = new Splash(this);
 			foreach (VisualElement see in new[] { dock, toasts }) see.pickingMode = PickingMode.Ignore;
 			Pad = new Pad(this);
-			App.Put(Field.Surface, Field.Overlay, Floaters.Layer, Hud.Root, dock, Guide.Layer, Cards.Layer, Field.DragLayer, toasts, Pad.Hint, Splash.Layer);
+			Tips = new Tips(this);
+			App.Put(Field.Surface, Field.Overlay, Floaters.Layer, Hud.Root, dock, Guide.Layer, Cards.Layer, Field.DragLayer, toasts, Tips.Box, Pad.Hint, Splash.Layer);
 			document.rootVisualElement.style.flexGrow = 1; // the default theme stretches it too, but only if it loaded
 			document.rootVisualElement.Add(App);
 
@@ -115,13 +130,19 @@ namespace GemTD.UI
 			float width = Screen.width, height = Screen.height, small = Math.Min(width, height);
 			float dpi = Screen.dpi;
 			float inches = dpi > 0 ? small / dpi : small == width && height > width * 1.6f ? 2.7f : 8;
-			// A phone keeps its physical size within reason; anything larger is laid out as 800 units high.
-			float units = inches < 5.2f ? Math.Clamp(small * 160 / (dpi > 0 ? dpi : 160), 360, 430) : 800;
+			// A phone keeps its physical size within reason; anything larger is laid out as 800 units high, a monitor as up to 900.
+			float units = inches < 5.2f ? Math.Clamp(small * 160 / (dpi > 0 ? dpi : 160), 360, 430) : height > width ? 800 : Math.Clamp(inches * 100, 800, 900);
 			float scale = small / units * UiPrefs.Size / 100f;
 			panel.scale = scale;
 
 			Tall = height > width;
 			Low = !Tall && height / scale < 500;
+			bool desk = !Tall && !Low && width / scale >= DeskFrom;
+			bool turned = desk != Desk;
+			Desk = desk;
+			App.EnableInClassList("desk", Desk);
+			// Too narrow for everything its layout would like to show: a small laptop, a handheld.
+			App.EnableInClassList("snug", Units.x < (Desk ? 1500 : Low ? 760 : 0));
 			App.EnableInClassList("tall", Tall);
 			App.EnableInClassList("wide", !Tall);
 			App.EnableInClassList("short", Low);
@@ -133,10 +154,15 @@ namespace GemTD.UI
 			Hud.Padded.style.paddingTop = 8 + Safe.Top;
 			Hud.Padded.style.paddingRight = 8 + Safe.Right;
 			Hud.Padded.style.paddingBottom = 8 + Safe.Bottom;
-			toasts.style.top = Safe.Top + (Tall ? 132 : 78);
+			toasts.style.top = Safe.Top + (Tall ? 132 : Desk ? 100 : 78);
 			Cards.Layer.style.paddingBottom = Safe.Bottom;
 			Units = new Vector2(width / scale, height / scale);
+			SideWidth = Math.Clamp(Units.x * 0.165f, 228, 290);
+			PanelWidth = Math.Clamp(Units.x * 0.285f, 404, 540);
+			toasts.style.left = Desk ? Safe.Left + SideWidth : 0;
+			toasts.style.right = Desk ? Safe.Right + PanelWidth : 0;
 			Hud.Arrange();
+			if (turned) Settle();
 			PlaceSheet();
 			Splash.Arrange();
 			Mark(Dirty.Prefs);
@@ -146,11 +172,55 @@ namespace GemTD.UI
 		/// <summary>The screen's size in interface units.</summary>
 		public Vector2 Units { get; private set; }
 
+		/// <summary>Narrower than this there's no room for two columns and a field worth looking at between them.</summary>
+		const float DeskFrom = 1180;
+
+		/// <summary>The window has become a computer's, or stopped being one: sheets have other parts there.</summary>
+		void Settle()
+		{
+			Tips?.Hide();
+			if (!Desk) SetRest(null);
+			else if (Rest == null) SetRest(ForgesSheet.AreLit ? ForgesSheet.Start() : new GemsSheet());
+			Sheet?.Rebuild();
+			Hud.Docked(Sheet);
+		}
+
+		/// <summary>Leaves a sheet standing in the panel. One that was open already just stays where it is.</summary>
+		void SetRest(Sheet sheet)
+		{
+			if (Rest != null && Rest != sheet && Rest != Sheet) Drop(Rest, false);
+			Rest = sheet;
+			if (sheet == null) return;
+			if (sheet.Root == null)
+			{
+				dock.Insert(0, sheet.Build());
+				sheet.Root.AddToClassList("sheet--in");
+			}
+			sheet.Root.Show(Sheet == null);
+			Place(sheet);
+		}
+
 		void PlaceSheet()
 		{
-			if (Sheet?.Root == null) return;
-			IStyle style = Sheet.Root.style;
-			style.top = style.height = style.maxHeight = StyleKeyword.Null;
+			Place(Sheet);
+			if (Rest != Sheet) Place(Rest);
+		}
+
+		void Place(Sheet sheet)
+		{
+			if (sheet?.Root == null) return;
+			IStyle style = sheet.Root.style;
+			style.top = style.height = style.maxHeight = style.left = style.width = StyleKeyword.Null;
+			sheet.Root.EnableInClassList("sheet--broad", Desk && sheet.Broad);
+			if (Desk)
+			{
+				style.right = Safe.Right + 8;
+				style.top = Safe.Top + 8 + Hud.TabsHeight + 8;
+				style.bottom = Safe.Bottom + 8;
+				if (sheet.Broad) { style.left = Safe.Left + 8 + SideWidth + 8; style.width = StyleKeyword.Auto; }
+				else style.width = PanelWidth;
+				return;
+			}
 			if (!Tall)
 			{
 				style.right = Safe.Right + 8 + (Low ? 72 : 84) + 6;
@@ -161,8 +231,8 @@ namespace GemTD.UI
 			float bottom = Safe.Bottom + 8 + 62 + 14, top = Safe.Top + 50;
 			style.right = StyleKeyword.Null;
 			style.bottom = bottom;
-			if (Sheet.Size == SheetSize.Half) style.height = Math.Min(410, Units.y * 0.5f);
-			else if (Sheet.Size == SheetSize.Fit) style.maxHeight = Units.y - top - bottom;
+			if (sheet.Size == SheetSize.Half) style.height = Math.Min(410, Units.y * 0.5f);
+			else if (sheet.Size == SheetSize.Fit) style.maxHeight = Units.y - top - bottom;
 			else style.top = top;
 		}
 
@@ -330,13 +400,15 @@ namespace GemTD.UI
 			if (beat % 10 == 0)
 			{
 				Bind();
-				Sheet?.Second();
+				Visible?.Second();
 				Hud.Second();
+				Side.Second();
 				Cards.Returned();
 			}
 			Flush();
 			Frame();
 			Field.Watch();
+			Tips.Watch();
 			Guide.Follow();
 			Cards.Next();
 		}
@@ -354,7 +426,9 @@ namespace GemTD.UI
 					Dirty what = stale;
 					stale = Dirty.None;
 					Hud.Refresh(what);
-					Sheet?.Refresh(what);
+					// What can't be seen is brought up to date when it can.
+					Visible?.Refresh(what);
+					Side.Refresh(what);
 					Cards.Refresh(what);
 					Field.Refresh(what);
 					Guide.Refresh(what);
@@ -370,9 +444,12 @@ namespace GemTD.UI
 		public void Open(Sheet sheet)
 		{
 			if (sheet == null) { Close(); return; }
-			bool first = Sheet == null;
-			Drop(Sheet, first);
+			bool first = Visible == null;
+			if (Sheet != Rest) Drop(Sheet, first);
 			Sheet = sheet;
+			Tips.Hide();
+			if (sheet.Stays) SetRest(null);
+			else Rest?.Root.Show(false);
 			Field.StopTools();
 			VisualElement root = sheet.Build();
 			root.With(first ? "sheet--out" : "sheet--in");
@@ -393,9 +470,17 @@ namespace GemTD.UI
 		{
 			if (Sheet == null) return;
 			Sheet closing = Sheet;
-			Game.Audio?.Sfx("close");
+			Tips.Hide();
 			Sheet = null;
-			Drop(closing, true);
+			if (Desk && closing.Stays) SetRest(closing);
+			else
+			{
+				Game.Audio?.Sfx("close");
+				// What stands behind it is there already, so there's nothing to slide away from.
+				Drop(closing, Rest == null);
+				if (Rest != null) { Rest.Root.Show(true); Rest.Refresh(Dirty.All); }
+				else if (Desk) SetRest(ForgesSheet.AreLit ? ForgesSheet.Start() : new GemsSheet());
+			}
 			Hud.Docked(null);
 			Field.About(null);
 			Guide.Refresh(Dirty.All);
@@ -489,7 +574,10 @@ namespace GemTD.UI
 				case KeyCode.R: Field.ToggleRocks(); break;
 				case KeyCode.G: Toggle("gems", () => new GemsSheet()); break;
 				case KeyCode.F: Toggle("fuse", () => new FuseSheet()); break;
-				case KeyCode.E: Toggle("forges", () => new ForgesSheet()); break;
+				case KeyCode.E: Toggle("forges", ForgesSheet.Start); break;
+				case KeyCode.T: Toggle("menu", () => new TravelSheet()); break;
+				case KeyCode.C: Toggle("menu", () => new CollectionSheet()); break;
+				case KeyCode.B: Toggle("menu", () => new BestiarySheet()); break;
 				case KeyCode.Q: Toggle("goals", () => new GoalsSheet()); break;
 				default: return;
 			}

@@ -86,6 +86,7 @@ namespace GemTD.UI
 		GemDef chosen;
 
 		protected override string Title => "Collection";
+		public override bool Broad => true;
 		public override string Tab => "menu";
 		protected override string Note => $"{Game.Inventory?.DiscoveredCount ?? 0} of {GemLibrary.All.Count} found";
 		protected override Func<Sheet> Back => () => new MenuSheet();
@@ -96,13 +97,25 @@ namespace GemTD.UI
 		{
 			if (GemLibrary.All.Count == 0) { Add(Ui.Empty("collection", "Nothing to collect yet.")); return; }
 			int most = GemLibrary.All.Max(g => g.Tier);
+			if (Owner.Desk)
+			{
+				// Room for all of it at once, with whichever was picked last explained above.
+				Tools.Add(About(chosen ??= GemLibrary.All.FirstOrDefault(Found) ?? GemLibrary.All[0]));
+				for (int t = 1; t <= most; t++) Shelf(t);
+				return;
+			}
 			Tools.Add(Ui.Seg(Enumerable.Range(1, most).Select(t => "Tier " + t).Select((t, i) => i == 0 ? t : t.Substring(5)).ToArray(), tier, i => { tier = i; chosen = null; Rebuild(); Body.scrollOffset = default; }));
-			List<GemDef> gems = GemLibrary.All.Where(g => g.Tier == tier + 1).ToList();
 			if (chosen != null) Add(About(chosen));
-			Add(Ui.Section($"Tier {tier + 1}", $"{gems.Count(Found)} of {gems.Count}"));
+			Shelf(tier + 1);
+		}
+
+		void Shelf(int tier)
+		{
+			List<GemDef> gems = GemLibrary.All.Where(g => g.Tier == tier).ToList();
+			Add(Ui.Section($"Tier {tier}", $"{gems.Count(Found)} of {gems.Count}"));
 			VisualElement grid = Add(Ui.Box("flow"));
 			foreach (GemDef def in gems)
-				grid.Add(Ui.Tap("cell", () => { chosen = def; Rebuild(); Body.scrollOffset = default; }, new GemWell(def == chosen ? "well--sel" : "").Show(def, !Found(def)), Ui.Text(Found(def) ? def.Name : "Not found", "cell__name")));
+				grid.Add(Ui.Tap("cell", () => { chosen = def; Rebuild(); if (!Owner.Desk) Body.scrollOffset = default; }, new GemWell(def == chosen ? "well--sel" : "").Show(def, !Found(def)), Ui.Text(Found(def) ? def.Name : "Not found", "cell__name")));
 		}
 
 		static VisualElement About(GemDef def)
@@ -122,6 +135,7 @@ namespace GemTD.UI
 		int zone = -1;
 
 		protected override string Title => "Bestiary";
+		public override bool Broad => true;
 		public override string Tab => "menu";
 		protected override string Note => Met();
 		protected override Func<Sheet> Back => () => new MenuSheet();
@@ -142,7 +156,8 @@ namespace GemTD.UI
 				Tools.Add(Ui.Box("line", Ui.IconBtn("back", "", () => Turn(-1)), Ui.Text(now.Name, "h2 center grow"), Ui.IconBtn("arrow_right", "", () => Turn(1))));
 			}
 			string id = zones.Count > 0 ? zones[zone].Id : null;
-			foreach (EnemyDef def in EnemyLibrary.All.Where(e => id == null || e.Zone == id)) Add(Line(def));
+			VisualElement list = Add(Ui.Box("pairs"));
+			foreach (EnemyDef def in EnemyLibrary.All.Where(e => id == null || e.Zone == id)) list.Add(Line(def));
 		}
 
 		static VisualElement Line(EnemyDef def)

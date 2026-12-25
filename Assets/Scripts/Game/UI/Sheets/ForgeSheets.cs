@@ -23,6 +23,30 @@ namespace GemTD.UI
 			_ => new ForgeSheet(id),
 		};
 
+		public static bool AreLit => Game.Forges.Count > 0 && (Game.Run?.BestRound ?? 0) >= 1;
+
+		static ForgeId last = ForgeId.Foundry;
+		/// <summary>Where the forges begin: on a computer all of them are a click apart, so it's the one seen last.</summary>
+		public static Sheet Start() => Owner != null && Owner.Desk && Game.Forges.ContainsKey(last) ? For(last) : new ForgesSheet();
+
+		/// <summary>All nine in a row, the open one lit, a dot on each that's worth a visit.</summary>
+		public static VisualElement Row(ForgeId open, List<Action> dots)
+		{
+			last = open;
+			dots.Clear();
+			VisualElement row = Ui.Box("strip");
+			foreach (IForge forge in Game.Forges.Values.OrderBy(f => f.Id))
+			{
+				VisualElement dot = Ui.Box("strip__dot");
+				row.Add(Ui.Tap(forge.Id == open ? "strip__item strip__item--on" : "strip__item", () => { if (forge.Id != open) Owner.Open(For(forge.Id)); }, Ui.Icon(Look.Icon(forge.Id), "icon--lg"), dot)
+					.Tip(() => (forge.Name, Line(forge, InReach(forge)))));
+				void Tell() => dot.Show(HasWork(forge));
+				Tell();
+				dots.Add(Tell);
+			}
+			return row;
+		}
+
 		// One level is all that's asked, so no working out how many would go. The lab is the exception: it also has to have a place left.
 		static bool Buyable(IForge forge, ForgeNode node) => !node.IsMaxed && forge.IsUnlocked(node)
 			&& (forge is IResearchLab ? forge.Affordable(node) > 0 : Game.Wallet != null && Game.Wallet.CanAfford(node.Currency, forge.Cost(node)));
@@ -83,7 +107,12 @@ namespace GemTD.UI
 		protected IForge Forge => Game.Forges.TryGetValue(id, out IForge forge) ? forge : null;
 		protected override string Title => Forge?.Name ?? "Forge";
 		public override string Tab => "forges";
-		protected override Func<Sheet> Back => () => new ForgesSheet();
+		// On a computer the others are in the row above.
+		protected override Func<Sheet> Back => Owner.Desk ? null : () => new ForgesSheet();
+		public override bool Stays => Back == null;
+		protected override VisualElement Strip() => Game.Forges.Count > 1 ? ForgesSheet.Row(id, dots) : null;
+		readonly List<Action> dots = new();
+		public override void Second() { if (Owner.Desk) foreach (Action dot in dots) dot(); }
 
 		int shown;
 		/// <summary>Rows update in place; only when another node opens does the list change.</summary>
@@ -281,6 +310,7 @@ namespace GemTD.UI
 
 		public override void Second()
 		{
+			base.Second();
 			if (Lab != null && Lab.Running.Count != running) { Rebuild(); return; }
 			foreach (Action clock in clocks) clock();
 		}
@@ -365,6 +395,7 @@ namespace GemTD.UI
 
 		public override void Second()
 		{
+			base.Second();
 			if (Hall == null) return;
 			if (Standing != standing) { Rebuild(); return; }
 			foreach (Action dial in dials) dial();

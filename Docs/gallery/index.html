@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Gem Incremental preview</title>
-<meta name="claude:search" content="Preview of a tower defence idle game. Watch three recorded fights replayed in 3D with the game's own models, then swipe through its phone screens and the twelve places the player visits. Wooden toy-box look with gems on felt. Also: game gallery, tower defence demo, fight viewer.">
+<meta name="claude:search" content="Preview of a tower defence idle game. Watch three recorded fights replayed in 3D with the game's own models, then look through its screens on a computer and the twelve places the player visits. Wooden toy-box look with gems on felt. Also: game gallery, tower defence demo, fight viewer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
 <style>
@@ -11,12 +11,15 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
 h1,h2{font:400 clamp(28px,6vw,44px)/1.05 Caprasimo,Georgia,serif;margin:0;text-wrap:balance}
 h2{font-size:clamp(26px,5vw,36px)}
-main{max-width:1240px;margin:auto;padding:16px}
+main{max-width:1640px;margin:auto;padding:16px}
 header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:end;justify-content:space-between;margin-bottom:12px}
-.stage{position:relative;border:3px solid var(--lip);border-bottom-width:8px;border-radius:22px;overflow:hidden;background:#bfe3bd;height:min(68vh,680px);min-height:380px;touch-action:pan-y}
-canvas{display:block;width:100%;height:100%}
-.hud{position:absolute;left:10px;top:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
-.pill{background:var(--felt);color:var(--cream);font-weight:800;font-size:14px;padding:6px 14px;border-radius:16px;font-variant-numeric:tabular-nums}
+.stage{position:relative;border:3px solid var(--lip);border-bottom-width:8px;border-radius:22px;overflow:hidden;background:#bfe3bd;aspect-ratio:16/9;max-height:92vh;margin:auto}
+canvas,#panels{position:absolute;inset:0;display:block;width:100%;height:100%}
+#panels{pointer-events:none}
+#zoom{padding:0;border:0;max-width:none;max-height:none;width:100vw;height:100vh;height:100dvh;background:#12292e;overflow:auto}
+#zoom img{display:block;height:auto;margin:auto;width:max(100vw,1100px);max-width:none}
+#zoom button{position:fixed;right:12px;top:12px}
+.shot{all:unset;display:block;cursor:zoom-in}.shot:focus-visible{outline:3px solid var(--flag);outline-offset:3px;border-radius:12px}
 #wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#1d4046;color:var(--cream);font-weight:800;padding:20px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 button{font:800 15px/1 "M PLUS Rounded 1c",system-ui,sans-serif;min-height:46px;padding:0 16px;border:1px solid var(--lip);border-bottom-width:5px;border-radius:14px;background:var(--panel);color:var(--ink);cursor:pointer}
@@ -28,7 +31,7 @@ figure{margin:0;flex:none;scroll-snap-align:start}
 figure img{display:block;width:100%;border-radius:20px;border:3px solid var(--lip);border-bottom-width:7px}
 figcaption{padding:8px 4px 0;font-size:15px;text-wrap:pretty}
 figcaption b{display:block;font-weight:800}
-.phones figure{width:min(74vw,290px)}.places figure{width:min(84vw,430px)}
+.screens{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:22px 18px;margin-top:14px}.screens img{border-radius:12px;border-width:2px;border-bottom-width:5px;height:auto;aspect-ratio:16/9}.places figure{width:min(84vw,430px)}
 section{margin-top:44px}
 .head{display:flex;justify-content:space-between;align-items:end;gap:12px}
 .head div{display:flex;gap:8px;flex:none}
@@ -38,19 +41,24 @@ small{font-size:14px}
 </style></head><body><main>
 <header><h1>Gem Incremental</h1><span id="where"></span></header>
 <div class="stage"><canvas id="view" aria-label="A recorded fight, replayed in 3D"></canvas>
-<div class="hud"><span class="pill" id="wave"></span><span class="pill" id="count"></span></div>
+<img id="panels" alt="The game's interface around the fight: money, coming enemies, goals and machines on the left, the open forge on the right">
 <div id="wait">Loading the fight</div></div>
 <div class="bar" id="scenes"></div>
-<div class="bar"><button id="play">Pause</button><button id="speed">1x</button><button id="again">From the start</button></div>
+<div class="bar"><button id="full">Full screen</button><button id="play">Pause</button><button id="speed">1x</button><button id="again">From the start</button></div>
 <p id="say"></p>
-<p><small>These are recordings of the game's real rules, drawn here with its real models. Unity's lighting and effects will look richer.</small></p>
-<section><div class="head"><h2>On your phone</h2><div><button data-row="phones" data-by="-1" aria-label="Previous screens">←</button><button data-row="phones" data-by="1" aria-label="More screens">→</button></div></div><div class="row phones" id="phones" tabindex="0"></div></section>
+<p><small>The fight is a recording of the game's real rules with its real models. The panels round it are a still of the same moment, so their numbers don't move here. Unity's lighting and effects will look richer.</small></p>
+<section><h2>On a computer</h2><p>Money, goals, machines and damage stay in view at the left, and whatever you're working on stays open at the right. Pick a picture to enlarge it.</p><div class="screens" id="screens"></div></section>
+<dialog id="zoom"><img alt=""><button>Close</button></dialog>
 <section><div class="head"><h2>Twelve places, 400 rounds each</h2><div><button data-row="places" data-by="-1" aria-label="Previous places">←</button><button data-row="places" data-by="1" aria-label="More places">→</button></div></div><div class="row places" id="places" tabindex="0"></div></section>
 </main>
 <script>
 {
-const screens=[["works","Machine Hall","The Slime Crushinator counts kills, and its loops drive the Crystal Press."],["foundry","Foundry","Upgrades for every gem at once."],["gem","A gem","Stats, runes, and levels one, ten or as many as you can pay for."],["fuse","Fuse","Two or three gems become a better one."],["offline","While you were away","The farm goes on for hours without you."],["goals","Goals","Today's gem, daily and weekly quests."],["travel","Travel","Go back to earlier stages and biomes."],["collection","Collection","117 gems to find."]];
-document.getElementById("phones").innerHTML=screens.map(([f,n,s])=>`<figure><img src="screen_${f}.jpg" width="792" height="1714" loading="lazy" alt="${n} screen"><figcaption><b>${n}</b>${s}</figcaption></figure>`).join("");
+const screens=[["works","Machine Hall","The Slime Crushinator counts kills, and its loops drive the Crystal Press."],["gem","A gem","Its range on the board, and its stats, runes and levels beside it."],["foundry","Foundry","Upgrades for every gem at once. All nine forges are one click apart."],["fuse","Fuse","Two or three gems become a better one."],["goals","Goals","Today's gem, daily and weekly quests, achievements."],["research","Research Lab","Projects that take real time."],["collection","Collection","All 117 gems, by tier."],["bestiary","Bestiary","Who you've met, what hurts them, and what beating them has earned you."],["daily","Today's gem","A new one every day."]];
+document.getElementById("screens").innerHTML=screens.map(([f,n,s])=>`<figure><button class="shot" aria-label="Enlarge ${n}"><img src="screen_${f}.jpg" width="1600" height="900" loading="lazy" alt="${n} screen"></button><figcaption><b>${n}</b>${s}</figcaption></figure>`).join("");
+const zoom=document.getElementById("zoom");
+document.getElementById("screens").onclick=e=>{const b=e.target.closest(".shot");if(!b)return;const i=b.querySelector("img");Object.assign(zoom.querySelector("img"),{src:i.src,alt:i.alt});zoom.showModal()};
+zoom.onclick=()=>zoom.close();
+{const b=document.getElementById("full"),box=document.querySelector(".stage");if(box.requestFullscreen)b.onclick=()=>box.requestFullscreen().catch(()=>b.hidden=true);else b.hidden=true}
 const places=[["forest", "Mystic Forest"], ["orchard", "Orchard Uprising"], ["desert", "Sunken Desert"], ["hive", "The Hive"], ["ocean", "Atlantic Deep"], ["marble", "Marble and Gold"], ["ice", "Frozen Reach"], ["haunted", "The Haunted Attic"], ["security", "Security Zone"], ["techno", "Mad Laboratory"], ["false_beings", "False Beings"], ["hell", "The Last Fire"]];
 document.getElementById("places").innerHTML=places.map(([f,n],i)=>`<figure><img src="zone_${f}.jpg" loading="lazy" alt="${n}"><figcaption><b>${n}</b>From round ${(i*400+1).toLocaleString("en")}</figcaption></figure>`).join("");
 document.querySelectorAll("[data-row]").forEach(b=>b.onclick=()=>{const r=document.getElementById(b.dataset.row);r.scrollBy({left:b.dataset.by*(r.firstElementChild.offsetWidth+14)*(innerWidth>800?2:1),behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})});

@@ -15,6 +15,7 @@ namespace GemTD.UI
 		protected override string Title => "Gems";
 		protected override string Note => Game.Inventory == null ? null : $"{Game.Inventory.Stored.Count()} of {Game.Inventory.StorageSlots} stored";
 		public override string Tab => "gems";
+		public override bool Stays => true;
 		protected override Dirty Rebuilds => Dirty.Gems | Dirty.Board;
 
 		protected override void Fill()
@@ -216,6 +217,7 @@ namespace GemTD.UI
 
 		protected override string Title => "Fuse";
 		public override string Tab => "fuse";
+		public override bool Stays => true;
 		protected override Dirty Rebuilds => Dirty.Gems | Dirty.Board;
 
 		protected override void Fill()

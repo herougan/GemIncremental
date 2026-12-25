@@ -59,7 +59,7 @@ static class UiPadTest
 		Press(new PadState { Menu = true }); T("+ opens the menu", ui.Sheet is MenuSheet);
 
 		// Three buttons laid out by hand: the test's panel has no layout of its own.
-		Press(new PadState { Earlier = true }); while (!(ui.Sheet is ForgesSheet)) Press(new PadState { Later = true });
+		Press(new PadState { Earlier = true }); while (!(ui.Sheet is ForgeSheet)) Press(new PadState { Later = true });
 		List<VisualElement> taps = UiSim.Everything(ui.Sheet.Root).Where(e => e.ClassListContains("tap") && UiSim.CanClick(e)).ToList(); for (int i = 0; i < taps.Count; i++) UiSim.Layout(taps[i], new Rect(20 + i % 2 * 200, 100 + i / 2 * 60, 180, 50));
 		int Here() => taps.IndexOf(On); while (Here() > 1) Press(Dir(0, 1)); if (Here() == 1) Press(Dir(-1, 0)); T("up and left lead to the first", Here() == 0, $"{Here()}");
 		Press(Dir(1, 0)); T("right is the one beside it", Here() == 1, $"{Here()}"); Press(Dir(0, -1)); T("down is the one under that", Here() == 3, $"{Here()}"); Press(Dir(1, 0)); T("with nothing that way it stays", Here() == 3, $"{Here()}");

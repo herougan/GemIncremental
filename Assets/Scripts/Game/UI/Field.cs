@@ -49,11 +49,32 @@ namespace GemTD.UI
 			why.Show(false);
 			Surface.RegisterCallback<PointerDownEvent>(Pressed);
 			// A mouse can look before it presses.
-			Surface.RegisterCallback<PointerMoveEvent>(e => { if (Rocks && press == null && e.pointerType == PointerType.mouse) Preview(e.position); });
+			Surface.RegisterCallback<PointerMoveEvent>(e => { if (press != null || e.pointerType != PointerType.mouse) return; if (Rocks) Preview(e.position); else Look(e.position); });
+			Surface.RegisterCallback<PointerLeaveEvent>(e => LookAway());
+		}
+
+		GemInstance looked;
+
+		/// <summary>The mouse over a gem on the field: its reach and what it is, before anything is clicked.</summary>
+		void Look(Vector2 at)
+		{
+			GemInstance gem = ui.Desk && !Busy && PanelToTile(at, out Vector2Int tile) ? Game.Board?.GemAt(tile) : null;
+			if (gem == looked) return;
+			LookAway();
+			looked = gem;
+			Overlay.Looked = gem;
+			if (gem != null) ui.Tips.Say(new Rect(at.x - 24, at.y - 36, 48, 72), UI.Look.About(gem));
+		}
+
+		void LookAway()
+		{
+			if (looked == null) return;
+			looked = Overlay.Looked = null;
+			ui.Tips.Hide();
 		}
 
 		/// <summary>The status pill's text while a tool is in hand.</summary>
-		public string Prompt => Holding != null ? $"Tap a lit tile for {Holding.Def.Name}" : Rocks ? "Tap the path to lay a rock, or a rock to lift it" : null;
+		public string Prompt => Holding != null ? $"{ui.Press} a lit tile for {Holding.Def.Name}" : Rocks ? $"{ui.Press} the path to lay a rock, or a rock to lift it" : null;
 
 		#region Pointer
 
@@ -68,6 +89,8 @@ namespace GemTD.UI
 
 		void Pressed(PointerDownEvent e)
 		{
+			LookAway();
+			if (e.button == 1) { if (Busy) StopTools(); else ui.Close(); ui.Flush(); return; } // the right button puts things away
 			if (e.button != 0) return;
 			Vector2 at = e.position;
 			GemInstance gem = Holding == null && !Rocks && PanelToTile(at, out Vector2Int tile) ? Game.Board?.GemAt(tile) : null;
@@ -414,7 +437,10 @@ namespace GemTD.UI
 		}
 
 		public GemInstance About { get => about; set { if (about != value) { about = value; MarkDirtyRepaint(); } } }
-		bool Busy => offered != null || about != null || rocks || cursor != null;
+		GemInstance looked;
+		/// <summary>The gem under the mouse.</summary>
+		public GemInstance Looked { set { if (looked != value) { looked = value; MarkDirtyRepaint(); } } }
+		bool Busy => offered != null || about != null || looked != null || rocks || cursor != null;
 
 		Vector2Int? cursor;
 		/// <summary>The tile a controller is on.</summary>
@@ -496,6 +522,7 @@ namespace GemTD.UI
 			painter.lineCap = LineCap.Round;
 
 			if (about != null) Reach(painter, Game.Board.TileToWorld(about.Tile), RangeOf(about));
+			if (looked != null && looked != about && looked.OnBoard) Reach(painter, Game.Board.TileToWorld(looked.Tile), RangeOf(looked));
 			if (offered != null)
 			{
 				foreach (Vector2Int tile in good)

@@ -112,7 +112,7 @@ namespace GemTD.UI
 
 		static readonly (string Tab, Func<Sheet> Make)[] tabs =
 		{
-			("gems", () => new GemsSheet()), ("fuse", () => new FuseSheet()), ("forges", () => new ForgesSheet()), ("goals", () => new GoalsSheet()),
+			("gems", () => new GemsSheet()), ("fuse", () => new FuseSheet()), ("forges", ForgesSheet.Start), ("goals", () => new GoalsSheet()),
 		};
 
 		/// <summary>Along the bar, and round.</summary>

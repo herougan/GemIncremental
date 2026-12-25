@@ -10,7 +10,7 @@ namespace UnityEngine
 	public static partial class Screen { public static Rect safeArea = new(0, 0, 1920, 1080); public static float dpi = 96; }
 	public static class GUIUtility { public static string systemCopyBuffer = ""; }
 	[Flags] public enum EventModifiers { None = 0, Shift = 1, Control = 2, Alt = 4, Command = 8 }
-	public enum KeyCode { None = 0, Backspace = 8, Return = 13, Escape = 27, Space = 32, Alpha1 = 49, Alpha2, Alpha3, B = 98, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S }
+	public enum KeyCode { None = 0, Backspace = 8, Return = 13, Escape = 27, Space = 32, Alpha1 = 49, Alpha2, Alpha3, B = 98, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T }
 	public enum ScaleMode { StretchToFill, ScaleAndCrop, ScaleToFit }
 }
 
@@ -114,6 +114,7 @@ namespace UnityEngine.UIElements
 	}
 	public sealed class PointerDownEvent : PointerEventBase<PointerDownEvent> { } public sealed class PointerMoveEvent : PointerEventBase<PointerMoveEvent> { }
 	public sealed class PointerUpEvent : PointerEventBase<PointerUpEvent> { } public sealed class PointerCancelEvent : PointerEventBase<PointerCancelEvent> { }
+	public sealed class PointerEnterEvent : PointerEventBase<PointerEnterEvent> { internal override bool Bubbles => false; }
 	public sealed class PointerLeaveEvent : PointerEventBase<PointerLeaveEvent> { internal override bool Bubbles => false; }
 	public sealed class ClickEvent : PointerEventBase<ClickEvent> { }
 	public class PointerCaptureOutEvent : EventBase<PointerCaptureOutEvent> { public int pointerId { get; internal set; } }
@@ -335,7 +336,7 @@ namespace Headless
 
 		public static void Send(VisualElement target, EventBase e)
 		{
-			if (e is IPointerEvent p && e is not PointerLeaveEvent && target.OwnPanel != null && target.OwnPanel.Capture.TryGetValue(p.pointerId, out VisualElement holder)) target = holder;
+			if (e is IPointerEvent p && e is not PointerLeaveEvent && e is not PointerEnterEvent && target.OwnPanel != null && target.OwnPanel.Capture.TryGetValue(p.pointerId, out VisualElement holder)) target = holder;
 			e.target = target;
 			List<VisualElement> up = new(); for (VisualElement v = target.parent; v != null; v = v.parent) up.Add(v);
 			bool tree = e.GetType() != typeof(GeometryChangedEvent) && e.GetType() != typeof(AttachToPanelEvent) && e.GetType() != typeof(DetachFromPanelEvent);

@@ -34,6 +34,7 @@ namespace GemTD.UI
 		protected VisualElement Foot { get; private set; }
 		Label title, note;
 		Button back;
+		VisualElement strip;
 
 		public VisualElement Root { get; private set; }
 
@@ -42,6 +43,12 @@ namespace GemTD.UI
 		/// <summary>Which bar item is lit while this is open.</summary>
 		public virtual string Tab => null;
 		public virtual SheetSize Size => SheetSize.Full;
+		/// <summary>On a computer: remains in the panel when nothing else is asked for.</summary>
+		public virtual bool Stays => false;
+		/// <summary>On a computer: a picture book rather than a tool, so it takes the field's place too.</summary>
+		public virtual bool Broad => false;
+		/// <summary>On a computer: the sheets beside this one, one click away, as a row of buttons.</summary>
+		protected virtual VisualElement Strip() => null;
 		protected virtual Dirty Rebuilds => Dirty.None;
 		/// <summary>Where the back button goes, or null for none.</summary>
 		protected virtual Func<Sheet> Back => null;
@@ -63,14 +70,14 @@ namespace GemTD.UI
 			title = Ui.Text("", "sheet__title");
 			note = Ui.Text("", "sheet__note");
 			back = Ui.IconBtn("back", "btn--quiet sheet__back", () => Owner.Open(Back()));
-			back.Show(Back != null);
 			Button close = Ui.IconBtn("close", "sheet__close", () => Owner.Close());
+			strip = Ui.Box("sheet__strip");
 			Tools = Ui.Box("sheet__tools");
 			Foot = Ui.Box("sheet__foot");
 			Body = new ScrollView(ScrollViewMode.Vertical).With("sheet__body");
 			Body.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
 			Body.contentContainer.With("sheet__pad");
-			Root = Ui.Box("sheet sheet--" + Size.ToString().ToLowerInvariant(), Ui.Box("sheet__head", back, title, note, close), Tools, Body, Foot);
+			Root = Ui.Box("sheet sheet--" + Size.ToString().ToLowerInvariant(), Ui.Box("sheet__head", back, title, note, close), strip, Tools, Body, Foot);
 			Root.RegisterCallback<PointerDownEvent>(e => Press(), TrickleDown.TrickleDown);
 			Root.RegisterCallback<PointerUpEvent>(e => Lift(), TrickleDown.TrickleDown);
 			Root.RegisterCallback<PointerCancelEvent>(e => Lift(), TrickleDown.TrickleDown);
@@ -110,6 +117,11 @@ namespace GemTD.UI
 			Tools.Clear();
 			Foot.Clear();
 			Body.Clear();
+			strip.Clear();
+			if (Owner.Desk) strip.Put(Strip());
+			strip.Show(strip.childCount > 0);
+			back.Show(Back != null);
+			Root?.EnableInClassList("sheet--stays", Stays);
 			Fill();
 			Tools.Show(Tools.childCount > 0);
 			Foot.Show(Foot.childCount > 0);

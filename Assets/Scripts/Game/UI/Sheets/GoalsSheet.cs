@@ -15,6 +15,7 @@ namespace GemTD.UI
 
 		protected override string Title => "Goals";
 		public override string Tab => "goals";
+		public override bool Stays => true;
 		/// <summary>In a fight a goal moves with every hit, so progress is only written into the rows there are. A new list, or something to take, needs new ones.</summary>
 		protected override Dirty Rebuilds => Dirty.Daily | (shown == State() ? Dirty.None : Dirty.Quests | Dirty.Achievements);
 		int shown;
@@ -89,7 +90,7 @@ namespace GemTD.UI
 			{
 				if (claim(goal)) Owner.Toast("check", string.IsNullOrEmpty(reward) ? goal.Title : Ui.Took(reward));
 				else Owner.Refuse("It can't be taken now");
-				(Owner.Sheet as GoalsSheet)?.Rebuild();
+				(Owner.Visible as GoalsSheet)?.Rebuild();
 			}) : null;
 			VisualElement text = Ui.Box("row__text", Ui.Text(goal.Title, "row__name"), Ui.Text(goal.Description, "row__sub"), goal.Claimed || string.IsNullOrEmpty(reward) ? null : Ui.Text(reward, "row__next"));
 			VisualElement box = Ui.Box(goal.Claimed ? "box box--done" : "box", Ui.Box("line", Ui.Block(UiAssets.Icon(goal.Icon) != null ? goal.Icon : "quest"), text, right));

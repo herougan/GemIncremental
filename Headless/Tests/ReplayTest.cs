@@ -63,8 +63,20 @@ static class ReplayTest
 	static void Photograph()
 	{
 		GameUi app = Play.App;
+		void Shape(int width, int height, float dpi)
+		{
+			(Screen.width, Screen.height, Screen.dpi) = (width, height, dpi);
+			Screen.safeArea = new Rect(0, 0, width, height);
+			UiSim.Pass(app.App, 300);
+			UiSim.Layout(app.App, new Rect(0, 0, app.Units.x, app.Units.y));
+			UiSim.Scale = width / app.Units.x;
+		}
+		(int, int, float) before = (Screen.width, Screen.height, Screen.dpi);
+		Shape(1920, 1080, 96); // the computer is what the game is shown on
+		Camera.Eye = Through(new Rect(0.175f, 0.0978f, 0.53f, 0.8167f)); // what gem.uss leaves free on a computer
 		while (app.Cards.Showing) app.Cards.Close();
-		void Take(string name) { app.Flush(); UiSim.Pass(app.App, 300); photographs[name] = UiSim.Html(app.App); }
+		app.Guide.Layer.Show(false); // the first steps are over for anyone this far in
+		void Take(string name) { app.Flush(); UiSim.Pass(app.App, 1200); photographs[name] = UiSim.Html(app.App); }
 		void Sheet(string name, Sheet sheet) { app.Open(sheet); Take("_" + name); }
 		Take("");
 		Sheet("gem", new GemSheet(Game.Inventory.OnBoard.OrderByDescending(g => g.Def.Tier).First()));
@@ -78,6 +90,8 @@ static class ReplayTest
 		Sheet("works", ForgesSheet.For(ForgeId.Works));
 		Sheet("research", ForgesSheet.For(ForgeId.Research));
 		Sheet("goals", new GoalsSheet());
+		Sheet("runeforge", ForgesSheet.For(ForgeId.Runeforge));
+		Sheet("travel", new TravelSheet());
 		Sheet("bestiary", new BestiarySheet());
 		Sheet("collection", new CollectionSheet());
 		app.Close();
@@ -92,6 +106,22 @@ static class ReplayTest
 		Play.Now += TimeSpan.FromDays(1); // for a new daily gem; nothing else minds
 		MetaSystems.Tick(1);
 		Card("daily", () => app.Cards.ShowDaily());
+		Camera.Eye = null;
+		Shape(before.Item1, before.Item2, before.Item3);
+	}
+
+	/// <summary>Where things come out on the screen with the game's own framing (BoardCamera), so that rings and numbers lie where the board is.</summary>
+	static Func<Vector3, Vector3> Through(Rect free)
+	{
+		const float Field = 30, Pitch = 56;
+		(int width, int height) = (Screen.width, Screen.height);
+		Vector3 eye = BoardCamera.Fit(BoardCamera.Corners(Game.Board.Map.Width, Game.Board.Map.Height), 0, Pitch, Field, width / (float)height, free);
+		double sin = Math.Sin(Pitch * Math.PI / 180), cos = Math.Cos(Pitch * Math.PI / 180), tall = Math.Tan(Field * Math.PI / 360);
+		return at =>
+		{
+			double y = at.y - eye.y, z = at.z - eye.z, deep = z * cos - y * sin;
+			return new Vector3((float)(((at.x - eye.x) / deep / tall * height / width + 1) / 2 * width), (float)(((y * cos + z * sin) / deep / tall + 1) / 2 * height), (float)deep);
+		};
 	}
 
 	sealed class Track

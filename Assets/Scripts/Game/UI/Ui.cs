@@ -41,6 +41,17 @@ namespace GemTD.UI
 
 		public static VisualElement Icon(string name, string classes = "") => new Icon().Of(name, classes);
 
+		/// <summary>A few words when the mouse rests on it.</summary>
+		public static T Tip<T>(this T element, Func<(string, string)> say) where T : VisualElement
+		{
+			element.RegisterCallback<PointerEnterEvent>(e => { if (e.pointerType == PointerType.mouse) GameUi.Instance?.Tips.Rest(element, say); });
+			element.RegisterCallback<PointerLeaveEvent>(e => GameUi.Instance?.Tips.Leave(element));
+			return element;
+		}
+
+		/// <summary>The key that does the same. Only shown where there's a keyboard.</summary>
+		public static VisualElement Key(string key) => Text(key, "key");
+
 		#region Buttons
 
 		/// <summary>Anything that can be tapped. The sound comes first and what changed is drawn at once, so every tap is answered in the frame it lands.</summary>

@@ -2,8 +2,11 @@
 """Gathers the models each filmed fight needs into one .glb beside it, for the gallery page. Needs bpy.
     Headless/run.sh ReplayTest record <folder> <Assets/Resources> forest:14:5:1:40 garden:640:9:30:50 marble:2100:10:1000:45
     Docs/gallery/models.py <folder> forest garden marble
-Then serve index.html and fight.js beside the films, the models, and the pictures index.html names
-(screens from Docs/ui/tools/shoot_unity.py, places from Assets/Resources/Splash)."""
+Add ":15" or so to a fight to write its interface down too, at that second, as a computer shows it:
+    CLEAR=1 Docs/ui/tools/shoot_unity.py <folder> <pictures> ui_forest,ui_garden,ui_marble    the panels, laid over the fight (pc_*.webp)
+    Docs/ui/tools/shoot_unity.py <folder> <pictures> ui_marble_works,...                      the screens; a ui_marble_works.png beside the dump goes behind it
+Then serve index.html and fight.js beside the films, the models, the panels, the screens, and the places
+from Assets/Resources/Splash. Always the computer's screens: that's the layout the owner wants to see."""
 import bpy,json,sys,os
 A=os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../Assets/Resources/Art/")
 folder_, names = sys.argv[1], sys.argv[2:]

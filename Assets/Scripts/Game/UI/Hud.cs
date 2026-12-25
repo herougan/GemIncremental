@@ -21,7 +21,10 @@ namespace GemTD.UI
 
 		readonly Coin[] coins = new Coin[3];
 		readonly List<Item> items = new();
-		readonly VisualElement purse, top, plaque, core, coreFill, chips, main, frame, frost, status;
+		readonly VisualElement purse, top, plaque, core, coreFill, chips, main, frame, frost, status, bar, controls, speeds;
+		readonly VisualElement lastSide;
+		readonly Button menu;
+		readonly Button[] paces = new Button[3];
 		readonly Label zone, stage, coreValue, statusText, rocksLeft, placed, bigLabel, trayNote;
 		readonly BeadRail rounds = new BeadRail(Balance.RoundsPerStage, true);
 		readonly Button speed, farm, picks, rocks, big;
@@ -37,8 +40,8 @@ namespace GemTD.UI
 			{
 				CurrencyKind kind = (CurrencyKind)i;
 				Label value = Ui.Text("0", "coin__value");
-				coins[i] = new Coin { Kind = kind, Value = value, Root = Ui.Box("coin", Ui.Icon(Look.Icon(kind)), value) };
-				purse.Add(coins[i].Root);
+				coins[i] = new Coin { Kind = kind, Value = value, Root = Ui.Box(i == 0 ? "coin coin--main" : "coin", Ui.Icon(Look.Icon(kind)), value) };
+				purse.Add(coins[i].Root.Tip(() => (Look.Purse(kind).Name, Look.Purse(kind).From)));
 			}
 
 			zone = Ui.Text("", "plaque__name");
@@ -47,7 +50,8 @@ namespace GemTD.UI
 			core = Ui.Box("core", Ui.Icon("core", "icon--sm"), coreValue);
 			coreFill = Ui.Box("core-bar__fill");
 			plaque = Ui.Box("plaque", Ui.Box("line", zone, stage, Ui.Box("push"), core), Ui.Box("line", Ui.Box("grow", rounds), Ui.Box("core-bar", coreFill)));
-			top = Ui.Box("top", purse, plaque, Ui.IconBtn("menu", "menu-btn", () => ui.Toggle("menu", () => new MenuSheet())));
+			menu = Ui.IconBtn("menu", "menu-btn", () => ui.Toggle("menu", () => new MenuSheet()));
+			top = Ui.Box("top", purse, plaque, menu);
 
 			statusText = Ui.Text("");
 			status = Ui.Box("status", statusText);
@@ -58,7 +62,17 @@ namespace GemTD.UI
 			speed = Ui.Tap("chip", () => SetSpeed(Game.Run == null ? 1 : Game.Run.Speed % Math.Max(1, Game.Run.MaxSpeed) + 1), Ui.Icon("speed", "icon--sm"), speedText);
 			farm = Ui.Tap("chip", ToggleFarm, farmIcon, farmText);
 			picks = Ui.Tap("chip chip--flag", () => ui.Cards.Pick(), Ui.Icon("gem", "icon--sm"), picksText);
-			chips = Ui.Box("chips", Ui.Box("chips__side", speed), picks, Ui.Box("chips__side chips__side--end", farm));
+			lastSide = Ui.Box("chips__side chips__side--end", farm);
+			chips = Ui.Box("chips", Ui.Box("chips__side", speed), picks, lastSide);
+			speeds = Ui.Box("seg speeds");
+			for (int i = 0; i < paces.Length; i++)
+			{
+				int pace = i + 1;
+				paces[i] = Ui.Tap("seg__item", () => SetSpeed(pace), Ui.Text(pace + "x"));
+				speeds.Add(paces[i].Tip(() => ($"{pace}x speed", Game.Run != null && pace > Game.Run.MaxSpeed ? "Not open yet" : $"Press {pace}")));
+			}
+			controls = Ui.Box("controls", speeds);
+			ui.Side.Command.Add(controls);
 			Open = Ui.Box("mid", status, chips);
 
 			rocksLeft = Ui.Text("", "tray__tool-text");
@@ -71,17 +85,18 @@ namespace GemTD.UI
 			Tray = Ui.Box("tray", rocks, wells, trayNote, Ui.Box("tray__count", placed, Ui.Text("placed", "tray__count-t")));
 
 			main = Ui.Box("hud__main", top, Open, Tray);
-			VisualElement bar = Ui.Box("bar");
+			bar = Ui.Box("bar");
 			AddItem(bar, "gems", "Gems", "gem", () => new GemsSheet(), () => true);
 			AddItem(bar, "fuse", "Fuse", "fuse", () => new FuseSheet(), () => Best > 0 || (Game.Inventory != null && Game.Inventory.All.Count >= 2));
 			bigIcon = new Icon().Of("play", "icon--lg");
 			bigLabel = Ui.Text("", "big__label");
-			big = Ui.Tap("big", BigButton, bigIcon, bigLabel);
+			big = Ui.Tap("big", BigButton, bigIcon, bigLabel, Ui.Key("Space"));
 			bar.Add(big);
-			AddItem(bar, "forges", "Forges", "forge", () => new ForgesSheet(), () => Best >= 1);
+			AddItem(bar, "forges", "Forges", "forge", ForgesSheet.Start, () => Best >= 1);
 			AddItem(bar, "goals", "Goals", "goals", () => new GoalsSheet(), () => Best >= 2);
 
-			frame = Ui.Box("layer hud", main, bar);
+			frame = Ui.Box("layer hud", ui.Side.Root, main, bar);
+			ui.Side.Root.Show(false);
 			frost = Ui.Box("frost gone");
 			Root = Ui.Box("layer", frost, frame);
 			foreach (VisualElement see in new[] { Root, frame, frost, main, top, purse, plaque, Open, chips, status }) see.pickingMode = PickingMode.Ignore;
@@ -93,7 +108,7 @@ namespace GemTD.UI
 		void AddItem(VisualElement bar, string tab, string name, string icon, Func<Sheet> make, Func<bool> awake)
 		{
 			Label badge = Ui.Text("", "badge");
-			Button button = Ui.Tap("bar__item", () => ui.Toggle(tab, make), Ui.Icon(icon, "icon--lg"), Ui.Text(name, "bar__label"), badge);
+			Button button = Ui.Tap("bar__item", () => ui.Toggle(tab, make), Ui.Icon(icon, "icon--lg"), Ui.Text(name, "bar__label"), Ui.Key(name == "Forges" ? "E" : name == "Goals" ? "Q" : name.Substring(0, 1)), badge);
 			items.Add(new Item { Tab = tab, Button = button, Badge = badge, Awake = awake });
 			bar.Add(button);
 		}
@@ -103,6 +118,35 @@ namespace GemTD.UI
 
 		public void Arrange()
 		{
+			// The same parts, moved to where a computer has room for them.
+			bool there = big.parent == ui.Side.Command;
+			if (ui.Desk != there)
+			{
+				if (ui.Desk)
+				{
+					ui.Side.Purse.Add(purse);
+					ui.Side.Command.Insert(0, big);
+					controls.Add(farm);
+					bar.Add(menu);
+				}
+				else
+				{
+					top.Insert(0, purse);
+					top.Add(menu);
+					lastSide.Add(farm);
+					bar.Insert(2, big);
+				}
+				ui.Side.Root.Show(ui.Desk);
+			}
+			ui.Side.Root.style.width = ui.SideWidth;
+			if (ui.Desk)
+			{
+				main.style.marginRight = ui.PanelWidth + 8;
+				bar.style.width = ui.PanelWidth;
+				bar.style.top = 8 + ui.Safe.Top;
+				bar.style.right = 8 + ui.Safe.Right;
+			}
+			else main.style.marginRight = bar.style.width = bar.style.top = bar.style.right = StyleKeyword.Null;
 			wells.mode = ui.Low ? ScrollViewMode.Vertical : ScrollViewMode.Horizontal;
 			Docked(ui.Sheet);
 		}
@@ -115,7 +159,9 @@ namespace GemTD.UI
 			chips.visible = !cover && !ui.Field.Dragging;
 			status.visible = !cover || sheet.Size == SheetSize.Half;
 			plaque.visible = !cover || sheet.Size == SheetSize.Half;
-			frame.EnableInClassList("hud--docked", sheet != null && !ui.Tall);
+			frame.EnableInClassList("hud--docked", sheet != null && !ui.Tall && !ui.Desk);
+			sheet ??= ui.Rest;
+			menu.EnableInClassList("menu-btn--on", ui.Desk && sheet?.Tab == "menu");
 			foreach (Item item in items) item.Button.EnableInClassList("bar__item--on", sheet != null && sheet.Tab == item.Tab);
 		}
 
@@ -155,7 +201,7 @@ namespace GemTD.UI
 			if (!Game.Run.Farming && Game.Run.RoundInStage > 0 && Time.unscaledTime - askedToFarm > 4)
 			{
 				askedToFarm = Time.unscaledTime;
-				ui.Toast("farm", $"You'd leave this stage at round {Game.Run.RoundInStage + 1}. Tap again to farm", true);
+				ui.Toast("farm", $"You'd leave this stage at round {Game.Run.RoundInStage + 1}. {ui.Press} again to farm", true);
 				return;
 			}
 			askedToFarm = float.NegativeInfinity;
@@ -210,7 +256,8 @@ namespace GemTD.UI
 			big.Show(run != null);
 			plaque.Show(run != null);
 			status.Show(run != null);
-			speed.Show(run != null && run.MaxSpeed > 1);
+			speed.Show(run != null && run.MaxSpeed > 1 && !ui.Desk);
+			speeds.Show(run != null && run.MaxSpeed > 1);
 			farm.Show(run != null && run.BestRound >= Balance.RoundsPerStage);
 			if (run == null) return;
 
@@ -239,6 +286,12 @@ namespace GemTD.UI
 			statusText.Say(ui.Field.Prompt ?? (frozen ? "Frozen. Move anything you like" : Status(run)));
 
 			speedText.Say(run.Speed + "x");
+			for (int i = 0; i < paces.Length; i++)
+			{
+				paces[i].Show(run.MaxSpeed > 1);
+				paces[i].EnableInClassList("seg__item--on", run.Speed == i + 1);
+				paces[i].EnableInClassList("seg__item--shut", i >= run.MaxSpeed);
+			}
 			farmText.Say(run.Farming ? "Farm" : "Push");
 			farmIcon.Of(run.Farming ? "farm" : "push", "icon--sm");
 		}
@@ -258,6 +311,11 @@ namespace GemTD.UI
 
 		const int MostWells = 40;
 
+		static GemWell Hint(GemWell well) => well.Tip(() => Look.About(well.Gem));
+
+		public const float TabsHeight = 56;
+		public bool IsAwake(string tab) => items.Find(i => i.Tab == tab).WasAwake;
+
 		void Wells()
 		{
 			IInventory inventory = Game.Inventory;
@@ -270,7 +328,7 @@ namespace GemTD.UI
 			int spares = spare.Count;
 			if (spares > MostWells) spare.RemoveRange(MostWells, spares - MostWells);
 			while (wells.childCount > spare.Count) wells.RemoveAt(wells.childCount - 1);
-			while (wells.childCount < spare.Count) wells.Add(ui.Field.Draggable(new GemWell()));
+			while (wells.childCount < spare.Count) wells.Add(Hint(ui.Field.Draggable(new GemWell())));
 			for (int i = 0; i < spare.Count; i++)
 			{
 				GemWell well = (GemWell)wells[i];
@@ -348,7 +406,7 @@ namespace GemTD.UI
 			"tray" => wells.childCount > 0 ? wells[0] : Tray,
 			"start" or "freeze" => big,
 			"rock" => rocks,
-			"speed" => speed,
+			"speed" => ui.Desk && Game.Run != null ? paces[Game.Run.Speed % Math.Clamp(Game.Run.MaxSpeed, 1, paces.Length)] : speed,
 			"farm" => farm,
 			"pick" => picks,
 			_ => items.FirstOrDefault(i => i.Tab == key)?.Button,

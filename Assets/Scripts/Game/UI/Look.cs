@@ -59,6 +59,21 @@ namespace GemTD.UI
 			_ => null,
 		};
 
+		/// <summary>A gem in two lines, for the mouse to rest on.</summary>
+		public static (string, string) About(GemInstance gem)
+		{
+			if (gem == null) return ("", "");
+			string does = Game.Levels == null || gem.Def.Shape == AttackShape.Support ? "" : $"\n{Fmt.Num(Game.Levels.DamagePerSecond(gem))} damage a second";
+			return ($"{gem.Def.Name}, level {gem.Level}", $"Tier {gem.Def.Tier}, {Elements(gem.Def).ToLowerInvariant()}{does}\n{gem.Def.Blurb}");
+		}
+
+		public static (string Name, string From) Purse(CurrencyKind kind) => kind switch
+		{
+			CurrencyKind.Gold => ("Gold", "From every monster beaten, and while you're away. Levels gems and most of the forges."),
+			CurrencyKind.Dust => ("Dust", "From elites, bosses, goals and scrapped gems."),
+			_ => ("Prisms", "From achievements, goals and your streak. Opens board slots and storage."),
+		};
+
 		static readonly string[] Rarities = { "Common", "Uncommon", "Rare", "Epic", "Legendary" };
 		public static string Rarity(int rarity) => Rarities[Math.Clamp(rarity, 0, Rarities.Length - 1)];
 

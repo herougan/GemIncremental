@@ -3,6 +3,8 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const $ = id => document.getElementById(id);
+/** What the panels leave of the screen, from the bottom left, 0 to 1. */
+const free = { x: .175, y: .0978, w: .53, h: .8167 };
 const scenes = [
   { id: "forest", name: "First evening", sky: "#bfe3bd", say: "Round 15, five gems. The map starts this small and grows as you go, fastest in the first 200 rounds." },
   { id: "garden", name: "The garden next door", sky: "#f3cf9f", say: "Round 641. Enemies that get through the small Japanese garden come out of a gate into the big map. Everyone visits the honeypot first, and the stone on the road shields whoever steps on it." },
@@ -17,7 +19,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const camera = new THREE.PerspectiveCamera(30, 1, 1, 200);
 const loader = new GLTFLoader();
-let world, film, kit, marks, units = [], now = 0, playing = true, speed = 1, last = 0, seen = 0, turn = 0, dragging = null, loading = 0;
+let world, film, kit, marks, units = [], now = 0, playing = true, speed = 1, last = 0, loading = 0;
 
 const materials = {};
 /** One look per kind of surface; the colours are in the models' corners. */
@@ -55,6 +57,7 @@ async function open(scene) {
     ]);
     if (mine !== loading) return;
     film = data;
+    $("panels").src = `pc_${scene.id}.webp`;
     kit = model.scene;
     kit.traverse(o => { if (o.isMesh) { o.material = look(o.material.name); o.castShadow = o.receiveShadow = true; } });
     build(scene);
@@ -109,24 +112,30 @@ function build(scene) {
 }
 
 function restart() {
-  now = 0; seen = 0;
+  now = 0;
   for (const m of marks ?? []) world.remove(m.it);
   marks = [];
 }
 
-/** The whole board in view, whatever the screen's shape. */
+/** Stands where the game's own camera would (Board/BoardCamera.cs): as near as the free part of the screen allows. */
 function frame() {
   if (!film) return;
   const box = canvas.parentElement, w = box.clientWidth, h = box.clientHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  const upright = w < h, tall = upright && film.width > film.height;
-  const angle = turn + (tall ? Math.PI / 2 : 0), across = tall ? film.height : film.width, deep = tall ? film.width : film.height;
-  const middle = new THREE.Vector3((film.width - 1) / 2, 0, -(film.height - 1) / 2);
-  const half = Math.tan(camera.fov * Math.PI / 360);
-  const far = Math.max(across / 2 / (half * camera.aspect), deep * .42 / half) + deep * .3 + 1;
-  camera.position.set(middle.x + Math.sin(angle) * far * .5, far * .87, middle.z + Math.cos(angle) * far * .5);
-  camera.lookAt(middle);
+  const pitch = 56 * Math.PI / 180, tall = Math.tan(camera.fov * Math.PI / 360), wide = tall * camera.aspect;
+  const up = [Math.cos(pitch), Math.sin(pitch)], ahead = [-Math.sin(pitch), Math.cos(pitch)]; // height, then into the screen
+  const points = [];
+  for (const x of [-.5, film.width - .5]) for (const z of [-.5, film.height - .5]) for (const y of [0, 1.1])
+    points.push({ x, up: up[0] * y + up[1] * z, ahead: ahead[0] * y + ahead[1] * z });
+  const left = (free.x * 2 - 1) * wide, right = ((free.x + free.w) * 2 - 1) * wide, low = (free.y * 2 - 1) * tall, high = ((free.y + free.h) * 2 - 1) * tall;
+  let depth = Infinity;
+  for (const a of points) for (const b of points) depth = Math.min(depth,
+    (b.x - a.x + right * a.ahead - left * b.ahead) / (right - left), (b.up - a.up + high * a.ahead - low * b.ahead) / (high - low));
+  const middle = (key, from, to) => (Math.max(...points.map(p => p[key] - to * (p.ahead - depth))) + Math.min(...points.map(p => p[key] - from * (p.ahead - depth)))) / 2;
+  const across = middle("x", left, right), over = middle("up", low, high);
+  camera.position.set(across, up[0] * over + ahead[0] * depth, -(up[1] * over + ahead[1] * depth));
+  camera.rotation.set(-pitch, 0, 0);
   camera.updateProjectionMatrix();
 }
 
@@ -167,7 +176,7 @@ function happen(from, to) {
   }
   for (const [, element, x1, z1, x2, z2] of within(film.lines)) shot([x1, z1, .5], [x2, z2], paint[element] ?? "#ffffff", .035);
   for (const [, element, x, z, radius] of within(film.areas)) ring(x, z, radius / 100, paint[element] ?? "#ffffff");
-  for (const [, , x, z] of within(film.deaths)) { ring(x, z, .6, "#fff3d9", .5); seen++; }
+  for (const [, , x, z] of within(film.deaths)) { ring(x, z, .6, "#fff3d9", .5); }
 }
 
 const facing = new THREE.Vector3();
@@ -208,9 +217,6 @@ function show(dt) {
     m.it.geometry?.dispose(); m.it.material.map?.dispose(); m.it.material.dispose();
     marks.splice(marks.indexOf(m), 1);
   }
-  const wave = film.beats.filter(b => b[1] === "wave" && b[0] / 50 <= now).pop();
-  $("wave").textContent = `Wave ${wave ? wave[2] : 1} of 20`;
-  $("count").textContent = `${seen} beaten`;
   $("where").textContent = `${film.zoneName}, round ${(film.round + 1).toLocaleString("en")}`;
 }
 
@@ -234,9 +240,6 @@ $("scenes").onclick = e => { const s = scenes.find(s => s.id === e.target.datase
 $("play").onclick = e => { playing = !playing; e.target.textContent = playing ? "Pause" : "Play"; };
 $("speed").onclick = e => { speed = speed % 3 + 1; e.target.textContent = speed + "x"; };
 $("again").onclick = restart;
-canvas.onpointerdown = e => { dragging = { x: e.clientX, turn }; canvas.setPointerCapture(e.pointerId); };
-canvas.onpointermove = e => { if (dragging) { turn = dragging.turn - (e.clientX - dragging.x) * .006; frame(); } };
-canvas.onpointerup = canvas.onpointercancel = () => dragging = null;
 new ResizeObserver(frame).observe(canvas.parentElement);
 open(scenes[1]);
 requestAnimationFrame(loop);
