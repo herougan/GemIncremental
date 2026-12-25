@@ -50,7 +50,11 @@ namespace GemTD
 			return Build(def, scale, globalRound, seed, null, group.Affixes, true, body =>
 			{
 				body.SetPath(route);
-				if (def.Flying) body.FlyStraight();
+				if (def.Flying)
+				{
+					if (Underfoot.SkyFrom(route[0].GridPosition) is List<Node> road) body.FlyAlong(road);
+					else body.FlyStraight();
+				}
 				track?.Invoke(body.monster);
 			});
 		}
@@ -75,7 +79,8 @@ namespace GemTD
 			{
 				body.transform.position = parent.Position;
 				body.ContinuePathOf(parent.Body, delay);
-				if (def.Flying || parent.Body.Airborne) body.FlyStraight();
+				if (parent.Body.Airborne) body.KeepFlying();
+				else if (def.Flying) body.FlyStraight();
 				if (EntityWaveManager.Instance != null) EntityWaveManager.Instance.TrackSpawnOf(parent.Monster, body.monster);
 			});
 		}

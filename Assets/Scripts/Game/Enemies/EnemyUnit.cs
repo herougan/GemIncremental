@@ -247,6 +247,7 @@ namespace GemTD
 		{
 			Age += dt;
 			SinceHit += dt;
+			if (Underfoot.HasStones && !Body.Airborne) Feel();
 			Haste.Tick(dt);
 			DamageTaken.Tick(dt);
 
@@ -268,6 +269,17 @@ namespace GemTD
 				if (HasLeft) return;
 			}
 			Refresh();
+		}
+
+		Vector2Int underfoot = new(int.MinValue, 0);
+		int stonesHad;
+
+		void Feel()
+		{
+			Vector2Int tile = Underfoot.TileOf(Position);
+			if (tile == underfoot) return;
+			underfoot = tile;
+			Underfoot.SteppedOn(this, tile, ref stonesHad);
 		}
 
 		const float RegenEvery = 0.25f;

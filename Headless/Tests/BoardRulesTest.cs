@@ -15,6 +15,7 @@ static class BoardRulesTest
 
 	static int Main()
 	{
+		Balance.LureRound = int.MaxValue; // BoardLandmarksTest is about that.
 		Gems();
 		Rocks();
 		Layouts();

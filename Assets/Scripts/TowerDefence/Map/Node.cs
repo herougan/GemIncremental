@@ -15,6 +15,10 @@ namespace TowerDefence.Map
 	{
 		public Vector2Int GridPosition;
 		public Vector3 WorldPosition;
+		/// <summary>Reached all at once from the Node before it, not on foot: the far side of a gate.</summary>
+		public bool Jump;
+		/// <summary>Whoever comes by stops here for a moment.</summary>
+		public bool Lure;
 
 		public Node(Vector2Int gridPosition, Vector3 worldPosition)
 		{

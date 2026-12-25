@@ -140,14 +140,14 @@ static class BoardStressTest
 
 	static void Check(bool running)
 	{
-		DistanceField field = new DistanceField(TheBoard.Map);
+		DistanceField field = new DistanceField(TheBoard.Map, null, TheBoard.Marks.Gate);
 		foreach (Vector2Int source in Tiles(TileType.Source)) if (!field.Reaches(source)) Broke("a way in has no route");
 		foreach (var route in TheBoard.Routes)
 		{
 			for (int i = 0; i < route.Count; i++)
 			{
 				if (!PathUtil.IsWalkable(TheBoard.Map.GetTile(route[i]).Type)) Broke($"the route runs through {route[i]}");
-				if (i > 0 && Math.Abs(route[i].x - route[i - 1].x) + Math.Abs(route[i].y - route[i - 1].y) != 1) Broke("the route jumps");
+				if (i > 0 && Math.Abs(route[i].x - route[i - 1].x) + Math.Abs(route[i].y - route[i - 1].y) != 1 && TheBoard.Marks.Gate != (route[i - 1], route[i])) Broke("the route jumps");
 			}
 			if (route.Count == 0 || TheBoard.Map.GetTile(route[^1]).Type != TileType.Destination) Broke("a route doesn't end at the Core");
 		}
@@ -159,7 +159,7 @@ static class BoardStressTest
 			TileType type = TheBoard.Map.GetTile(at).Type;
 			if (!PathUtil.IsWalkable(type)) Broke($"a walker stands in a {type} at {enemy.transform.position}");
 			else if (!field.Reaches(at)) Broke($"a walker is sealed in at {at}");
-			if (!still.TryGetValue(enemy, out var seen) || Vector3.Distance(seen.at, enemy.transform.position) > 0.05f) still[enemy] = (enemy.transform.position, TickManager.Elapsed);
+			if (!still.TryGetValue(enemy, out var seen) || enemy.Halted || Vector3.Distance(seen.at, enemy.transform.position) > 0.05f) still[enemy] = (enemy.transform.position, TickManager.Elapsed);
 			else if (TickManager.Elapsed - seen.when > 1) Broke($"a walker has stood still for a second at {at}");
 		}
 

@@ -33,9 +33,11 @@ namespace GemTD
 		public event Action Changed;
 
 		string mapKey;
-		DistanceField field;
+		Ways ways;
+		Landmarks marks;
 		readonly List<Vector2Int> rocks = new();
 		List<IReadOnlyList<Vector2Int>> routes = new();
+		List<IReadOnlyList<Vector3>> skyRoads = new();
 
 		// Tiles are one unit and the map's ground is y = 0, for the camera, the picking and the pathing alike.
 		public Vector3 TileToWorld(Vector2Int tile) => new Vector3(tile.x, 0, tile.y);
@@ -72,10 +74,13 @@ namespace GemTD
 
 			Zone = zone;
 			size = now;
-			Map = size.Load();
+			// The garden belongs to the second of a biome's maps.
+			marks = new Landmarks(size, drawn, Game.Run?.BestRound ?? 0, MapIndexFor(zone, globalStage) == 1);
+			Map = marks.Map;
 			mapKey = key;
 			rocks.Clear();
 			LayOut();
+			LayRoads();
 			Refresh();
 			MapChanged?.Invoke();
 			Changed?.Invoke();
@@ -83,15 +88,50 @@ namespace GemTD
 
 		void RebuildRoutes()
 		{
-			field = new DistanceField(Map);
-			routes = RoutesIn(field);
-			if (EntityWaveManager.Instance != null) EntityWaveManager.Instance.SetRoutes(routes.Select(ToNodes));
+			ways = new Ways(marks);
+			routes = RoutesIn(ways);
+			if (EntityWaveManager.Instance != null) EntityWaveManager.Instance.SetRoutes(InTurn(routes.Select(r => ToNodes(r)).ToList()));
 		}
 
-		List<IReadOnlyList<Vector2Int>> RoutesIn(DistanceField through) =>
-			Map.GetTilesOfType(TileType.Source).Select(source => (IReadOnlyList<Vector2Int>)through.RouteFrom(source.Position)).ToList();
+		/// <summary>The main ways in take turns, and now and then somebody comes through the garden.</summary>
+		List<List<Node>> InTurn(List<List<Node>> all)
+		{
+			if (marks.Garden == null) return all;
+			List<List<Node>> main = all.Where(r => !marks.InGarden(r[0].GridPosition)).ToList(), turns = new();
+			while (turns.Count < Balance.GardenShare - 1) turns.AddRange(main);
+			turns.AddRange(all.Where(r => marks.InGarden(r[0].GridPosition)));
+			return turns;
+		}
 
-		List<Node> ToNodes(IReadOnlyList<Vector2Int> route) => route.Select(tile => new Node(tile, TileToWorld(tile))).ToList();
+		/// <summary>One from each way in, the garden's last.</summary>
+		List<IReadOnlyList<Vector2Int>> RoutesIn(Ways through) =>
+			Map.GetTilesOfType(TileType.Source).OrderBy(s => marks.InGarden(s.Position)).Select(source => (IReadOnlyList<Vector2Int>)through.RouteFrom(source.Position)).ToList();
+
+		List<Node> ToNodes(IReadOnlyList<Vector2Int> route, bool fed = false)
+		{
+			List<Node> nodes = new(route.Count);
+			for (int i = 0; i < route.Count; i++)
+			{
+				nodes.Add(new Node(route[i], TileToWorld(route[i]))
+				{
+					Jump = i > 0 && marks.Gate is (Vector2Int, Vector2Int) gate && gate.from == route[i - 1] && gate.to == route[i],
+					Lure = !fed && marks.Lure == route[i],
+				});
+			}
+			return nodes;
+		}
+
+		/// <summary>The air over a map doesn't change with what's built on it, so this is only done when there's a new one.</summary>
+		void LayRoads()
+		{
+			Vector3 middle = new((size.Width - 1) / 2f, 0, (size.Height - 1) / 2f);
+			skyRoads = routes.Select(r => (IReadOnlyList<Vector3>)Landmarks.SkyRoad(TileToWorld(r[0]), TileToWorld(r[^1]), middle)).ToList();
+			Underfoot.Set(marks, skyRoads.Select((road, i) => road.Select((at, n) => new Node(n == 0 ? routes[i][0] : WorldToTile(at), at)).ToList()));
+		}
+
+		public IReadOnlyList<IReadOnlyList<Vector3>> SkyRoads => skyRoads;
+		public Spot? SpotAt(Vector2Int tile) => marks?.At(tile);
+		public Landmarks Marks => marks;
 
 		public IReadOnlyList<IReadOnlyList<Vector2Int>> Routes => routes;
 
@@ -121,6 +161,7 @@ namespace GemTD
 				case TileType.Buildable: break;
 				case TileType.Destination: return "That's your Core.";
 				case TileType.Wall: return "Nothing can stand there.";
+				case TileType.Floor when marks.At(tile) is Spot spot: return spot.Says;
 				default: return "Enemies walk there. Gems go on the raised plots.";
 			}
 
@@ -284,7 +325,7 @@ namespace GemTD
 
 		public string WhyNotRock(Vector2Int tile) => WhyNotRock(tile, out _);
 
-		string WhyNotRock(Vector2Int tile, out DistanceField after)
+		string WhyNotRock(Vector2Int tile, out Ways after)
 		{
 			after = null;
 			if (Map == null || !Map.InBounds(tile)) return "That's off the map.";
@@ -297,9 +338,11 @@ namespace GemTD
 				case TileType.Buildable: return "That's a gem plot. Rocks go on the path.";
 				default: return "There's no path here to block.";
 			}
+			if (marks.At(tile) is Spot spot) return spot.Says;
+			if (marks.Gate is (Vector2Int, Vector2Int) gate && (gate.from == tile || gate.to == tile)) return "That's the garden gate. It has to stay open.";
 			if (rocks.Count >= RockLimit) return $"All {RockLimit} rocks are down. Pick one up first, or get more at the Architect's Table.";
 
-			DistanceField blocked = new DistanceField(Map, tile);
+			Ways blocked = new Ways(marks, tile);
 			foreach (TileData source in Map.GetTilesOfType(TileType.Source))
 			{
 				if (!blocked.Reaches(source.Position)) return "That would close the last way to your Core.";
@@ -308,14 +351,14 @@ namespace GemTD
 			{
 				Vector2Int at = WorldToTile(walker.transform.position);
 				if (at == tile) return "An enemy is standing there.";
-				if (field.Reaches(at) && !blocked.Reaches(at)) return "That would trap an enemy.";
+				if (ways.Reaches(at) && !blocked.Reaches(at)) return "That would trap an enemy.";
 			}
 			after = blocked;
 			return null;
 		}
 
 		public IReadOnlyList<IReadOnlyList<Vector2Int>> RoutesWithRock(Vector2Int tile) =>
-			WhyNotRock(tile, out DistanceField after) == null ? RoutesIn(after) : null;
+			WhyNotRock(tile, out Ways after) == null ? RoutesIn(after) : null;
 
 		public bool PlaceRock(Vector2Int tile)
 		{
@@ -360,14 +403,18 @@ namespace GemTD
 		void Reroute(MonsterController walker)
 		{
 			Vector3 position = walker.transform.position;
-			if (!field.TryNearest(WorldToTile(position), out Vector2Int from)) return;
-			List<Node> route = ToNodes(field.RouteFrom(from));
+			if (!ways.TryNearest(WorldToTile(position), out Vector2Int from)) return;
+			List<Node> route = ToNodes(ways.RouteFrom(from, walker.Fed), walker.Fed);
 			if (route.Count > 1)
 			{
 				Vector3 leg = route[1].WorldPosition - route[0].WorldPosition;
 				Vector3 offset = position - route[0].WorldPosition;
 				float along = offset.x * leg.x + offset.z * leg.z;
-				if (along >= 0) route.RemoveAt(0);
+				if (along >= 0)
+				{
+					if (route[0].Lure) walker.Fed = true;
+					route.RemoveAt(0);
+				}
 			}
 			// Where it stands comes first: a knockback walks the route backwards and has to find it behind, not ahead.
 			route.Insert(0, new Node(from, position));
@@ -397,7 +444,7 @@ namespace GemTD
 		Saved saved = new();
 
 		// Tiles are remembered by a name that stays the same when the map grows.
-		int Pack(Vector2Int tile) => size.ToName(tile);
+		int Pack(Vector2Int tile) => marks.ToName(tile);
 
 		void Remember()
 		{
@@ -407,7 +454,7 @@ namespace GemTD
 			layout.Plots.Clear();
 			foreach (GemInstance gem in GemsOnBoard())
 			{
-				if (!Map.InBounds(gem.Tile)) continue; // While a save is going in, the new gems are here before their map is.
+				if (!Map.InBounds(gem.Tile) || !marks.Has(gem.Tile)) continue; // While a save is going in, the new gems are here before their map is.
 				layout.Gems.Add(gem.Uid);
 				layout.Plots.Add(Pack(gem.Tile));
 			}
@@ -424,13 +471,13 @@ namespace GemTD
 		{
 			Layout layout = saved.Layouts.Find(l => l.Map == mapKey) ?? new Layout();
 
-			field = new DistanceField(Map);
+			ways = new Ways(marks);
 			foreach (int packed in layout.Rocks)
 			{
-				if (!size.TryFind(packed, out Vector2Int tile) || WhyNotRock(tile) != null) continue; // The map was redrawn since, or there are fewer rocks to go round.
+				if (!marks.TryFind(packed, out Vector2Int tile) || WhyNotRock(tile) != null) continue; // The map was redrawn since, or there are fewer rocks to go round.
 				Map.SetTile(tile.x, tile.y, TileType.Rock);
 				rocks.Add(tile);
-				field = new DistanceField(Map);
+				ways = new Ways(marks);
 			}
 			RebuildRoutes();
 
@@ -442,7 +489,7 @@ namespace GemTD
 			HashSet<Vector2Int> free = new(Map.GetTilesOfType(TileType.Buildable).Select(t => t.Position));
 			List<GemInstance> homeless = new();
 			Dictionary<string, Vector2Int> plots = new();
-			for (int i = 0; i < layout.Gems.Count && i < layout.Plots.Count; i++) if (size.TryFind(layout.Plots[i], out Vector2Int stood)) plots[layout.Gems[i]] = stood;
+			for (int i = 0; i < layout.Gems.Count && i < layout.Plots.Count; i++) if (marks.TryFind(layout.Plots[i], out Vector2Int stood)) plots[layout.Gems[i]] = stood;
 			foreach (GemInstance gem in gems)
 			{
 				if (plots.TryGetValue(gem.Uid, out Vector2Int plot) && free.Remove(plot)) SetTile(gem, plot);

@@ -133,6 +133,10 @@ namespace GemTD
 		IReadOnlyList<IReadOnlyList<Vector2Int>> Routes { get; }
 		/// <summary>The routes if a rock went here, or null if it's refused.</summary>
 		IReadOnlyList<IReadOnlyList<Vector2Int>> RoutesWithRock(Vector2Int tile);
+		/// <summary>The roads flyers take, one from each source.</summary>
+		IReadOnlyList<IReadOnlyList<Vector3>> SkyRoads => Array.Empty<IReadOnlyList<Vector3>>();
+		/// <summary>The stone or the honeypot on this tile.</summary>
+		Spot? SpotAt(Vector2Int tile) => null;
 
 		event Action Changed;
 	}
@@ -479,6 +483,7 @@ namespace GemTD
 			Forges.Clear(); Runeforge = null; GemCutter = null; Research = null; Works = null; Quests = null; Achievements = null; Daily = null;
 			Offline = null; Compendium = null; Save = null; Audio = null;
 			EnemyField.Reset();
+			Underfoot.Clear();
 			GameEvents.Clear();
 		}
 	}

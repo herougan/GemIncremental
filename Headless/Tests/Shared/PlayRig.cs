@@ -250,7 +250,7 @@ static class Play
 			if (CombatLoop.Towers.Count(t => !t.tower.HasLeftField) != placed.Count) Fault("a Tower that isn't placed still shoots");
 
 			// The way in is always open, for everyone.
-			DistanceField field = new(Ground.Map);
+			DistanceField field = new(Ground.Map, null, (Ground as Board)?.Marks?.Gate);
 			foreach (TileData source in Ground.Map.GetTilesOfType(TileType.Source)) if (!field.Reaches(source.Position)) Fault("a source is sealed in");
 			if (Ground.RocksPlaced > Ground.RockLimit) Fault("more rocks than allowed");
 			foreach (EnemyUnit unit in EnemyField.Units)

@@ -55,6 +55,24 @@ namespace GemTD
 		#region Map size
 
 		/// <summary>The first map of the game starts this small, and MapSize never goes below.</summary>
+		/// <summary>The honeypot appears at this round, about this share of the walk out of the way, and keeps everyone this long.</summary>
+		public static int LureRound = 100;
+		public static double LureDetour = 0.35;
+		public const float LureSeconds = 1;
+
+		/// <summary>The furthest round at which the first stone that helps enemies turns up, then the second and the third, and how far along the way each lies.</summary>
+		public static readonly int[] StoneRounds = { 240, 800, 2000 };
+		public static readonly double[] StonePlaces = { 0.4, 0.7, 0.2 };
+		public const float QuickFactor = 1.35f, QuickSeconds = 4, MendSeconds = 4;
+		public static double WardShare = 0.12, MendShare = 0.05;
+
+		/// <summary>One in so many of a wave comes through the garden, on the maps that have one. Whoever falls there pays more.</summary>
+		public const int GardenShare = 4;
+		public static double GardenGold = 1.5;
+
+		/// <summary>How far a road through the air bends aside, as a share of its length.</summary>
+		public const float SkyBend = 0.22f;
+
 		public const int MapStartWidth = 9, MapStartHeight = 8, MapLeastPlots = 10, MapLeastRocks = 8;
 		public const int MapMostWidth = 28, MapMostHeight = 21;
 		/// <summary>The map as drawn is reached at this round. From there on it's one strip a biome.</summary>

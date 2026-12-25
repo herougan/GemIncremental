@@ -29,7 +29,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, 'zones')]
 import kit  # noqa: E402
 
 RES = os.path.normpath(os.path.join(HERE, '..', '..', 'Assets', 'Resources', 'Art'))
-ZONES = ['forest', 'orchard', 'desert', 'hive', 'ocean', 'marble', 'ice', 'haunted', 'security', 'techno', 'false_beings', 'hell']
+ZONES = ['forest', 'orchard', 'desert', 'hive', 'ocean', 'marble', 'ice', 'haunted', 'security', 'techno', 'false_beings', 'hell', 'garden']
 
 
 def tris(o): return sum(len(p.vertices) - 2 for p in o.data.polygons)

@@ -59,6 +59,7 @@ namespace TowerDefence.Entity.Monster
 		{
 			path = other.path;
 			nodeIndex = other.nodeIndex;
+			Fed = other.Fed;
 			moveDelay = delay;
 		}
 
@@ -159,6 +160,12 @@ namespace TowerDefence.Entity.Monster
 			while (remaining > 0f && nodeIndex < path.Count)
 			{
 				Vector3 target = path[nodeIndex].WorldPosition;
+				if (path[nodeIndex].Jump)
+				{
+					transform.position = target;
+					nodeIndex++;
+					continue;
+				}
 				Vector3 toTarget = target - transform.position;
 				float distance = toTarget.magnitude;
 
@@ -166,7 +173,12 @@ namespace TowerDefence.Entity.Monster
 				{
 					transform.position = target;
 					remaining -= distance;
-					nodeIndex++;
+					if (path[nodeIndex++].Lure && !Fed)
+					{
+						Fed = true;
+						HaltFor(GemTD.Balance.LureSeconds);
+						return;
+					}
 				}
 				else
 				{
@@ -201,7 +213,7 @@ namespace TowerDefence.Entity.Monster
 		{
 			measured = path;
 			fromNode = new float[path.Count];
-			for (int i = path.Count - 2; i >= 0; i--) fromNode[i] = fromNode[i + 1] + Vector3.Distance(path[i].WorldPosition, path[i + 1].WorldPosition);
+			for (int i = path.Count - 2; i >= 0; i--) fromNode[i] = fromNode[i + 1] + (path[i + 1].Jump ? 0f : Vector3.Distance(path[i].WorldPosition, path[i + 1].WorldPosition));
 		}
 
 		#endregion Distance left
@@ -216,6 +228,20 @@ namespace TowerDefence.Entity.Monster
 			nodeIndex = 1;
 			Airborne = true;
 		}
+
+		/// <summary>Takes a road through the air from its first Node on.</summary>
+		public void FlyAlong(List<Node> road)
+		{
+			SetPath(road);
+			nodeIndex = 1;
+			Airborne = true;
+		}
+
+		/// <summary>For what comes out of a flyer: it has the parent's road already.</summary>
+		public void KeepFlying() => Airborne = true;
+
+		/// <summary>Has been to what lures them, so a new route needn't go by there.</summary>
+		public bool Fed;
 
 		/// <summary>Off the ground: a map change means nothing to it, so don't reroute it.</summary>
 		public bool Airborne { get; private set; }
@@ -245,7 +271,7 @@ namespace TowerDefence.Entity.Monster
 				}
 				transform.position = back;
 				remaining -= distance;
-				if (nodeIndex <= 1) return;
+				if (nodeIndex <= 1 || path[nodeIndex - 1].Jump) return; // not back through a gate
 				nodeIndex--;
 			}
 		}

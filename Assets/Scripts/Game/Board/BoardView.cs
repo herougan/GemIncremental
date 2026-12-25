@@ -54,12 +54,18 @@ namespace GemTD
 			// Seeded by the map, so a place looks the same every time the player comes back to it.
 			System.Random random = new System.Random(StableHash(zone + board.Map.Width + board.Routes[0][0]));
 			string[] floors = Variants(zone, "floor", 3), walls = Variants(zone, "wall", 2);
-			string[] props = Enumerable.Range(1, 9).Select(i => $"prop_{i}").Where(p => ModelLibrary.Exists($"Art/Env/{zone}/{p}")).ToArray();
+			string[] props = Props(zone), gardenProps = Props(Garden);
 
 			List<Transform> scenery = new();
 			foreach (TileData tile in board.Map.AllTiles())
 			{
+				if (!board.Marks.IsGround(tile.Position)) continue;
 				Vector3 at = board.TileToWorld(tile.Position);
+				if (board.Marks.InGarden(tile.Position))
+				{
+					GardenTile(tile, at, gardenProps, random);
+					continue;
+				}
 				switch (tile.Type)
 				{
 					case TileType.Wall:
@@ -80,8 +86,9 @@ namespace GemTD
 			foreach (IReadOnlyList<Vector2Int> route in board.Routes)
 			{
 				Vector2Int first = route.Count > 1 ? route[1] - route[0] : Vector2Int.up;
-				Piece(zone, "source", board.TileToWorld(route[0]), Mathf.Atan2(first.x, first.y) * Mathf.Rad2Deg, new Vector3(0.8f, 0.5f, 0.2f), 0.5f, SourceTint);
+				Piece(board.Marks.InGarden(route[0]) ? Garden : zone, "source", board.TileToWorld(route[0]), Mathf.Atan2(first.x, first.y) * Mathf.Rad2Deg, new Vector3(0.8f, 0.5f, 0.2f), 0.5f, SourceTint);
 			}
+			PlaceMarks();
 			Vector3 heart = board.TileToWorld(board.Map.GetTilesOfType(TileType.Destination).First().Position);
 			core = Piece("common", "core", heart, 0, new Vector3(0.6f, 0.9f, 0.6f), 0.9f, CoreTint);
 			crackedCore = Piece("common", "core_cracked", heart, 0, new Vector3(0.6f, 0.6f, 0.6f), 0.6f, CoreTint);
@@ -111,14 +118,58 @@ namespace GemTD
 			}
 			foreach (Vector2Int tile in board.Rocks)
 			{
-				if (!rocks.ContainsKey(tile)) rocks[tile] = Piece(board.Zone.Id, "rock", board.TileToWorld(tile), (tile.x * 7 + tile.y * 13) % 4 * 90, new Vector3(0.8f, 0.6f, 0.8f), 0.6f, RockTint);
+				if (!rocks.ContainsKey(tile)) rocks[tile] = Piece(board.Marks.InGarden(tile) ? Garden : board.Zone.Id, "rock", board.TileToWorld(tile), (tile.x * 7 + tile.y * 13) % 4 * 90, new Vector3(0.8f, 0.6f, 0.8f), 0.6f, RockTint);
 			}
 		}
+
+		#region The garden, the stones and the honeypot
+
+		/// <summary>The garden next door looks the same beside every biome.</summary>
+		const string Garden = "garden";
+
+		static string[] Props(string set) => Enumerable.Range(1, 9).Select(i => $"prop_{i}").Where(p => ModelLibrary.Exists($"Art/Env/{set}/{p}")).ToArray();
+
+		void GardenTile(TileData tile, Vector3 at, string[] props, System.Random random)
+		{
+			switch (tile.Type)
+			{
+				case TileType.Wall:
+					Piece(Garden, "wall", at, random.Next(4) * 90, new Vector3(1, WallTop - SlabBottom, 1), WallTop, WallTint);
+					if (props.Length > 0) Prop(Garden, props[random.Next(props.Length)], at, random);
+					break;
+				case TileType.Buildable:
+					Piece(Garden, "buildable", at, 0, new Vector3(0.94f, PlotTop - SlabBottom, 0.94f), PlotTop, PlotTint);
+					break;
+				default:
+					Piece(Garden, "floor", at, random.Next(4) * 90, new Vector3(1, -SlabBottom, 1), 0, GardenTint);
+					break;
+			}
+		}
+
+		void PlaceMarks()
+		{
+			foreach (Spot spot in board.Marks.Spots)
+			{
+				(string piece, Color tint) = spot.Kind switch
+				{
+					SpotKind.Quick => ("stone_quick", new Color(1f, 0.62f, 0.24f)), SpotKind.Ward => ("stone_ward", new Color(0.36f, 0.62f, 1f)),
+					SpotKind.Mend => ("stone_mend", new Color(0.42f, 0.86f, 0.45f)), _ => ("honeypot", new Color(0.96f, 0.72f, 0.20f)),
+				};
+				bool pot = spot.Kind == SpotKind.Lure;
+				Piece("common", piece, board.TileToWorld(spot.Tile), 0, pot ? new Vector3(0.45f, 0.45f, 0.45f) : new Vector3(0.7f, 0.05f, 0.7f), pot ? 0.45f : 0.05f, tint);
+			}
+			if (board.Marks.Gate is not (Vector2Int, Vector2Int) gate) return;
+			// Both ends of the gate: whoever goes in at the one comes out at the other.
+			Piece(Garden, "gate", board.TileToWorld(gate.from), 90, new Vector3(0.9f, 0.9f, 0.15f), 0.9f, SourceTint);
+			Piece(Garden, "gate", board.TileToWorld(gate.to), 0, new Vector3(0.9f, 0.9f, 0.15f), 0.9f, SourceTint);
+		}
+
+		#endregion The garden, the stones and the honeypot
 
 		#region Pieces
 
 		static readonly Color FloorTint = new(0.80f, 0.72f, 0.56f), WallTint = new(0.36f, 0.42f, 0.38f), PlotTint = new(0.58f, 0.66f, 0.70f),
-			SourceTint = new(0.65f, 0.25f, 0.30f), CoreTint = new(0.45f, 0.80f, 0.95f), RockTint = new(0.48f, 0.45f, 0.43f);
+			SourceTint = new(0.65f, 0.25f, 0.30f), CoreTint = new(0.45f, 0.80f, 0.95f), GardenTint = new(0.86f, 0.84f, 0.76f), RockTint = new(0.48f, 0.45f, 0.43f);
 
 		/// <summary>One model at a spot. `size`, `top` and `tint` only shape the block that stands in for a missing one.</summary>
 		GameObject Piece(string set, string piece, Vector3 at, float yaw, Vector3 size, float top, Color tint)
