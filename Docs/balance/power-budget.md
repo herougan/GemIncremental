@@ -29,9 +29,11 @@ Furthest round, one simulated run each. Target is `Balance.TargetRound`.
 | Day | 7 | 30 | 90 | 180 | 270 | 340 | 365 | Reaches the last biome (4,400) |
 |---|---|---|---|---|---|---|---|---|
 | Target | 130 | 430 | 1270 | 2500 | 3700 | 4289 | 4500 | day 353 |
-| Average, 2 x 20 min | 147 | 435 | 1313 | 2416 | 3634 | 4693 | | about day 324 |
+| Average, 2 x 20 min | 147 | 435 | 1313 | 2416 | 3634 | 4693 | 5168 | about day 324 |
 | Light, 2 x 5 min on 85% of days | 78 | 279 | 903 | 1885 | 2807 | 3537 | 3857 | not in the first year |
 | Dedicated, 2 x 90 min | 192 | 564 | 1452 | 2517 | | | | |
+
+The dedicated run was stopped at day 230, on round 3193. The average run ends the year above the 10% tolerance; it is inside it until about day 345.
 
 **Known gap:** playing more pays off only early. The dedicated player is a fifth to a third ahead in the first month or two, but level with the average player from about day 170, because the Moon Dial counts real minutes and carries the late year. The GDD wants them there in 7 to 9 months.
 
