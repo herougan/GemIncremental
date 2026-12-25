@@ -125,13 +125,13 @@ def _(S):
 
 @painting('zone_orchard')
 def _(r, n, at):
-    sky = P.gradient(n, [(0, '#2a7fd6'), (.35, '#63b4f0'), (.58, '#c8ecfb'), (.66, '#fff3cf'), (1, '#cfe39a')]); sky = P.glow(sky, (.2, .16), .42, '#fff6cc', .8)
-    sky = P.clouds(sky, 12, '#ffffff', '#a8cbe8', 2.6, .12, .32, (1, 2.2), .1, .6); sky = P.ridge(sky, .585, '#8fc2c8', 3, .03, 3, .004, foot='#bfe0c0'); sky = P.ridge(sky, .61, '#8fc48a', 6, .02, 5, .003, foot='#b9d98c')
+    sky = P.gradient(n, [(0, '#1450b4'), (.32, '#3088e0'), (.52, '#7cc4f2'), (.63, '#ffe9b0'), (1, '#cfe39a')]); sky = P.glow(sky, (.2, .16), .34, '#fff0b8', .35)
+    sky = P.clouds(sky, 12, '#fff4e0', '#8fb8e6', 2.6, -.10, .30, (1, 2.2), .1, .6); sky = P.ridge(sky, .585, '#8fc2c8', 3, .03, 3, .004, foot='#bfe0c0'); sky = P.ridge(sky, .61, '#8fc48a', 6, .02, 5, .003, foot='#b9d98c')
     pic, a, far, who = P.compose(r, n, sky, '#d2ecf2', .24, .5, .75, 1.3, .1)
     pic = P.beam(pic, P.shafts(n, (.18, .05), 8, (0, 80), 8, .5, 1.1), '#fff4c4', .2, .4 + .6 * P.smooth(.1, .3, far))
     pic = P.rim(pic, who, (-1, -1), '#fffbe0', 1.2, .0032)
     pic = P.specks(pic, 5, 90, ['#fff7c0', '#ffd0e0'], (.001, .0035), (.02, .1, .98, .85), .8, avoid=who[..., 0])
-    c = P.grade(P.bloom(pic, 1., .35), .98, 1.14, sat=1.16, shadows='#24407a', lights='#fff0b8', split=.12); return P.vignette(c, (.5, .52), (.68, .66), .4, '#0a1a30'), who
+    c = P.grade(P.bloom(pic, 1., .3), .84, 1.2, sat=1.1, shadows='#24407a', lights='#fff0b8', split=.12); return P.vignette(c, (.5, .52), (.68, .66), .4, '#0a1a30'), who
 
 
 # ================================================================ 3 Sunken Desert
