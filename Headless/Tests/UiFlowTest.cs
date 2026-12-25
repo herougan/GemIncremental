@@ -107,10 +107,10 @@ static class UiFlowTest
 		Fake.Run.BestRound = 1; Fake.Run.Raise(); UiSim.Pass(ui.App, 1100); T("forges wake after the first round", Buttons().Any(b => Has("Forges", b)));
 
 		Boot(); UiSim.Click((Button)ui.Hud.Target("speed")); T("speed steps up", Game.Run.Speed == 3 && Has("3x")); UiSim.Click((Button)ui.Hud.Target("speed")); T("and round to 1x", Game.Run.Speed == 1); UiSim.Key(ui.App, KeyCode.Alpha2); T("2 sets 2x", Game.Run.Speed == 2);
-		UiSim.Click((Button)ui.Hud.Target("farm")); T("in the middle of a stage Push asks first", !Game.Run.Farming && Has("Tap again to farm"), UiSim.Texts(ui.App)); UiSim.Click((Button)ui.Hud.Target("farm")); T("push turns to farm", Game.Run.Farming && Has("Farm")); UiSim.Click((Button)ui.Hud.Target("farm")); T("and back at once: farming has nothing to lose", !Game.Run.Farming); Fake.Run.GlobalRound = 230; Fake.Run.Raise(); UiSim.Click((Button)ui.Hud.Target("farm")); T("nor has the first round", Game.Run.Farming);
+		UiSim.Click((Button)ui.Hud.Target("farm")); T("in the middle of a stage Push asks first", !Game.Run.Farming && Has("Tap again to farm"), UiSim.Texts(ui.App)); UiSim.Click((Button)ui.Hud.Target("farm")); T("push turns to farm", Game.Run.Farming && Has("Farm")); UiSim.Click((Button)ui.Hud.Target("farm")); T("and back at once: farming has nothing to lose", !Game.Run.Farming); Fake.Run.GlobalRound = 220; Fake.Run.Raise(); UiSim.Click((Button)ui.Hud.Target("farm")); T("nor has the first round", Game.Run.Farming);
 		Fake.Run.Break(); UiSim.Pass(ui.App, 200); T("defeat shows its card with ways on", ui.Cards.Name == "defeat" && Has("The Core broke") && Buttons(ui.Cards.Layer).Count() >= 3); T("a tap beside it doesn't reach the game", ui.Cards.Showing);
 		Tap("Try again", ui.Cards.Layer); T("Try again starts the run", Fake.Did("start run") && !ui.Cards.Showing);
-		ui.Open(new TravelSheet()); Tap("2", ui.Sheet.Root); T("travel goes to a stage already reached", Fake.Log.Contains("go to stage 21"), string.Join(", ", Fake.Log)); T("and closes behind it", ui.Sheet == null);
+		ui.Open(new TravelSheet()); Tap("2", ui.Sheet.Root); T("travel goes to a stage already reached", Fake.Log.Contains("go to stage 1"), string.Join(", ", Fake.Log)); T("and closes behind it", ui.Sheet == null);
 	}
 
 	static void Levelling()

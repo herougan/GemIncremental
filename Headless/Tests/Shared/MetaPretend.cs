@@ -189,7 +189,7 @@ namespace MetaTests
 		public static IEnumerable<EnemyDef> Of(int round) => EnemyLibrary.All.Where(e => e.Zone == ZoneLibrary.ForRound(round).Id);
 
 		/// <summary>Plays a round to the end: some of everybody in the zone, an elite, and the boss when it's due.</summary>
-		public void Play(int round, int kills = 45, int leaks = 0, bool hits = true)
+		public void Play(int round, int kills = 90, int leaks = 0, bool hits = true)
 		{
 			Round = round;
 			GameEvents.RaiseRoundStarted(round);
@@ -207,8 +207,8 @@ namespace MetaTests
 
 			Best = Math.Max(Best, round + 1);
 			GameEvents.RaiseRoundCleared(round);
-			if (round % 10 == 9) GameEvents.RaiseStageCleared(round / 10);
-			if (boss) GameEvents.RaiseZoneCleared(round / 100);
+			if (round % Balance.RoundsPerStage == Balance.RoundsPerStage - 1) GameEvents.RaiseStageCleared(round / Balance.RoundsPerStage);
+			if (boss) GameEvents.RaiseZoneCleared(round / Balance.RoundsPerZone);
 		}
 
 		void Kill(EnemyDef enemy)

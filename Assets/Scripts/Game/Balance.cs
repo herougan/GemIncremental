@@ -12,12 +12,16 @@ namespace GemTD
 	{
 		#region Structure
 
-		public const int WavesPerRound = 5;
-		public const int RoundsPerStage = 10;
-		public const int StagesPerZone = 10;
+		// The owner's numbers: 20 waves a round, 20 rounds a stage, 20 stages a biome ("zone" in the code), 5 biomes a world.
+		public const int WavesPerRound = 20;
+		public const int RoundsPerStage = 20;
+		public const int StagesPerZone = 20;
 		public const int RoundsPerZone = RoundsPerStage * StagesPerZone;
+		public const int ZonesPerWorld = 5;
+		public const int RoundsPerWorld = RoundsPerZone * ZonesPerWorld;
+		/// <summary>Biomes there are to visit. After the last the first comes round again, harder: a lap.</summary>
 		public const int ZoneCount = 12;
-		public const int RoundsPerWorld = RoundsPerZone * ZoneCount;
+		public const int RoundsPerLap = RoundsPerZone * ZoneCount;
 
 		#endregion Structure
 

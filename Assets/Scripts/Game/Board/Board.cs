@@ -49,16 +49,30 @@ namespace GemTD
 			return $"{zone.Id}/{MapIndexFor(zone, globalStage)}";
 		}
 
-		static int MapIndexFor(ZoneDef zone, int globalStage) => globalStage % Balance.StagesPerZone % zone.Maps.Length;
+		/// <summary>A biome's maps follow each other, each for an equal part of its stages.</summary>
+		static int MapIndexFor(ZoneDef zone, int globalStage) => globalStage % Balance.StagesPerZone * zone.Maps.Length / Balance.StagesPerZone;
 
-		/// <summary>Brings up the map this stage is played on. Coming back to one puts everything back where it was left; on a new one the gems find good plots themselves. The field must be clear of enemies.</summary>
+		/// <summary>How many strips larger than its smallest a map is by now. It goes by the furthest round, so it never shrinks.</summary>
+		static int StepsFor(string map, int bestRound)
+		{
+			int whole = MapSize.StepsToWhole(map);
+			return bestRound < Balance.MapWholeRound ? whole * bestRound / Balance.MapWholeRound : whole + bestRound / Balance.RoundsPerZone;
+		}
+
+		MapSize size;
+
+		/// <summary>Brings up the map this stage is played on. Coming back to one puts everything back where it was left, also when it has grown since; on a new one the gems find good plots themselves. The field must be clear of enemies.</summary>
 		public void EnterStage(int globalStage)
 		{
 			string key = MapKeyFor(globalStage);
-			if (key == mapKey) return;
+			ZoneDef zone = ZoneLibrary.ForRound(globalStage * Balance.RoundsPerStage);
+			string drawn = zone.Maps[MapIndexFor(zone, globalStage)];
+			MapSize now = MapSize.Of(drawn, StepsFor(drawn, Game.Run?.BestRound ?? 0));
+			if (key == mapKey && now == size) return;
 
-			Zone = ZoneLibrary.ForRound(globalStage * Balance.RoundsPerStage);
-			Map = MapGenerator.LoadMap(Zone.Maps[MapIndexFor(Zone, globalStage)]);
+			Zone = zone;
+			size = now;
+			Map = size.Load();
 			mapKey = key;
 			rocks.Clear();
 			LayOut();
@@ -382,8 +396,8 @@ namespace GemTD
 
 		Saved saved = new();
 
-		int Pack(Vector2Int tile) => tile.y * Map.Width + tile.x;
-		Vector2Int Unpack(int packed) => new Vector2Int(packed % Map.Width, packed / Map.Width);
+		// Tiles are remembered by a name that stays the same when the map grows.
+		int Pack(Vector2Int tile) => size.ToName(tile);
 
 		void Remember()
 		{
@@ -393,6 +407,7 @@ namespace GemTD
 			layout.Plots.Clear();
 			foreach (GemInstance gem in GemsOnBoard())
 			{
+				if (!Map.InBounds(gem.Tile)) continue; // While a save is going in, the new gems are here before their map is.
 				layout.Gems.Add(gem.Uid);
 				layout.Plots.Add(Pack(gem.Tile));
 			}
@@ -412,8 +427,7 @@ namespace GemTD
 			field = new DistanceField(Map);
 			foreach (int packed in layout.Rocks)
 			{
-				Vector2Int tile = Unpack(packed);
-				if (WhyNotRock(tile) != null) continue; // The map was redrawn since, or there are fewer rocks to go round.
+				if (!size.TryFind(packed, out Vector2Int tile) || WhyNotRock(tile) != null) continue; // The map was redrawn since, or there are fewer rocks to go round.
 				Map.SetTile(tile.x, tile.y, TileType.Rock);
 				rocks.Add(tile);
 				field = new DistanceField(Map);
@@ -428,7 +442,7 @@ namespace GemTD
 			HashSet<Vector2Int> free = new(Map.GetTilesOfType(TileType.Buildable).Select(t => t.Position));
 			List<GemInstance> homeless = new();
 			Dictionary<string, Vector2Int> plots = new();
-			for (int i = 0; i < layout.Gems.Count && i < layout.Plots.Count; i++) plots[layout.Gems[i]] = Unpack(layout.Plots[i]);
+			for (int i = 0; i < layout.Gems.Count && i < layout.Plots.Count; i++) if (size.TryFind(layout.Plots[i], out Vector2Int stood)) plots[layout.Gems[i]] = stood;
 			foreach (GemInstance gem in gems)
 			{
 				if (plots.TryGetValue(gem.Uid, out Vector2Int plot) && free.Remove(plot)) SetTile(gem, plot);

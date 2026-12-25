@@ -35,6 +35,7 @@ static class BoardRunTest
 		Order();
 		Losing();
 		FarmAndJump();
+		Falling();
 		FreezeAndSpeed();
 		SameFight();
 		Trophies();
@@ -67,15 +68,19 @@ static class BoardRunTest
 				if (Run.Phase == RunPhase.Fighting) waves.Add(Run.WaveInRound);
 				return Run.BestRound > round;
 			}));
-			fiveEach &= waves.SetEquals(new[] { 0, 1, 2, 3, 4 });
+			fiveEach &= waves.SetEquals(Enumerable.Range(0, Balance.WavesPerRound));
 		}
-		T("five waves to a round", fiveEach);
+		T("twenty waves to a round", fiveEach);
 		T("events come in order, after the state has changed", string.Join(", ", log.Take(5)) == "start 0, clear 0, start 1, clear 1, start 2" && bestSeen == 3, string.Join(", ", log));
-		T("every kill is told, with where it was", kills == 3 * (5 * 5 + 1) + 2 * 3, $"{kills}");
-		T("a strong board's round takes a minute or so", rounds.All(r => r > 40 && r < 80), string.Join(" s, ", rounds.Select(r => r.ToString("0"))) + " s");
+		T("every kill is told, with where it was", kills == 3 * (Balance.WavesPerRound * 5 + 1) + Balance.WavesPerRound / 2 * 3, $"{kills}");
+		T("a strong board's first rounds take a minute and a half or so", rounds.All(r => r > 60 && r < 110), string.Join(" s, ", rounds.Select(r => r.ToString("0"))) + " s");
 
-		Until(() => Run.GlobalStage == 1);
-		T("ten rounds clear a stage and the next begins on its own map", log.Contains("stage 0") && Run.RoundInStage == 0 && Run.BestRound == 10 && Run.CoreHealth == Run.CoreMaxHealth && TheBoard.Routes[0][0] == new Vector2Int(1, 3));
+		List<Vector2Int> stood = Bag.OnBoard.Select(g => g.Tile).ToList();
+		int width = TheBoard.Map.Width, height = TheBoard.Map.Height;
+		bool stopped = false;
+		Until(() => { stopped |= Run.Phase == RunPhase.Idle; return Run.GlobalStage == 1; }, 4000);
+		T("twenty rounds are a stage, and it runs on into the next", !stopped && log.Contains("stage 0") && Run.RoundInStage == 0 && Run.BestRound == Balance.RoundsPerStage && Bag.OnBoard.Count() == stood.Count);
+		T("the ground has grown a little by then", TheBoard.Map.Width * TheBoard.Map.Height > width * height, $"{width}x{height} to {TheBoard.Map.Width}x{TheBoard.Map.Height}");
 	}
 
 	static void Losing()
@@ -95,7 +100,7 @@ static class BoardRunTest
 		T("an empty Core is a defeat, told once, and clears the field", defeats == 1 && Run.CoreHealth == 0 && !Enemies().Any() && Run.EnemiesLeft == 0 && Run.GlobalRound == 2);
 		T("the gems stay", Bag.OnBoard.Count() == 1 && GemFactory.TowerOf(Bag.Gems[0]) != null);
 		double pause = Until(() => Run.Phase == RunPhase.Fighting);
-		T("it starts the stage over by itself after a short pause", Run.GlobalRound == 0 && Run.CoreHealth == Run.CoreMaxHealth && pause > 3 && pause < 10, $"{pause:0.0} s");
+		T("ten stages down from the first is the first, and it starts by itself after a short pause", Run.GlobalRound == 0 && Run.CoreHealth == Run.CoreMaxHealth && pause > 3 && pause < 10, $"{pause:0.0} s");
 		T("and what was reached stays reached", Run.BestRound == 2);
 
 		Sanctum();
@@ -103,10 +108,10 @@ static class BoardRunTest
 		// Something no gem can kill and nothing brings to the Core.
 		NewGame("ruby");
 		EnemyDef stuck = new EnemyDef { Body = "blob", Id = "stuck", Name = "Stuck", Speed = 0, Health = 1e9 };
-		Run.Compose = (g, wave) => wave < 4 ? new List<WaveSpawn>() : new List<WaveSpawn> { new WaveSpawn { Enemy = stuck } };
+		Run.Compose = (g, wave) => wave < Balance.WavesPerRound - 1 ? new List<WaveSpawn>() : new List<WaveSpawn> { new WaveSpawn { Enemy = stuck } };
 		Run.StartRun();
 		double held = Until(() => Run.Phase == RunPhase.Defeated, 1000);
-		T("a fight that can't end ends anyway", Run.Phase == RunPhase.Defeated && held > Balance.OvertimeAfter && held < 300, $"{held:0} s");
+		T("a fight that can't end ends anyway", Run.Phase == RunPhase.Defeated && held > Balance.OvertimeAfter && held < 330, $"{held:0} s");
 	}
 
 	static void Sanctum()
@@ -138,23 +143,48 @@ static class BoardRunTest
 		Run.Compose = (g, wave) => new List<WaveSpawn> { new WaveSpawn { Enemy = Walker, Count = 1 } };
 		Run.StartRun();
 		T("no jumping ahead", !Run.GoToStage(1) && !Run.GoToStage(-1));
-		Until(() => Run.BestRound == 23, 5000);
+		Until(() => Run.BestRound == 43, 20000);
 		int stages = 0;
 		GameEvents.StageCleared += s => stages++;
 		Run.Farming = true;
 		T("farming goes to the best cleared stage", Run.GlobalStage == 1 && Run.RoundInStage == 0);
-		Until(() => stages == 2, 5000);
+		Until(() => stages == 2, 20000);
 		Seconds(1);
-		T("and stays there", Run.GlobalStage == 1 && Run.BestRound == 23);
+		T("and stays there", Run.GlobalStage == 1 && Run.BestRound == 43);
 		T("while farming, another stage can be picked", Run.GoToStage(0) && Run.GlobalStage == 0 && Run.Farming);
-		Until(() => stages == 3, 5000);
+		Until(() => stages == 3, 20000);
 		Seconds(1);
 		T("and that one repeats", Run.GlobalStage == 0);
 		Run.Farming = false;
 		T("pushing picks up at the furthest stage", Run.GlobalStage == 2);
 		T("and any stage reached can be gone back to", Run.GoToStage(0) && Run.GoToStage(2) && !Run.GoToStage(3));
-		Until(() => Run.GlobalStage == 3, 5000);
-		T("clearing it moves on", Run.BestRound == 30);
+		Until(() => Run.GlobalStage == 3, 20000);
+		T("and it moves on from there", Run.BestRound == 60);
+	}
+
+	/// <summary>Ten stages lost, and the way back up.</summary>
+	static void Falling()
+	{
+		Strong(400);
+		int wall = 13 * Balance.RoundsPerStage + 7;
+		bool hard = true;
+		Run.Compose = (g, wave) => new List<WaveSpawn> { hard && g >= wall ? new WaveSpawn { Enemy = Runner, Count = 40, Period = 0.05f } : new WaveSpawn { Enemy = Walker, Count = 1 } };
+		Run.Load($"{{\"Stage\":13,\"Round\":7,\"BestRound\":{wall},\"Core\":0.01}}");
+		foreach (GemInstance gem in Bag.Gems) gem.Level = 1;
+		int rounds = 0, kills = 0;
+		GameEvents.RoundCleared += g => rounds++;
+		GameEvents.EnemyKilled += (def, at) => kills++;
+		Run.StartRun();
+		Until(() => Run.Phase == RunPhase.Defeated);
+		hard = false;
+		(rounds, kills) = (0, 0);
+		ddouble gold = Game.Wallet?.Get(CurrencyKind.Gold) ?? 0;
+		Until(() => Run.Phase != RunPhase.Defeated);
+		T("a defeat costs ten stages, not what was reached", Run.GlobalStage == 3 && Run.RoundInStage == 0 && Run.BestRound == wall);
+		T("and there's no jumping back over them", !Run.GoToStage(4) && Run.Reach == 3);
+		double climb = Until(() => !Run.Sweeping && Run.Phase == RunPhase.Fighting, 1000);
+		T("what was long outgrown is swept past, not fought", Run.GlobalRound == wall - Balance.SweepMargin && rounds == 0 && kills == 0, $"{climb:0} s to round {Run.GlobalRound} of {wall}, {rounds} rounds, {kills} kills");
+		T("in a few minutes at 1x", climb < 300, $"{climb:0} s");
 	}
 
 	static void FreezeAndSpeed()
@@ -175,7 +205,7 @@ static class BoardRunTest
 		Vector2Int rock = Tiles(TowerDefence.Map.TileType.Floor).First(t => TheBoard.WhyNotRock(t) == null);
 		T("but the board still works", TheBoard.Place(gem, free) && TheBoard.PlaceRock(rock) && TheBoard.RemoveRock(rock) && TheBoard.Store(gem) && TheBoard.Place(gem, free) && Run.GoToStage(0));
 		Run.Frozen = false;
-		Frames(300);
+		Until(() => Enemies().Any(), 10);
 		T("and thawing carries on", told == 2 && TickManager.Elapsed > time && Enemies().Any());
 
 		Run.Speed = 3;
@@ -193,7 +223,7 @@ static class BoardRunTest
 	/// <summary>Everything that happened in a fight the player can lose, to the hundredth of a second.</summary>
 	static string Fight(int speed, out double real)
 	{
-		Strong(2.2, "ruby", "sapphire", "emerald");
+		Strong(38, "ruby", "sapphire", "emerald");
 		Run.Load("{\"BestRound\":30,\"Core\":1,\"Speed\":" + speed + "}");
 		List<string> log = new();
 		double start = TickManager.Elapsed;
@@ -225,14 +255,14 @@ static class BoardRunTest
 		InstallGems(Gem("ruby"), new GemDef { Id = "acorn", Tier = 4, Source = GemSource.Trophy, TrophyZone = "forest" }, new GemDef { Id = "quartz", Tier = 4, Source = GemSource.Trophy, TrophyZone = "orchard" });
 		Bag.Gems.RemoveAll(g => g.DefId != "ruby");
 		Run.Compose = (g, wave) => new List<WaveSpawn>();
-		Run.Load("{\"Stage\":9,\"Round\":9,\"BestRound\":99,\"Core\":1}");
+		Run.Load("{\"Stage\":19,\"Round\":19,\"BestRound\":399,\"Core\":1}");
 		int zones = 0;
 		GameEvents.ZoneCleared += z => zones += z == 0 ? 1 : 100;
 		Run.StartRun();
-		Until(() => Run.GlobalStage == 10);
+		Until(() => Run.GlobalStage == 20);
 		T("the first clear of a zone brings its trophy", zones == 1 && Bag.Gems.Count(g => g.DefId == "acorn") == 1 && !Bag.Gems.Any(g => g.DefId == "quartz") && Run.Zone.Id == "orchard");
-		Run.GoToStage(9);
-		Until(() => Run.GlobalStage == 10);
+		Run.GoToStage(19);
+		Until(() => Run.GlobalStage == 20);
 		T("and only the first", zones == 2 && Bag.Gems.Count(g => g.DefId == "acorn") == 1);
 	}
 
@@ -243,16 +273,16 @@ static class BoardRunTest
 		Run.StartRun();
 		Until(() => Run.BestRound == 4);
 		ddouble rate = Run.GoldPerMinute;
-		// Six walkers a wave, five waves a round, a round about a minute.
-		double perRound = 30 * (double)Balance.GoldScale(2);
-		T("gold per minute is what kills have been paying", (double)rate > perRound * 0.6 && (double)rate < perRound * 1.6, $"{(double)rate:0} a minute, {perRound:0} a round");
+		// Six walkers a wave, twenty waves a round, a round about two minutes.
+		double perRound = 6 * Balance.WavesPerRound * (double)Balance.GoldScale(2);
+		T("gold per minute is what kills have been paying", (double)rate > perRound * 0.3 && (double)rate < perRound * 0.9, $"{(double)rate:0} a minute, {perRound:0} a round");
 		string save = Run.Save();
 		RunLoop loaded = new RunLoop(TheBoard);
 		loaded.Load(save);
 		T("a save comes back to the same round, waiting", loaded.GlobalRound == Run.GlobalRound && loaded.BestRound == 4 && loaded.Phase == RunPhase.Idle && Math.Abs((double)(loaded.GoldPerMinute / rate) - 1) < 1e-6);
 		loaded.Load(null);
 		T("a new game starts at the beginning", loaded.GlobalRound == 0 && loaded.BestRound == 0 && loaded.CoreHealth == Balance.StartingCoreHealth);
-		loaded.Load("{\"Stage\":7,\"BestRound\":25,\"Round\":44,\"Core\":-3}");
+		loaded.Load("{\"Stage\":99,\"Reach\":99,\"BestRound\":245,\"Round\":44,\"Core\":-3}");
 		T("a save that doesn't add up is put right", loaded.GlobalStage == 2 && loaded.RoundInStage == 0 && loaded.CoreHealth > 0);
 	}
 }

@@ -22,9 +22,12 @@ static class BoardRulesTest
 		return Bad;
 	}
 
+	/// <summary>Far enough that the maps are as they were drawn.</summary>
+	static void Whole() => Run.Load("{\"BestRound\":" + Balance.MapWholeRound + "}");
+
 	static void Gems()
 	{
-		NewGame("ruby", "sapphire", "emerald", "topaz", "amethyst", "ruby");
+		NewGame("ruby", "sapphire", "emerald", "topaz", "amethyst", "ruby"); Whole();
 		TheBoard.EnterStage(0);
 		T("a new map waits for its first gem", !Bag.OnBoard.Any() && TheBoard.Routes[0].Count > 0);
 		TheBoard.FillIfEmpty();
@@ -67,7 +70,7 @@ static class BoardRulesTest
 
 	static void Rocks()
 	{
-		NewGame("ruby");
+		NewGame("ruby"); Whole();
 		TheBoard.EnterStage(0);
 		int before = TheBoard.Routes[0].Count;
 		Vector2Int gapLeft = new Vector2Int(8, 5), gapRight = new Vector2Int(9, 5);
@@ -93,7 +96,7 @@ static class BoardRulesTest
 
 	static void Layouts()
 	{
-		NewGame("ruby", "sapphire", "emerald", "topaz", "amethyst");
+		NewGame("ruby", "sapphire", "emerald", "topaz", "amethyst"); Whole();
 		TheBoard.EnterStage(0);
 		TheBoard.FillIfEmpty();
 		GemInstance gem = Bag.OnBoard.First();
@@ -103,7 +106,7 @@ static class BoardRulesTest
 		int maps = 0;
 		TheBoard.MapChanged += () => maps++;
 
-		TheBoard.EnterStage(1);
+		TheBoard.EnterStage(10);
 		T("the next stage has another map, its own rocks, and the same gems on good plots", maps == 1 && TheBoard.RocksPlaced == 0 && Bag.OnBoard.Count() == 4 && Bag.OnBoard.All(g => TheBoard.Map.GetTile(g.Tile).Type == TileType.Buildable));
 		T("their Towers stand where the gems do", Bag.OnBoard.All(g => EntityManager.GetTransform(GemFactory.TowerOf(g)).position == TheBoard.PlotToWorld(g.Tile)));
 		TheBoard.PlaceRock(Tiles(TileType.Floor)[5]);
@@ -113,7 +116,7 @@ static class BoardRulesTest
 
 		string save = TheBoard.Save();
 		GemInstance fused = null;
-		TheBoard.EnterStage(1);
+		TheBoard.EnterStage(10);
 		Bag.Gems.Remove(gem);
 		fused = Bag.Grant("opal", GrantReason.Fusion);
 		TheBoard.Place(fused, Tiles(TileType.Buildable).First(t => TheBoard.GemAt(t) == null));
@@ -132,13 +135,13 @@ static class BoardRulesTest
 		loaded.EnterStage(2);
 		T("a wiped one starts clean", loaded.RocksPlaced == 0);
 		foreach (GemInstance g in Bag.Gems) g.OnBoard = true;
-		loaded.EnterStage(3);
+		loaded.EnterStage(13);
 		T("a save with too many gems out keeps the slots it has", Bag.OnBoard.Count() == 4);
 	}
 
 	static void InventoryLeads()
 	{
-		NewGame("ruby", "sapphire", "emerald", "topaz");
+		NewGame("ruby", "sapphire", "emerald", "topaz"); Whole();
 		TheBoard.EnterStage(0);
 		TheBoard.FillIfEmpty();
 		GemInstance gone = Bag.OnBoard.First();

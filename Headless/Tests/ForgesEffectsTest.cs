@@ -35,7 +35,7 @@ static class ForgesEffectsTest
 		{
 			(b.Set.Foundry, "attack", StatType.Attack, 1), (b.Set.Foundry, "attack_speed", StatType.AttackSpeed, 1), (b.Set.Foundry, "range", StatType.Range, 1), (b.Set.Foundry, "masterwork", StatType.Attack, 1),
 			(b.Set.Foundry, "tempering", StatType.Attack, 3), (b.Set.Foundry, "medley", StatType.Attack, 2), (b.Set.Attunement, "harmony", StatType.Attack, 1), (b.Set.Attunement, "fire", StatType.Attack, 1),
-			(b.Set.Architect, "grand_design", StatType.Attack, 1), (b.Set.Research, "curator", StatType.Attack, 2), (b.Set.Research, "cartography", StatType.Attack, 50), (b.Set.Research, "theory", StatType.Attack, 1), (b.Set.Research, "solitude", StatType.Attack, 1),
+			(b.Set.Architect, "grand_design", StatType.Attack, 1), (b.Set.Research, "curator", StatType.Attack, 2), (b.Set.Research, "cartography", StatType.Attack, 5000 / Balance.RoundsPerZone), (b.Set.Research, "theory", StatType.Attack, 1), (b.Set.Research, "solitude", StatType.Attack, 1),
 		})
 		{
 			ForgeNode node = ((Player.Forge)forge).Node(id);
@@ -47,7 +47,7 @@ static class ForgesEffectsTest
 			EntityManager.MarkEnhancementsDirty(); EntityManager.MarkEnhancementsDirty(); b.Inventory.Touch();
 			Near($"{id}: and only once", (double)tower.GetStat(stat), after);
 		}
-		foreach (var (id, stat, times) in new[] { ("crit_chance", StatType.CritChance, 1), ("crit_damage", StatType.CritDamage, 1), ("momentum", StatType.CritDamage, 50) })
+		foreach (var (id, stat, times) in new[] { ("crit_chance", StatType.CritChance, 1), ("crit_damage", StatType.CritDamage, 1), ("momentum", StatType.CritDamage, 5000 / Balance.RoundsPerZone) })
 		{
 			double before = (double)tower.GetStat(stat);
 			b.Buy(b.Set.Foundry, id, 3);

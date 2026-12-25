@@ -231,8 +231,8 @@ static class Deep
 		Board board = global::Play.Ground;
 		RunLoop run = (RunLoop)Game.Run;
 		foreach (GemInstance gem in Game.Inventory.OnBoard.ToList()) board.Store(gem);
-		run.Load($"{{\"Stage\":{round / 10},\"Round\":{round % 10},\"BestRound\":{round},\"Core\":1,\"Speed\":1}}");
-		((ISaveable)Game.Mulligan).Load($"{{\"StagesPaid\":{round / 10},\"RepeatsSince\":{(global::Play.Now.Ticks)}}}");
+		run.Load($"{{\"Stage\":{round / Balance.RoundsPerStage},\"Round\":{round % Balance.RoundsPerStage},\"BestRound\":{round},\"Core\":1,\"Speed\":1}}");
+		((ISaveable)Game.Mulligan).Load($"{{\"StagesPaid\":{round / Balance.RoundsPerStage},\"RepeatsSince\":{(global::Play.Now.Ticks)}}}");
 
 		int most = slots > 0 ? slots : Math.Clamp(4 + round / 65, 4, 20);
 		int tier = Balance.GiftTier(round);

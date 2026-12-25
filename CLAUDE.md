@@ -14,13 +14,14 @@ Read `Docs/GDD.md` for what the game is and `Docs/CONTRACTS.md` for how its part
 
 ## The game in one page
 
-A **wave** is a group of enemies; 5 waves are a **round**, 10 rounds a **stage** (the tenth has a boss), 10 stages a **zone**, 12 zones a **world** (1,200 rounds), then it starts over tougher. Nearly every formula takes the 0-based global round `g`. All of that is in `Game/Balance.cs`; each area's own numbers are in its `Balance<Area>.cs`.
+A **wave** is a group of enemies; 20 waves are a **round**, 20 rounds a **stage** (the last has a captain), 20 stages a **zone** (a "biome" to the owner; the last round has a boss), 5 zones a **world**. There are 12 zones (4,800 rounds, a **lap**), then the first comes round again, tougher. Stages run on into each other. Nearly every formula takes the 0-based global round `g`. All of that is in `Game/Balance.cs`; each area's own numbers are in its `Balance<Area>.cs`.
 
 - **Boot**: `Assets/Scenes/Game.unity` holds one `GameBootstrap`, which makes the managers and fills `Game` (`Contracts.cs`), the one place systems find each other (`Game.Board`, `Game.Run`, `Game.Inventory`, ...). Everything talks through those interfaces and `GameEvents`; any slot may be null. Parts are found by name (`Assets/link.xml` keeps them in builds), so a missing one never stops the game. No scene wiring, no ScriptableObjects to author: content is C# tables plus `Resources`.
 - **Content**: `GemTable*.cs` (117 gems), `EnemyTable*.cs` (108 enemies), `ZoneTable.cs`, quest and achievement tables in `Meta/`. Ids are fixed: saves use them.
 - **Board/**: placing gems and rocks (a rock is refused if any source would lose its route or a walker would be sealed in), `RunLoop` (waves, rounds, stages, defeat, farming, travel), the pick after a stage, the camera.
 - **Gems/**: inventory and storage, levels, fusion, attack shapes and specials. **Enemies/**: behaviours, affixes, the wave composer. **Forges/**: the eight upgrade systems. **Meta/**: money, saving, offline earnings, the daily gem, quests, achievements, compendium. **UI/**: the UI Toolkit interface, built by `GameUi.Create()`. **Visual/**: effects and zone mood; never part of the rules. **Audio/**: music and sounds.
-- **Defeat** costs nothing owned: gems, layout, money and forges stay, and the stage starts again.
+- **Defeat** costs ten stages and nothing owned. Rounds far behind the best are then *swept*: passed in a second each for their Gold, with no events raised (`RunLoop.Sweeping`), until the player is back near the wall. `Reach` is the furthest stage since the last defeat, and as far as they can jump.
+- **The map grows** (`Board/MapSize.cs`): each hand-made map has a ladder of sizes, by rows and columns left out or repeated, chosen from the furthest round. Layouts are saved by tile *names* that hold at every size, never by coordinates.
 - **Money** is `Game.Wallet`: Gold (kills), Dust (scrapping, bosses, quests), Prisms (achievements, streaks), all `ddouble`.
 
 Whatever a rule depends on must run from `TickManager.OnTick` or `Entity.Tick`, never `Update`: freezing runs no steps, and 2x and 3x run more steps of the same size.

@@ -40,18 +40,18 @@ namespace GemTD
 		#region Rounds
 
 		/// <summary>Enemies in a round, counted in average commons: starts at RoundSizeStart and settles at RoundSizeFull, most of the way there after RoundSizeRise rounds.</summary>
-		public static double RoundSizeStart = 34, RoundSizeFull = 70, RoundSizeRise = 40;
+		public static double RoundSizeStart = 60, RoundSizeFull = 130, RoundSizeRise = 40;
 
 		public static double RoundSize(double g) => RoundSizeFull - (RoundSizeFull - RoundSizeStart) * Math.Exp(-g / RoundSizeRise);
 
-		/// <summary>Share of RoundSize in each of waves 1 to 4.</summary>
-		public static double WaveShare = 0.175;
-		/// <summary>Share of RoundSize in wave 5: with an elite, with a stage's captain, with the zone's boss. The first makes the five waves add up to 1.</summary>
-		public static double EliteWaveShare = 0.30, CaptainWaveShare = 0.45, BossWaveShare = 0.90;
+		/// <summary>Share of RoundSize in each of the waves before the last.</summary>
+		public static double WaveShare = 0.045;
+		/// <summary>Share of RoundSize in the last wave: with an elite, with a stage's captain, with the zone's boss. The first makes the round add up to 1.</summary>
+		public static double EliteWaveShare = 0.145, CaptainWaveShare = 0.22, BossWaveShare = 0.45;
 
-		public const int WaveMinCount = 6, WaveMaxCount = 20;
+		public const int WaveMinCount = 3, WaveMaxCount = 12;
 		/// <summary>Seconds a wave takes to arrive at 1x, from the smallest to the largest.</summary>
-		public static float WaveSecondsSmall = 6.5f, WaveSecondsLarge = 9.5f;
+		public static float WaveSecondsSmall = 2.5f, WaveSecondsLarge = 4.5f;
 
 		/// <summary>From World 2: chance that a group carries a modifier, and how much each further World adds. Two at most.</summary>
 		public static double AffixChance = 0.45, AffixChancePerWorld = 0.2;

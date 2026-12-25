@@ -19,7 +19,8 @@ namespace GemTD
 	/// EntityWaveManager brings them in, the Board says where they walk.
 	///
 	/// Runs entirely on TickManager's step, so freezing stops it and speed only gets it there sooner.
-	/// Defeat costs the stage's progress and nothing else; it starts over by itself.
+	/// Stages don't end, they run on into the next. Defeat costs ten of them and nothing else, and the way back up is
+	/// swept rather than fought; it all goes on by itself.
 	/// </summary>
 	public class RunLoop : IRunLoop, ISaveable
 	{
@@ -36,6 +37,7 @@ namespace GemTD
 		public int GlobalRound => stage * Balance.RoundsPerStage + RoundInStage;
 		public int GlobalStage => stage;
 		public int World => GlobalRound / Balance.RoundsPerWorld;
+		public int Lap => GlobalRound / Balance.RoundsPerLap;
 		public ZoneDef Zone => ZoneLibrary.ForRound(GlobalRound);
 		public int StageInZone => stage % Balance.StagesPerZone;
 		public int RoundInStage { get; private set; }
@@ -43,6 +45,9 @@ namespace GemTD
 		public int BestRound { get; private set; }
 		/// <summary>The stage the furthest uncleared round is in: the last one that can be jumped to.</summary>
 		public int FurthestStage => BestRound / Balance.RoundsPerStage;
+
+		/// <summary>The furthest stage since the last defeat: how far back up the player has climbed, and as far as they can jump.</summary>
+		public int Reach { get; private set; }
 
 		public RunPhase Phase { get; private set; } = RunPhase.Idle;
 		public int EnemiesLeft => Waves == null ? 0 : Waves.MonstersRemainingToSpawn + Waves.MonstersAlive;
@@ -138,7 +143,7 @@ namespace GemTD
 			{
 				if (farming == value) return;
 				farming = value;
-				if (Phase != RunPhase.Idle) StartStage(farming ? Math.Max(0, FurthestStage - 1) : FurthestStage);
+				if (Phase != RunPhase.Idle) StartStage(farming ? Math.Min(Reach, Math.Max(0, FurthestStage - 1)) : Reach);
 				Changed?.Invoke();
 			}
 		}
@@ -149,7 +154,7 @@ namespace GemTD
 		/// <summary>Starts, or carries on, from the round the save left off at. After a defeat it skips the rest of the pause.</summary>
 		public void StartRun()
 		{
-			if (Phase == RunPhase.Defeated) StartStage(stage);
+			if (Phase == RunPhase.Defeated) FallBack();
 			if (Phase != RunPhase.Idle) return;
 			board.EnterStage(stage);
 			board.FillIfEmpty();
@@ -160,7 +165,7 @@ namespace GemTD
 		/// <summary>While farming, this picks the stage to repeat.</summary>
 		public bool GoToStage(int globalStage)
 		{
-			if (globalStage < 0 || globalStage > FurthestStage) return false;
+			if (globalStage < 0 || globalStage > Reach) return false;
 			StartStage(globalStage);
 			return true;
 		}
@@ -176,13 +181,15 @@ namespace GemTD
 		double timer;
 		double sinceWave;
 		int wavesSent;
+		/// <summary>The wave a loaded game picks its round up at.</summary>
+		int resumeAt;
 
 		/// <summary>From the top of a stage, on a clear field with the Core whole.</summary>
 		void StartStage(int globalStage)
 		{
 			ClearField();
 			stage = globalStage;
-			RoundInStage = 0;
+			RoundInStage = resumeAt = 0;
 			board.EnterStage(stage);
 			board.FillIfEmpty();
 			CoreHealth = CoreMaxHealth;
@@ -192,11 +199,19 @@ namespace GemTD
 			Changed?.Invoke();
 		}
 
+		/// <summary>Ten stages down after a defeat, on a whole Core. A farm that turns out too hard only moves down one.</summary>
+		void FallBack()
+		{
+			if (!farming) Reach = Math.Max(0, stage - Balance.DefeatStages);
+			StartStage(farming ? Math.Max(0, stage - 1) : Reach);
+		}
+
 		void Rest(double seconds)
 		{
 			Phase = RunPhase.Between;
 			timer = seconds;
 			wavesSent = 0;
+			Sweeping = false;
 		}
 
 		static void ClearField()
@@ -215,7 +230,7 @@ namespace GemTD
 		void Step(float dt)
 		{
 			if (Phase == RunPhase.Idle) return;
-			FadeGoldRate(dt);
+			if (!Sweeping) FadeGoldRate(dt);
 
 			switch (Phase)
 			{
@@ -228,7 +243,7 @@ namespace GemTD
 					break;
 				case RunPhase.Defeated:
 					timer -= dt;
-					if (timer <= 0) StartStage(stage);
+					if (timer <= 0) FallBack();
 					break;
 			}
 
@@ -236,9 +251,24 @@ namespace GemTD
 			gone.Clear();
 		}
 
+		/// <summary>This round is so far behind the best that it's passed over instead of fought. See Balance.SweepMargin.</summary>
+		public bool Sweeping { get; private set; }
+
 		void BeginRound()
 		{
+			if (!farming && GlobalRound < BestRound - Balance.SweepMargin)
+			{
+				Sweeping = true;
+				Game.Wallet?.Add(CurrencyKind.Gold, WaveComposer.TotalGold(GlobalRound) * (ddouble)(1 + Game.NodeValue(ForgeId.Treasury, "gold_gain")));
+				NextRound();
+				timer = Balance.SweepSeconds;
+				Changed?.Invoke();
+				return;
+			}
+			Sweeping = false;
 			Phase = RunPhase.Fighting;
+			wavesSent = resumeAt;
+			resumeAt = 0;
 			SendWave();
 			GameEvents.RaiseRoundStarted(GlobalRound);
 		}
@@ -268,7 +298,7 @@ namespace GemTD
 			if (wavesSent < Balance.WavesPerRound)
 			{
 				timer = clear ? timer - dt : Balance.EarlyWaveSeconds;
-				if (timer <= 0 || sinceWave >= Balance.WaveSeconds) SendWave();
+				if (timer <= 0 || sinceWave >= Balance.WaveSeconds(GlobalRound)) SendWave();
 			}
 			else if (clear) ClearRound();
 			else if (Overtime) HurtCore(CoreMaxHealth * Balance.OvertimeDrain * dt);
@@ -284,8 +314,10 @@ namespace GemTD
 			bool first = cleared >= BestRound;
 
 			BestRound = Math.Max(BestRound, cleared + 1);
-			if (!lastOfStage) RoundInStage++;
-			Rest(lastOfStage ? Balance.StageBreather : Balance.RoundBreather);
+			CoreHealth = Math.Min(CoreMaxHealth, CoreHealth + CoreMaxHealth * Balance.RoundMend);
+			Rest(Balance.RoundBreather);
+			// A listener may send the player somewhere else, so where this round leads is settled first.
+			NextRound();
 
 			GameEvents.RaiseRoundCleared(cleared);
 			if (lastOfStage)
@@ -296,14 +328,23 @@ namespace GemTD
 					if (first) GrantTrophy(zone);
 					GameEvents.RaiseZoneCleared(clearedStage / Balance.StagesPerZone);
 				}
-				// A listener may have sent the player somewhere else already.
-				if (stage == clearedStage && Phase == RunPhase.Between)
-				{
-					StartStage(farming ? clearedStage : clearedStage + 1);
-					timer = Balance.StageBreather;
-				}
 			}
 			Changed?.Invoke();
+		}
+
+		/// <summary>On to the next round, over the end of a stage as if there were none: the Core stays as it is, and the map only changes where a biome does, or when it grows.</summary>
+		void NextRound()
+		{
+			if (RoundInStage < Balance.RoundsPerStage - 1) RoundInStage++;
+			else
+			{
+				RoundInStage = 0;
+				if (!farming) stage++;
+				Reach = Math.Max(Reach, stage);
+				cameBack = false;
+				Util.Game.BattleTracker.Reset(); // it holds on to every gem that ever dealt damage until told to forget
+			}
+			board.EnterStage(stage);
 		}
 
 		static void GrantTrophy(ZoneDef zone)
@@ -396,7 +437,7 @@ namespace GemTD
 		[Serializable]
 		class Saved
 		{
-			public int Stage, Round, BestRound, Speed = 1;
+			public int Stage, Round, Wave, BestRound, Reach = -1, Speed = 1;
 			public bool Farming;
 			/// <summary>Share of the Core left, so quitting isn't a way to mend it.</summary>
 			public double Core = 1;
@@ -410,22 +451,26 @@ namespace GemTD
 
 		public string Save() => JsonUtility.ToJson(new Saved
 		{
-			Stage = stage, Round = RoundInStage, BestRound = BestRound, Speed = Speed, Farming = farming,
+			Stage = stage, Round = RoundInStage, Wave = Phase == RunPhase.Fighting ? wavesSent : resumeAt, BestRound = BestRound, Reach = Reach, Speed = Speed, Farming = farming,
 			Core = Phase == RunPhase.Defeated ? 0 : CoreHealth / CoreMaxHealth,
 			CameBack = cameBack, RecentGold = recentGold, RecentSeconds = recentSeconds,
 		});
 
-		/// <summary>Back to the start of the round the save was in, waiting for StartRun.</summary>
+		/// <summary>Back to the round the save was in, a few waves earlier, waiting for StartRun.</summary>
 		public void Load(string json)
 		{
 			Saved saved = string.IsNullOrEmpty(json) ? new Saved() : JsonUtility.FromJson<Saved>(json) ?? new Saved();
 			if (Phase != RunPhase.Idle) ClearField();
 			Phase = RunPhase.Idle;
 			wavesSent = 0;
+			// A round takes a couple of minutes, and a look at the phone may not last that long: it goes on nearly where it was. The
+			// waves that may still have been walking come again, so closing the game is no way past them.
+			resumeAt = Math.Clamp(saved.Wave - Balance.WavesAgain, 0, Balance.WavesPerRound - 1);
 			cameBack = saved.CameBack;
 			Frozen = false;
 			BestRound = Math.Max(0, saved.BestRound);
 			stage = Math.Clamp(saved.Stage, 0, FurthestStage);
+			Reach = saved.Reach < 0 ? FurthestStage : Math.Clamp(saved.Reach, stage, FurthestStage);
 			RoundInStage = Math.Clamp(saved.Round, 0, Balance.RoundsPerStage - 1);
 			farming = saved.Farming;
 			recentGold = saved.RecentGold;
@@ -433,7 +478,10 @@ namespace GemTD
 			CoreHealth = CoreMaxHealth * Math.Clamp(saved.Core, 0, 1);
 			if (CoreHealth <= 0)
 			{
-				RoundInStage = 0;
+				// Closed on the defeat card: the fall still counts.
+				if (!farming) Reach = Math.Max(0, stage - Balance.DefeatStages);
+				stage = farming ? Math.Max(0, stage - 1) : Reach;
+				RoundInStage = resumeAt = 0;
 				CoreHealth = CoreMaxHealth;
 				cameBack = false;
 			}

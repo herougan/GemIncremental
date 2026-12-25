@@ -50,14 +50,14 @@ namespace GemTD
 			Step("attunement", "In Your Element", "Strengthen one element at the Attunement Altar.", "forge_attunement", "forge:Attunement", 1, Gold(8)),
 			Step("level_5", "Star Pupil", "Raise one gem to level 5.", "level", "top_level", 5, Gold(8)),
 			Step("daily", "See You Tomorrow", "Claim your daily gem. There's a new one every day.", "daily", "daily", 1, Gold(6)),
-			Step("stage_1", "Stage One", "Clear all ten rounds of the first stage.", "stage", "best_stage", 1, Prisms(1)),
+			Step("stage_1", "Stage One", "Clear all twenty rounds of the first stage.", "stage", "best_stage", 1, Prisms(1)),
 			Step("mulligan", "Take Your Pick", "Choose one of the gems offered after a stage.", "gem", "gems:Mulligan", 1, Gold(5)).When(() => Game.Mulligan != null),
-			Step("elite", "The Big One at the End", "The fifth wave of every round brings an elite. Bring one down.", "elite", "kills:Elite", 1, Gem(1)).When(() => Game.Run == null || QuestTable.ElitesAbout),
+			Step("elite", "The Big One at the End", "The last wave of every round brings an elite. Bring one down.", "elite", "kills:Elite", 1, Gem(1)).When(() => Game.Run == null || QuestTable.ElitesAbout),
 
 			// The first day
 			Step("store", "The Spare Room", "Put a gem back into storage. It keeps its level and its runes.", "storage", "stored", 1, Dust(3)),
 			Step("quest", "Odd Jobs", "Finish a daily quest and collect the reward.", "quest", "goals:day", 1, Dust(6)),
-			Step("round_20", "Further Along", "Clear twenty rounds.", "round", "best_round", 20, Gem(2)),
+			Step("round_20", "Further Along", "Clear twenty-five rounds.", "round", "best_round", 25, Gem(2)),
 			Step("sanctum", "Heart of the Matter", "Make your Core tougher at the Core Sanctum.", "forge_sanctum", "forge:Sanctum", 1, Gold(10)),
 			Step("treasury", "Compound Interest", "Invest in the Treasury. Gold makes gold.", "forge_treasury", "forge:Treasury", 1, Prisms(1)),
 			Step("fuse_3", "Getting the Hang of It", "Fuse three times in all.", "fuse", "fused", 3, Gem(2)),

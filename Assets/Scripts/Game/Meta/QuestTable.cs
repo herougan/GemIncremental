@@ -157,8 +157,8 @@ namespace GemTD
 		{
 			IRunLoop run = Game.Run;
 			if (run?.Zone == null) return false;
-			int stage = run.World > 0 ? Balance.StagesPerZone : Best / Balance.RoundsPerStage - run.GlobalRound / Balance.RoundsPerZone * Balance.StagesPerZone;
-			return EnemyLibrary.All.Any(d => d.Zone == run.Zone.Id && d.FirstStage <= stage && kind(d));
+			int stage = run.Lap > 0 ? Balance.StagesPerZone : Best / Balance.RoundsPerStage - run.GlobalRound / Balance.RoundsPerZone * Balance.StagesPerZone;
+			return EnemyLibrary.All.Any(d => d.Zone == run.Zone.Id && WaveComposer.FirstStageOf(d) <= stage && kind(d));
 		}
 
 		/// <summary>The very first stage of the game has no elite yet: the biggest of the pack leads its fifth waves. Every later one has.</summary>

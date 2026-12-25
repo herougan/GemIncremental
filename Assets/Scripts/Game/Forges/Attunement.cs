@@ -16,7 +16,7 @@ namespace GemTD
 		static readonly (ElementType element, string name, int round)[] elements =
 		{
 			(ElementType.Fire, "Ember", 0), (ElementType.Ice, "Frost", 0), (ElementType.Nature, "Bloom", 0), (ElementType.Electric, "Storm", 0), (ElementType.Dark, "Dusk", 0),
-			(ElementType.Water, "Tide", 72), (ElementType.Earth, "Stone", 115), (ElementType.Metal, "Anvil", 160), (ElementType.Light, "Dawn", 200), (ElementType.Poison, "Venom", 290), (ElementType.Gold, "Midas", 330),
+			(ElementType.Water, "Tide", 72), (ElementType.Earth, "Stone", 124), (ElementType.Metal, "Anvil", 195), (ElementType.Light, "Dawn", 275), (ElementType.Poison, "Venom", 500), (ElementType.Gold, "Midas", 640),
 		};
 
 		public Attunement() : base(ForgeId.Attunement, "Attunement Altar", "Raise a whole element at once", Rows()) { }
@@ -32,19 +32,19 @@ namespace GemTD
 		{
 			new NodeRow
 			{
-				Id = "harmony", Name = "Harmony", Description = "Every element rises together.", UnlockRound = 180,
+				Id = "harmony", Name = "Harmony", Description = "Every element rises together.", UnlockRound = 230,
 				Text = "+{0} damage of every element", Stat = StatType.Attack,
 				Price = Price.Rounds(10, 1.4), Curve = Curve.Growing(0.02, 10, 1.4),
 			},
 			new NodeRow
 			{
-				Id = "duality", Name = "Duality", Description = "Gems of two elements hit harder.", Currency = CurrencyKind.Dust, UnlockRound = 450,
+				Id = "duality", Name = "Duality", Description = "Gems of two elements hit harder.", Currency = CurrencyKind.Dust, UnlockRound = 1100,
 				Text = "+{0} attack for two-element gems", Stat = StatType.Attack, Per = Share.HasTwoElements,
 				Price = Price.Elites(25, 1.18), Curve = Curve.Linear(0.03, 10, 0.1),
 			},
 			new NodeRow
 			{
-				Id = "weakness", Name = "Raw Nerve", Description = "Hitting an enemy with the element it fears hurts even more.", Currency = CurrencyKind.Dust, UnlockRound = 720,
+				Id = "weakness", Name = "Raw Nerve", Description = "Hitting an enemy with the element it fears hurts even more.", Currency = CurrencyKind.Dust, UnlockRound = 2450,
 				Text = "+{0} damage to an enemy weak to the element", When = Share.HitsWeakness,
 				Price = Price.Elites(30, 1.18), Curve = Curve.Linear(0.05, 10, 0.2),
 			},

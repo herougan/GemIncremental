@@ -52,37 +52,37 @@ namespace Player
 			},
 			new NodeRow
 			{
-				Id = "tempering", Name = "Tempering", Description = "Gems grow stronger for every 10 levels they have.", UnlockRound = 110,
+				Id = "tempering", Name = "Tempering", Description = "Gems grow stronger for every 10 levels they have.", UnlockRound = 118,
 				Text = "+{0} attack per 10 gem levels", Stat = StatType.Attack, Per = Share.PerTenLevels,
 				Price = Price.Rounds(5, 2.2), Curve = Curve.Linear(0.0005),
 			},
 			new NodeRow
 			{
-				Id = "medley", Name = "Medley", Description = "Every gem gains for each different type on the board.", UnlockRound = 150,
+				Id = "medley", Name = "Medley", Description = "Every gem gains for each different type on the board.", UnlockRound = 180,
 				Text = "+{0} attack per type on the board", Stat = StatType.Attack, Per = Share.PerTypeOnBoard,
 				Price = Price.Rounds(5, 2.2), Curve = Curve.Linear(0.0015),
 			},
 			new NodeRow
 			{
-				Id = "opening_blow", Name = "Opening Blow", Description = "The first hit on an unhurt enemy lands much harder.", UnlockRound = 862,
+				Id = "opening_blow", Name = "Opening Blow", Description = "The first hit on an unhurt enemy lands much harder.", UnlockRound = 3335,
 				Text = "+{0} damage to unhurt enemies", When = Share.IsUnhurt,
 				Price = Price.Rounds(5, 2.2), Curve = Curve.Linear(0.1, 10, 0.5),
 			},
 			new NodeRow
 			{
-				Id = "masterwork", Name = "Masterwork", Description = "Past skill, craft: every gem hits harder again.", UnlockRound = 130,
+				Id = "masterwork", Name = "Masterwork", Description = "Past skill, craft: every gem hits harder again.", UnlockRound = 146,
 				Text = "+{0} attack", Stat = StatType.Attack,
 				Price = Price.Rounds(10, 1.4), Curve = Curve.Growing(0.02, 10, 1.4),
 			},
 			new NodeRow
 			{
-				Id = "perfection", Name = "Perfection", Description = "The last word in gemcraft, and there's always one more.", UnlockRound = 400,
+				Id = "perfection", Name = "Perfection", Description = "The last word in gemcraft, and there's always one more.", UnlockRound = 890,
 				Text = "+{0} attack", Stat = StatType.Attack,
 				Price = Price.Rounds(10, 1.4), Curve = Curve.Growing(0.02, 10, 1.35),
 			},
 			new NodeRow
 			{
-				Id = "momentum", Name = "Hard-Won Edge", Description = "Critical hits do more for every zone behind you.", UnlockRound = 1040,
+				Id = "momentum", Name = "Hard-Won Edge", Description = "Critical hits do more for every zone behind you.", UnlockRound = 4235,
 				Text = "+{0} critical damage per zone cleared", Stat = StatType.CritDamage, Per = Share.PerZoneCleared,
 				Price = Price.Rounds(10, 1.9), Curve = Curve.Linear(0.02, 10, 0.1),
 			},

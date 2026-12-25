@@ -106,7 +106,7 @@ namespace GemTD.UI
 		{
 			if (Game.Offline?.Pending != null) Add("offline", Offline);
 			// On the very first day the guide leads to the daily gem; a card before the first round would be in the way.
-			if (Game.Daily != null && Game.Daily.IsReady && (Game.Run == null || Game.Run.BestRound > Balance.RoundsPerStage)) Add("daily", Daily);
+			if (Game.Daily != null && Game.Daily.IsReady && (Game.Run == null || Game.Run.BestRound > Balance.RoundsPerStage / 2)) Add("daily", Daily);
 		}
 
 		/// <summary>Looked at every second: on a phone the game is mostly put aside for the night, not closed, and then nothing opens again.</summary>
@@ -281,7 +281,7 @@ namespace GemTD.UI
 					Game.Run.StartRun();
 					ui.Mark(Dirty.Run);
 				});
-				return Under("defeat", Card("The Core broke", "You keep every gem, coin and upgrade. The stage starts again from its first round.", felt, Ui.Box("line", farm, again)));
+				return Under("defeat", Card("The Core broke", "You keep every gem, coin and upgrade. You fall back ten stages, and sweep through what you've outgrown.", felt, Ui.Box("line", farm, again)));
 			});
 		}
 

@@ -46,8 +46,8 @@ namespace GemTD
 			#region The road
 
 			rows.AddRange(Family("rounds", "best_round", "Clear round {0}", "round",
-				(10, "Getting Warm", 1, 1), (50, "Half a Hundred", 1, 2), (150, "Fruit of Your Labour", 1, 3), (250, "Sand in Everything", 1, 0), (350, "Sticky Situation", 1, 4), (450, "Holding Your Breath", 1, 0), (550, "Worth Its Weight", 2, 5),
-				(650, "Cold Hands", 2, 0), (750, "Things That Go Bump", 2, 6), (850, "Access Granted", 2, 0), (950, "Peer Reviewed", 2, 6), (1050, "Uncanny", 3, 0), (1101, "The Last Fire", 4, 7), (1200, "Once Around the World", 6, 7)));
+				(10, "Getting Warm", 1, 1), (50, "Half a Hundred", 1, 2), (180, "Fruit of Your Labour", 1, 3), (385, "Sand in Everything", 1, 0), (710, "Sticky Situation", 1, 4), (1100, "Holding Your Breath", 1, 0), (1580, "Worth Its Weight", 2, 5),
+				(2090, "Cold Hands", 2, 0), (2625, "Things That Go Bump", 2, 6), (3260, "Access Granted", 2, 0), (3835, "Peer Reviewed", 2, 6), (4280, "Uncanny", 3, 0), (4401, "The Last Fire", 4, 7), (4800, "Once Around the World", 6, 7)));
 
 			string[,] zones =
 			{
@@ -78,7 +78,7 @@ namespace GemTD
 			#region Fighting
 
 			rows.AddRange(Family("kills", "kills", "Defeat {0} enemies", "kill",
-				(100, "Good Riddance", 1, 0), (5000, "Crowd Control", 1, 0), (75000, "A Quiet Neighbourhood", 1, 0), (400000, "Traffic Calming", 2, 5), (860000, "Is Anyone Left?", 4, 6)));
+				(100, "Good Riddance", 1, 0), (5000, "Crowd Control", 1, 0), (75000, "A Quiet Neighbourhood", 1, 0), (800000, "Traffic Calming", 2, 5), (1250000, "Is Anyone Left?", 4, 6)));
 			rows.AddRange(Family("elites", "kills:Elite", "Defeat {0} elites", "elite",
 				(10, "Punching Up", 1, 0), (1000, "The Bigger They Are", 1, 4), (20000, "The Harder They Fall", 3, 0)));
 			rows.AddRange(Family("bosses", "kills:Boss", "Defeat {0} zone bosses", "boss",

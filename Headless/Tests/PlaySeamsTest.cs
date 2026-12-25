@@ -126,7 +126,7 @@ static class PlaySeamsTest
 	static void FarmingAZone()
 	{
 		NewDevice();
-		Deep.Place(98, slots: 10, rich: 50);
+		Deep.Place(398, slots: 10, rich: 50);
 		Regular player = new();
 		player.Spend(0.3);
 		int cleared = 0, trophies = 0, cards = 0;
@@ -135,7 +135,7 @@ static class PlaySeamsTest
 		string last = null;
 		void Watch() { string now = App.Cards.Name; if (now != last && now != null && now.StartsWith("zone")) cards++; last = now; }
 		for (int i = 0; i < 4000 && cleared < 1; i++) { player.Turn(); Pass(1); Watch(); }
-		T("the first zone falls and its trophy is won", cleared == 1 && trophies == 1 && Run.BestRound == 100, $"{cleared}, {trophies}, {Run.BestRound}");
+		T("the first zone falls and its trophy is won", cleared == 1 && trophies == 1 && Run.BestRound == 400, $"{cleared}, {trophies}, {Run.BestRound}");
 		Pass(1); Watch(); while (App.Cards.Showing) { player.Turn(); Watch(); }
 		ddouble prisms = Game.Wallet.Get(CurrencyKind.Prism);
 		player.Farms = true;
@@ -268,7 +268,7 @@ static class PlaySeamsTest
 		UiAssets.Loader = path => path.StartsWith("Splash/") ? new Texture2D { name = path } : null;
 		UiAssets.Forget();
 		NewDevice(4);
-		Deep.Place(90, slots: 10, rich: 500);
+		Deep.Place(390, slots: 10, rich: 500);
 		Regular player = new();
 		player.Spend(0.3);
 		player.Turn();

@@ -32,43 +32,43 @@ namespace GemTD
 			},
 			new NodeRow
 			{
-				Id = "thorn_pulse", Name = "Thorn Pulse", Description = "An enemy reaching the Core sets off a blast that hurts all the others.", Currency = CurrencyKind.Dust, UnlockRound = 88, MaxLevel = 30,
+				Id = "thorn_pulse", Name = "Thorn Pulse", Description = "An enemy reaching the Core sets off a blast that hurts all the others.", Currency = CurrencyKind.Dust, UnlockRound = 91, MaxLevel = 30,
 				Text = "{0} of each enemy's health",
 				Price = Price.Elites(10, 1.25), Curve = Curve.Linear(0.004, 10, 0.01),
 			},
 			new NodeRow
 			{
-				Id = "second_chance", Name = "Second Chance", Description = "Once a stage, the Core comes back instead of breaking.", Currency = CurrencyKind.Dust, UnlockRound = 170, MaxLevel = 10,
+				Id = "second_chance", Name = "Second Chance", Description = "Once a stage, the Core comes back instead of breaking.", Currency = CurrencyKind.Dust, UnlockRound = 210, MaxLevel = 10,
 				Text = "back with {0} health",
 				Price = Price.Elites(40, 1.6), Curve = Curve.Linear(0.1),
 			},
 			new NodeRow
 			{
-				Id = "last_stand", Name = "Last Stand", Description = "The more hurt the Core is, the harder every gem fights.", Currency = CurrencyKind.Dust, UnlockRound = 395, MaxLevel = 40,
+				Id = "last_stand", Name = "Last Stand", Description = "The more hurt the Core is, the harder every gem fights.", Currency = CurrencyKind.Dust, UnlockRound = 870, MaxLevel = 40,
 				Text = "up to +{0} damage", When = Share.CoreLost,
 				Price = Price.Elites(20, 1.2), Curve = Curve.Linear(0.05, 10, 0.25),
 			},
 			new NodeRow
 			{
-				Id = "hallowed_ground", Name = "Hallowed Ground", Description = "Gems close to the Core hit harder.", UnlockRound = 555, MaxLevel = 100,
+				Id = "hallowed_ground", Name = "Hallowed Ground", Description = "Gems close to the Core hit harder.", UnlockRound = 1605, MaxLevel = 100,
 				Text = "+{0} attack near the Core", Stat = StatType.Attack, Per = Share.NearCore,
 				Price = Price.Rounds(5, 2.2), Curve = Curve.Linear(0.02, 10, 0.1),
 			},
 			new NodeRow
 			{
-				Id = "flawless", Name = "Flawless", Description = "A round with no leaks pays extra.", UnlockRound = 645, MaxLevel = 50,
+				Id = "flawless", Name = "Flawless", Description = "A round with no leaks pays extra.", UnlockRound = 2065, MaxLevel = 50,
 				Text = "+{0} of a minute's income per round",
 				Price = Price.Rounds(5, 2.4), Curve = Curve.Linear(0.01, 10, 0.05),
 			},
 			new NodeRow
 			{
-				Id = "vigil", Name = "Vigil", Description = "While the Core is unhurt, every gem hits harder.", Currency = CurrencyKind.Dust, UnlockRound = 882,
+				Id = "vigil", Name = "Vigil", Description = "While the Core is unhurt, every gem hits harder.", Currency = CurrencyKind.Dust, UnlockRound = 3460,
 				Text = "+{0} damage while the Core is whole", When = Share.CoreWhole,
 				Price = Price.Elites(40, 1.17), Curve = Curve.Linear(0.03, 10, 0.1),
 			},
 			new NodeRow
 			{
-				Id = "beacon", Name = "Beacon", Description = "Gems close to the Core attack faster.", Currency = CurrencyKind.Dust, UnlockRound = 955, MaxLevel = 40,
+				Id = "beacon", Name = "Beacon", Description = "Gems close to the Core attack faster.", Currency = CurrencyKind.Dust, UnlockRound = 3855, MaxLevel = 40,
 				Text = "+{0} attack speed near the Core", Stat = StatType.AttackSpeed, Per = Share.NearCore,
 				Price = Price.Elites(60, 1.15), Curve = Curve.Linear(0.005, 10, 0.02),
 			},

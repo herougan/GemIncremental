@@ -40,25 +40,25 @@ namespace GemTD
 			},
 			new NodeRow
 			{
-				Id = "mulligan_rerolls", Name = "Second Look", Description = "One more reroll of the gems on offer.", Currency = CurrencyKind.Prism, MaxLevel = 2, UnlockRound = 355,
+				Id = "mulligan_rerolls", Name = "Second Look", Description = "One more reroll of the gems on offer.", Currency = CurrencyKind.Prism, MaxLevel = 2, UnlockRound = 730,
 				Text = "+{0} rerolls", Unit = Unit.Count,
 				Price = Price.List(12, 30), Curve = Curve.Linear(1),
 			},
 			new NodeRow
 			{
-				Id = "cornerstone", Name = "Cornerstones", Description = "Gems standing beside a rock hit harder.", Currency = CurrencyKind.Prism, MaxLevel = 20, UnlockRound = 135,
+				Id = "cornerstone", Name = "Cornerstones", Description = "Gems standing beside a rock hit harder.", Currency = CurrencyKind.Prism, MaxLevel = 20, UnlockRound = 155,
 				Text = "+{0} attack beside a rock", Stat = StatType.Attack, Per = Share.BesideRock,
 				Price = Price.List(3, 4), Curve = Curve.Linear(0.05, 10, 0.25),
 			},
 			new NodeRow
 			{
-				Id = "grand_design", Name = "Grand Design", Description = "The whole board works as one.", Currency = CurrencyKind.Prism, UnlockRound = 470,
+				Id = "grand_design", Name = "Grand Design", Description = "The whole board works as one.", Currency = CurrencyKind.Prism, UnlockRound = 1185,
 				Text = "+{0} attack", Stat = StatType.Attack,
 				Price = Price.List(5, 6), Curve = Curve.Growing(0.05, 10, 1.25),
 			},
 			new NodeRow
 			{
-				Id = "sockets", Name = "Second Setting", Description = "Every gem holds one more rune.", Currency = CurrencyKind.Prism, MaxLevel = 2, UnlockRound = 620,
+				Id = "sockets", Name = "Second Setting", Description = "Every gem holds one more rune.", Currency = CurrencyKind.Prism, MaxLevel = 2, UnlockRound = 1935,
 				Text = "+{0} rune sockets on every gem", Unit = Unit.Count,
 				Price = Price.List(40, 90), Curve = Curve.Linear(1),
 			},

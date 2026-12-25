@@ -52,8 +52,8 @@ static class PlayRulesTest
 		}
 		T("a hundred gems and more can be fused from five basics", basics == 5 && have.Count >= 100, have.Count);
 		HashSet<string> seen = new();
-		for (int g = 0; g < Balance.RoundsPerWorld; g++) for (int wave = 0; wave < Balance.WavesPerRound; wave++) foreach (WaveSpawn group in WaveComposer.Compose(g, wave)) if (group.Count > 0) seen.Add(group.Enemy.Id);
-		T("a hundred enemies and more turn up in the first World", seen.Count >= 100, seen.Count);
+		for (int g = 0; g < Balance.RoundsPerLap; g++) for (int wave = 0; wave < Balance.WavesPerRound; wave++) foreach (WaveSpawn group in WaveComposer.Compose(g, wave)) if (group.Count > 0) seen.Add(group.Enemy.Id);
+		T("a hundred enemies and more turn up before the first biome comes round again", seen.Count >= 100, seen.Count);
 	}
 
 	#region Upgrades
@@ -65,7 +65,7 @@ static class PlayRulesTest
 	static void Upgrades()
 	{
 		NewDevice(3);
-		Deep.Place(1190, slots: 12);
+		Deep.Place(4760, slots: 12);
 		foreach (GemInstance gem in Game.Inventory.OnBoard.ToList()) Ground.Store(gem);
 		foreach (GemInstance gem in Game.Inventory.All.ToList()) Game.Inventory.Scrap(gem);
 		foreach (string id in new[] { "ruby", "sapphire", "emerald", "topaz", "amethyst", "opal", "garnet", "moonstone", "hematite", "aquamarine", "citrine", "ruby" }) Game.Inventory.Grant(id, GrantReason.Other, 40);
@@ -183,13 +183,13 @@ static class PlayRulesTest
 		{
 			for (int second = 0; second < ZoneLibrary.All[zone].Maps.Length; second++)
 			{
-				int round = zone * 100 + 40 + second * 10 + 2;
+				int round = zone * Balance.RoundsPerZone + 162 + second * 200;
 				NewDevice(round);
 				Deep.Place(round, slots: 4);
 				Deep.Forge(ForgeId.Architect, ("rocks", 12));
 				foreach (GemInstance gem in Game.Inventory.OnBoard.ToList()) gem.Level = 1; // so there's a crowd to get in the way
 				EntityManager.MarkEnhancementsDirty();
-				Deep.Forge(ForgeId.Sanctum, ("core_health", 400));
+				Deep.Forge(ForgeId.Sanctum, ("core_health", 5000));
 				Run.StartRun();
 				maps++;
 				if (Game.Board.Routes.Count > 1) twoWays++;
@@ -218,7 +218,7 @@ static class PlayRulesTest
 				foreach (GemInstance gem in Game.Inventory.OnBoard.ToList()) Game.Board.Store(gem);
 				int leaks = 0;
 				GameEvents.EnemyLeaked += (_, _) => leaks++;
-				for (int i = 0; i < 300 && leaks < 5; i++) Pass(1);
+				for (int i = 0; i < 900 && leaks < 5; i++) Pass(1);
 				if (leaks < 5) Fault($"nobody reaches the Core on {ZoneLibrary.All[zone].Id} {second}");
 			}
 		}
@@ -264,6 +264,8 @@ static class PlayRulesTest
 		T("no fifth gem goes down", Game.Inventory.OnBoard.Count() == 4);
 		T("and none goes back into a full storage", !Game.Board.Store(Game.Inventory.OnBoard.First()) && Game.Inventory.Stored.Count() == 12 && Game.Inventory.Overflow.Count == 15);
 		Look();
+		((RunLoop)Run).Load("{\"BestRound\":" + Balance.MapWholeRound + "}"); // the ground as large as it was drawn: the first is too small for many
+		plots = Game.Board.Map.GetTilesOfType(TileType.Buildable).Select(t => t.Position).ToList();
 		Game.Wallet.Add(CurrencyKind.Prism, 2000);
 		IForge architect = Game.Forges[ForgeId.Architect];
 		foreach (string id in new[] { "slots", "storage", "rocks" }) { ForgeNode node = architect.Nodes.First(n => n.Id == id); while (architect.Buy(node)) { } }

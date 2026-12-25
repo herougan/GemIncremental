@@ -39,43 +39,43 @@ namespace GemTD
 			},
 			new NodeRow
 			{
-				Id = "rune_finder", Name = "Runefinder", Description = "Clearing a stage may turn up a rune.", Currency = CurrencyKind.Dust, UnlockRound = 255, MaxLevel = 20,
+				Id = "rune_finder", Name = "Runefinder", Description = "Clearing a stage may turn up a rune.", Currency = CurrencyKind.Dust, UnlockRound = 395, MaxLevel = 20,
 				Text = "{0} chance",
 				Price = Price.Elites(10, 1.3), Curve = Curve.Linear(0.03),
 			},
 			new NodeRow
 			{
-				Id = "rune_power", Name = "Deeper Strokes", Description = "Every line on every rune is stronger.", Currency = CurrencyKind.Dust, UnlockRound = 108,
+				Id = "rune_power", Name = "Deeper Strokes", Description = "Every line on every rune is stronger.", Currency = CurrencyKind.Dust, UnlockRound = 115,
 				Text = "+{0} rune strength",
 				Price = Price.Elites(12, 1.24), Curve = Curve.Linear(0.03, 10, 0.1),
 			},
 			new NodeRow
 			{
-				Id = "thrift", Name = "Clean Strike", Description = "Forging and rerolling cost less.", Currency = CurrencyKind.Dust, UnlockRound = 340, MaxLevel = 20,
+				Id = "thrift", Name = "Clean Strike", Description = "Forging and rerolling cost less.", Currency = CurrencyKind.Dust, UnlockRound = 675, MaxLevel = 20,
 				Text = "-{0} rune cost",
 				Price = Price.Elites(15, 1.35), Curve = Curve.Linear(0.02),
 			},
 			new NodeRow
 			{
-				Id = "careful_hands", Name = "Careful Hands", Description = "A reroll keeps the rune's best line.", Currency = CurrencyKind.Dust, UnlockRound = 275, MaxLevel = 1,
+				Id = "careful_hands", Name = "Careful Hands", Description = "A reroll keeps the rune's best line.", Currency = CurrencyKind.Dust, UnlockRound = 450, MaxLevel = 1,
 				Text = "{0} line kept", Unit = Unit.Count,
 				Price = Price.Elites(150, 2), Curve = Curve.Linear(1),
 			},
 			new NodeRow
 			{
-				Id = "extra_line", Name = "Fine Print", Description = "A new rune may carry one more line.", Currency = CurrencyKind.Dust, UnlockRound = 745, MaxLevel = 25,
+				Id = "extra_line", Name = "Fine Print", Description = "A new rune may carry one more line.", Currency = CurrencyKind.Dust, UnlockRound = 2595, MaxLevel = 25,
 				Text = "{0} chance",
 				Price = Price.Elites(25, 1.22), Curve = Curve.Linear(0.02),
 			},
 			new NodeRow
 			{
-				Id = "ancient", Name = "Ancient Tongue", Description = "Legendary runes are stronger still.", Currency = CurrencyKind.Dust, UnlockRound = 840,
+				Id = "ancient", Name = "Ancient Tongue", Description = "Legendary runes are stronger still.", Currency = CurrencyKind.Dust, UnlockRound = 3195,
 				Text = "+{0} legendary strength",
 				Price = Price.Elites(40, 1.2), Curve = Curve.Linear(0.05, 10, 0.2),
 			},
 			new NodeRow
 			{
-				Id = "chorus", Name = "Rune Chorus", Description = "A gem hits harder for every rune it wears.", Currency = CurrencyKind.Dust, UnlockRound = 1080,
+				Id = "chorus", Name = "Rune Chorus", Description = "A gem hits harder for every rune it wears.", Currency = CurrencyKind.Dust, UnlockRound = 4410,
 				Text = "+{0} attack for each rune worn", Stat = StatType.Attack, Per = gem => Game.Runeforge is Runeforge forge ? forge.WornIn(gem).Count() : 0,
 				Price = Price.Elites(60, 1.18), Curve = Curve.Linear(0.03, 10, 0.1),
 			},

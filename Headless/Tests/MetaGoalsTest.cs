@@ -31,13 +31,13 @@ static class MetaGoalsTest
 		int here = p.Round;
 		switch (key.Split(':')[0])
 		{
-			case "kills" when key == "kills:Boss": p.Play(99); p.Round = here; break; // Any zone already reached can be gone back to.
+			case "kills" when key == "kills:Boss": p.Play(Balance.RoundsPerZone - 1); p.Round = here; break; // Any zone already reached can be gone back to.
 			case "kills": case "hits": case "crits": case "rounds": case "clean_rounds": case "gold_earned": case "compendium_levels": case "kill": case "seen": p.Play(here); break;
 			case "farm_rounds": p.Farming = true; p.Play(here); p.Farming = false; break;
 			case "fast_rounds": p.Speed = 2; p.Play(here); p.Speed = 1; break;
 			case "best_round": p.Play(p.Best); break;
-			case "stages": case "clean_stages": case "best_stage": for (int r = 0; r < 10; r++) p.Play(key == "best_stage" ? p.Best / 10 * 10 + r : here / 10 * 10 + r); break;
-			case "zones": case "best_zone": case "clean_zone_ends": while (p.Best % 100 != 99) p.Play(p.Best); for (int r = p.Best - 9, last = p.Best; r <= last; r++) p.Play(r); break;
+			case "stages": case "clean_stages": case "best_stage": for (int r = 0; r < Stage; r++) p.Play((key == "best_stage" ? p.Best : here) / Stage * Stage + r); break;
+			case "zones": case "best_zone": case "clean_zone_ends": while (p.Best % Balance.RoundsPerZone != Balance.RoundsPerZone - 1) p.Play(p.Best); for (int r = p.Best - Stage + 1, last = p.Best; r <= last; r++) p.Play(r); break;
 			case "levels": p.Level(p.Gems.OrderBy(g => g.Level).First()); break;
 			case "top_level": p.Level(p.Gems.OrderByDescending(g => g.Level).First()); break;
 			case "fused": Give(p); p.Fuse(); break;
@@ -146,6 +146,8 @@ static class MetaGoalsTest
 		List<string> walked = seen.ToList();
 		t.That("a step that isn't possible yet waits its turn and comes back", walked.IndexOf("journey_speed") > walked.IndexOf("journey_round_50") && Game.Quests.Journey == null, string.Join(" ", walked.TakeLast(4)));
 	}
+
+	const int Stage = Balance.RoundsPerStage;
 
 	static void EveryQuest()
 	{
@@ -264,15 +266,15 @@ static class MetaGoalsTest
 		Pretend p = new Pretend("achieve") { GoldRate = 100, Slots = 6 }.Boot();
 		int told = 0;
 		GameEvents.GoalDone += goal => { if (Game.Achievements.All.Contains(goal)) told++; };
-		for (int r = 0; r < Balance.RoundsPerWorld; r++) p.Play(r, 9, r % 30 == 3 ? 1 : 0);
+		for (int r = 0; r < Balance.RoundsPerLap; r++) p.Play(r, 9, r % 30 == 3 ? 1 : 0);
 		foreach (string key in new[] { "farm_rounds", "fast_rounds", "levels", "top_level", "scrapped", "rocks", "mono_rounds", "stored", "offline", "days", "most_socketed", "forges_used", "discovered", "most_placed" }) Do(p, key);
 		while (MetaSystems.Tally["top_fused"] < 7) Do(p, "top_fused");
 		Do(p, "frozen_fused");
 		for (int i = 0; i < 5; i++) p.Grant(GemLibrary.All.First(d => d.Tier == 1 && d.Element == GemLibrary.All[i].Element).Id, GrantReason.Other);
 		Do(p, "rainbow_rounds");
 		p.Craft(4);
-		p.Core = 1; p.Play(1199); p.Core = 20;
-		p.Round = 1199; p.Lose(); p.Play(1199);
+		p.Core = 1; p.Play(Balance.RoundsPerLap - 1); p.Core = 20;
+		p.Round = Balance.RoundsPerLap - 1; p.Lose(); p.Play(Balance.RoundsPerLap - 1);
 		Board(p, p.Gems.Take(1)); p.Play(30);
 		Board(p, p.Gems.Where(g => g.Def.Tier == 1)); p.Play(70);
 		for (int i = 0; i < 4; i++) p.Grant("ruby", GrantReason.Other);
@@ -290,7 +292,7 @@ static class MetaGoalsTest
 		Dictionary<string, double> most = new()
 		{
 			["discovered"] = GemLibrary.All.Count, ["seen"] = EnemyLibrary.All.Count, ["compendium_levels"] = EnemyLibrary.All.Count * Balance.CompendiumMaxLevel, ["best_zone"] = Balance.ZoneCount,
-			["top_fused"] = Balance.MaxTier, ["rune_rarity"] = 5, ["best_round"] = Balance.RoundsPerWorld, ["streak"] = 365, ["board_slots"] = 20,
+			["top_fused"] = Balance.MaxTier, ["rune_rarity"] = 5, ["best_round"] = Balance.RoundsPerLap, ["streak"] = 365, ["board_slots"] = 20,
 		};
 		t.That("and none asks for more than there is", AchievementTable.All.All(a => !most.TryGetValue(a.Key, out double top) || a.Target <= top));
 

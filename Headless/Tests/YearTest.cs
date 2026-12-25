@@ -27,7 +27,7 @@ static class YearTest
 	/// <summary>Who got through in the round being fought, and where the player lost how often, for finding walls.</summary>
 	static readonly Dictionary<string, int> through = new();
 	static readonly Dictionary<int, (int times, string where)> walls = new();
-	static double fought, skipped, roundSeconds = 62, startedAt;
+	static double fought, skipped, roundSeconds = 122, startedAt;
 	static Regular player;
 
 	static int Main(string[] args)
@@ -116,6 +116,8 @@ static class YearTest
 			if ((shop += Played - before) >= 15) { shop = 0; Stopwatch w = Stopwatch.StartNew(); Rocks(); double r = w.Elapsed.TotalMilliseconds; player.Turn(); if (Trace) Console.WriteLine($"{Played:0} best {Run.BestRound} at {Run.GlobalRound} {Run.Phase} speed {Run.Speed} rocks {r:0} turn {w.Elapsed.TotalMilliseconds - r:0} core {Run.CoreHealth:0}"); }
 			if (Run.Phase == RunPhase.Idle) player.Turn();
 			if (defeats == lost) continue;
+			// The way back up first: ten stages down, then swept to where they were.
+			while (Played < end && (Run.Phase == RunPhase.Defeated || Run.Sweeping || Run.GlobalRound < Run.BestRound - Balance.SweepMargin)) { Pass(1); if (App.Cards.Showing) player.Turn(); }
 			lost = defeats;
 			// Beaten: some minutes of repeats, spending as it comes, then another go. Early on they go straight back in.
 			double wait = Math.Min(end - Played, Run.BestRound < 40 ? 45 : Run.BestRound < 150 ? 120 : Math.Max(240, seconds / 3));
@@ -147,7 +149,7 @@ static class YearTest
 		RunLoop run = (RunLoop)Game.Run;
 		if (run.FurthestStage == 0) return;
 		(object stage, int round) = (stageField.GetValue(run), run.RoundInStage);
-		int farm = run.FurthestStage - 1;
+		int farm = Math.Min(run.Reach, run.FurthestStage - 1);
 		stageField.SetValue(run, farm);
 		paying = true;
 		for (owed += seconds * run.Speed; owed >= roundSeconds; owed -= roundSeconds)

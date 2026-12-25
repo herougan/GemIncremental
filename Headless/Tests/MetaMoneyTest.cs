@@ -131,8 +131,8 @@ static class MetaMoneyTest
 
 		double Prisms(Action act) { double had = (double)Game.Wallet.Get(CurrencyKind.Prism); act(); return (double)Game.Wallet.Get(CurrencyKind.Prism) - had; }
 		t.That("a stage's first clear pays Prisms, farming it doesn't", Prisms(() => GameEvents.RaiseStageCleared(0)) == Balance.StagePrisms && Prisms(() => GameEvents.RaiseStageCleared(0)) == 0);
-		for (int i = 1; i < 9; i++) GameEvents.RaiseStageCleared(i);
-		t.That("the last stage of a zone pays more", Prisms(() => GameEvents.RaiseStageCleared(9)) == Balance.ZonePrisms);
+		for (int i = 1; i < Balance.StagesPerZone - 1; i++) GameEvents.RaiseStageCleared(i);
+		t.That("the last stage of a zone pays more", Prisms(() => GameEvents.RaiseStageCleared(Balance.StagesPerZone - 1)) == Balance.ZonePrisms);
 		p.Tick();
 		Game.Save.SaveNow();
 		p.Boot();

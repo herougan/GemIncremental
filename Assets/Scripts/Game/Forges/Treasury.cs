@@ -46,31 +46,31 @@ namespace GemTD
 			},
 			new NodeRow
 			{
-				Id = "stage_purse", Name = "Stage Purse", Description = "Clearing a stage pays out minutes of income at once.", UnlockRound = 95, MaxLevel = 40,
+				Id = "stage_purse", Name = "Stage Purse", Description = "Clearing a stage pays out minutes of income at once.", UnlockRound = 99, MaxLevel = 40,
 				Text = "{0} minutes of income per stage", Unit = Unit.Count,
 				Price = Price.Rounds(5, 2.6), Curve = Curve.Linear(0.25, 10, 1),
 			},
 			new NodeRow
 			{
-				Id = "lucky_kills", Name = "Lucky Coin", Description = $"A kill may pay {LuckyPays:0} times over.", Currency = CurrencyKind.Dust, UnlockRound = 425, MaxLevel = 40,
+				Id = "lucky_kills", Name = "Lucky Coin", Description = $"A kill may pay {LuckyPays:0} times over.", Currency = CurrencyKind.Dust, UnlockRound = 995, MaxLevel = 40,
 				Text = "{0} chance",
 				Price = Price.Elites(15, 1.2), Curve = Curve.Linear(0.0025),
 			},
 			new NodeRow
 			{
-				Id = "prospecting", Name = "Prospecting", Description = "Every round cleared turns up a little Dust.", UnlockRound = 685, MaxLevel = 60,
+				Id = "prospecting", Name = "Prospecting", Description = "Every round cleared turns up a little Dust.", UnlockRound = 2270, MaxLevel = 60,
 				Text = "+{0} elites' worth of dust per round", Unit = Unit.Count,
 				Price = Price.Rounds(5, 2.6), Curve = Curve.Linear(0.02, 10, 0.05),
 			},
 			new NodeRow
 			{
-				Id = "mint", Name = "Royal Mint", Description = "Lucky kills pay even more.", Currency = CurrencyKind.Dust, UnlockRound = 820, MaxLevel = 40,
+				Id = "mint", Name = "Royal Mint", Description = "Lucky kills pay even more.", Currency = CurrencyKind.Dust, UnlockRound = 3070, MaxLevel = 40,
 				Text = "+{0} kills' worth per lucky kill", Unit = Unit.Count,
 				Price = Price.Elites(30, 1.15), Curve = Curve.Linear(1, 10, 5),
 			},
 			new NodeRow
 			{
-				Id = "bounty", Name = "Bounty", Description = "Elites and bosses pay more Gold.", UnlockRound = 1060, MaxLevel = 60,
+				Id = "bounty", Name = "Bounty", Description = "Elites and bosses pay more Gold.", UnlockRound = 4320, MaxLevel = 60,
 				Text = "+{0} gold from elites and bosses",
 				Price = Price.Rounds(5, 2), Curve = Curve.Linear(0.1, 10, 0.5),
 			},

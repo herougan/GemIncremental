@@ -60,7 +60,7 @@ static class GemsOwnedTest
 		GemTD.Game.Inventory = inventory = new Inventory();
 		GemTD.Game.Levels = levels = new GemLevels();
 		GemTD.Game.Fusion = fusion = new Fusion(inventory);
-		bestRound = 1200; // far enough for every fusion
+		bestRound = Balance.RoundsPerLap; // far enough for every fusion
 		GemTD.Game.Run = Stand.For<IRunLoop>(new() { ["get_BestRound"] = _ => bestRound });
 	}
 
@@ -202,7 +202,7 @@ static class GemsOwnedTest
 		inventory.Changed += () => { changes++; whole &= inventory.All.Count == Balance.StartingStorageSlots + 1; };
 		bestRound = 0;
 		T("tier 3 can't be fused on the first round", Option("opal") == null);
-		bestRound = 1200;
+		bestRound = Balance.RoundsPerLap;
 		GemInstance opal = fusion.Fuse(Option("opal"), ruby);
 		T("ingredients come from board, storage and overflow alike", fromEverywhere && opal != null && !inventory.All.Contains(ruby) && !inventory.All.Contains(sapphire) && !inventory.All.Contains(emerald));
 		T("the result takes the picked gem's place on the board", opal.OnBoard && opal.X == 4 && opal.Y == 5 && GemFactory.TowerOf(ruby) == null);

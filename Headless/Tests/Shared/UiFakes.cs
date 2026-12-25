@@ -174,13 +174,13 @@ namespace UiFakes
 	public class Run : IRunLoop
 	{
 		public event Action Changed; public void Raise() => Changed?.Invoke();
-		public int GlobalRound { get; set; } = 236; public int World => GlobalRound / Balance.RoundsPerWorld; public ZoneDef Zone => ZoneLibrary.All.Count == 0 ? null : ZoneLibrary.ForRound(GlobalRound); public int StageInZone => GlobalRound / 10 % 10; public int RoundInStage => GlobalRound % 10; public int WaveInRound { get; set; } = 3;
+		public int GlobalRound { get; set; } = 236; public int World => GlobalRound / Balance.RoundsPerWorld; public ZoneDef Zone => ZoneLibrary.All.Count == 0 ? null : ZoneLibrary.ForRound(GlobalRound); public int StageInZone => GlobalRound / Balance.RoundsPerStage % Balance.StagesPerZone; public int RoundInStage => GlobalRound % Balance.RoundsPerStage; public int WaveInRound { get; set; } = 3;
 		public int BestRound { get; set; } = 236; public RunPhase Phase { get; set; } = RunPhase.Fighting; public int EnemiesLeft { get; set; } = 12; public double CoreHealth { get; set; } = 34; public double CoreMaxHealth { get; set; } = 38;
 		bool frozen; public bool Frozen { get => frozen; set { if (frozen == value) return; frozen = value; Fake.Log.Add(value ? "freeze" : "resume"); GameEvents.RaiseFrozenChanged(value); Changed?.Invoke(); } }
 		int speed = 2; public int Speed { get => speed; set { speed = Math.Clamp(value, 1, MaxSpeed); Fake.Log.Add("speed " + speed); Changed?.Invoke(); } } public int MaxSpeed { get; set; } = 3;
 		bool farming; public bool Farming { get => farming; set { farming = value; Fake.Log.Add(value ? "farm" : "push"); Changed?.Invoke(); } }
 		public void StartRun() { Phase = RunPhase.Fighting; CoreHealth = CoreMaxHealth; Fake.Log.Add("start run"); Changed?.Invoke(); }
-		public bool GoToStage(int globalStage) { if (globalStage * 10 > BestRound) return false; GlobalRound = globalStage * 10; Phase = RunPhase.Idle; Fake.Log.Add("go to stage " + globalStage); Changed?.Invoke(); return true; }
+		public bool GoToStage(int globalStage) { if (globalStage * Balance.RoundsPerStage > BestRound) return false; GlobalRound = globalStage * Balance.RoundsPerStage; Phase = RunPhase.Idle; Fake.Log.Add("go to stage " + globalStage); Changed?.Invoke(); return true; }
 		public ddouble GoldPerMinute => 2.1e7; public void Break() { Phase = RunPhase.Defeated; CoreHealth = 0; GameEvents.RaiseDefeated(); Changed?.Invoke(); }
 	}
 

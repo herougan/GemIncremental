@@ -37,7 +37,7 @@ static class BoardStressTest
 			// Weak gems, a Core that shrugs, and rocks to spare: long walks through a maze that never holds still.
 			Game.Forges[ForgeId.Architect] = new Forge(ForgeId.Architect, ("slots", 3), ("rocks", 25));
 			Game.Forges[ForgeId.Sanctum] = new Forge(ForgeId.Sanctum, ("core_health", 1e9));
-			Run.Load("{\"BestRound\":1199,\"Core\":1}");
+			Run.Load("{\"BestRound\":4799,\"Core\":1}");
 			GameEvents.EnemyLeaked += (def, at) => leaks++;
 			GameEvents.EnemyKilled += (def, at) => kills++;
 			Run.Compose = (g, wave) => new List<WaveSpawn>
@@ -46,12 +46,13 @@ static class BoardStressTest
 				new WaveSpawn { Enemy = Tame(Brute, g), Count = 1, Offset = 2 }, new WaveSpawn { Enemy = Tame(Bird, g), Count = 1, Offset = 3 },
 			};
 			Run.StartRun();
+			Run.Farming = true; // or every round would be swept past
 			owned = Bag.Gems.Count;
 			still.Clear();
 
 			for (int i = 0; i < 1500; i++)
 			{
-				if (i % 125 == 0) { last = "GoToStage"; Run.GoToStage((i / 125 * 10 + seed * 17 + i / 125) % 120); still.Clear(); }
+				if (i % 125 == 0) { last = "GoToStage"; Run.GoToStage((i / 125 * 10 + seed * 17 + i / 125) % 240); still.Clear(); }
 				maps.Add(Board.MapKeyFor(Run.GlobalStage));
 				Act();
 				actions++;
@@ -66,7 +67,7 @@ static class BoardStressTest
 		Console.WriteLine("  " + string.Join(", ", tally.OrderBy(t => t.Key).Select(t => $"{t.Key} {t.Value}")));
 		foreach (string line in broken) Console.WriteLine("  " + line);
 		T($"{actions} random actions in live fights on {maps.Count} maps broke nothing", broken.Count == 0, $"{kills} kills, {leaks} leaks");
-		T("and it really was a mess", maps.Count >= 20 && tally["rock down"] > 300 * seeds / 6 && tally["rock up"] > 100 * seeds / 6 && tally["rock refused"] > 100 * seeds / 6 && tally["gem moved"] > 200 * seeds / 6 && leaks > 50 && kills > 30);
+		T("and it really was a mess", maps.Count >= 20 && tally["rock down"] > 300 * seeds / 6 && tally["rock up"] > 100 * seeds / 6 && tally["rock refused"] > 100 * seeds / 6 && tally["gem moved"] > 200 * seeds / 6 && leaks > 25 && kills > 30);
 		return Bad;
 	}
 

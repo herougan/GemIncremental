@@ -69,7 +69,7 @@ namespace GemTD
 		/// Furthest round needed to fuse a gem of tier 1, 2, ... 7: a little ahead of when gifts reach that tier. Fusing
 		/// climbs a tier for every two or three gems, so left alone a player with three gems a day is at the top in a month.
 		/// </summary>
-		public static readonly int[] FusionRounds = { 0, 0, 25, 110, 280, 520, 780 };
+		public static readonly int[] FusionRounds = { 0, 0, 25, 118, 465, 1425, 2815 };
 
 		public static bool CanFuseTier(int tier, int bestRound) => bestRound >= FusionRounds[Math.Clamp(tier, 1, MaxTier) - 1];
 

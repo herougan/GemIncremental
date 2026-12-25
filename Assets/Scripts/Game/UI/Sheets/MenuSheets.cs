@@ -39,7 +39,7 @@ namespace GemTD.UI
 			IRunLoop run = Game.Run;
 			if (run == null || ZoneLibrary.All.Count == 0) { Add(Ui.Empty("travel", "There's nowhere to go yet.")); return; }
 			int here = run.GlobalRound / Balance.RoundsPerStage, furthest = run.BestRound / Balance.RoundsPerStage;
-			int world = furthest / (Balance.StagesPerZone * Balance.ZoneCount) * Balance.ZoneCount;
+			int world = furthest / (Balance.StagesPerZone * Balance.ZoneCount) * Balance.ZoneCount; // the first biome of this lap
 			if (open < 0) open = here / Balance.StagesPerZone;
 			for (int i = 0; i < ZoneLibrary.All.Count; i++)
 			{
@@ -52,6 +52,7 @@ namespace GemTD.UI
 					continue;
 				}
 				bool cleared = furthest >= first + Balance.StagesPerZone;
+				if (i % Balance.ZonesPerWorld == 0) Add(Ui.Section($"World {(world + i) / Balance.ZonesPerWorld + 1}"));
 				VisualElement head = Ui.Row(Ui.Block(cleared ? "check" : "push"), name, here / Balance.StagesPerZone == zone ? "You are here" : cleared ? "Cleared" : def.Blurb, zone == open ? null : Ui.Icon("arrow_right"), zone == open ? null : () => { open = zone; Rebuild(); });
 				Add(head);
 				if (zone != open) continue;
@@ -63,6 +64,9 @@ namespace GemTD.UI
 					Button button = Ui.Btn(reached ? $"{s + 1}" : "", "stage " + (stage == here ? "btn--go" : reached ? "" : "btn--off"), () =>
 					{
 						if (!reached) { Owner.Refuse("Clear the stage before it first"); return; }
+						if (stage > run.Reach) { Owner.Refuse("Climb back up to it first"); return; }
+						// Pushing from an earlier stage would only sweep straight back up, so whoever goes back stays to farm.
+						run.Farming = stage < run.Reach;
 						if (!run.GoToStage(stage)) { Owner.Refuse("You can't go there now"); return; }
 						Owner.Toast("travel", $"{name}, stage {stage % Balance.StagesPerZone + 1}");
 						Owner.Close();

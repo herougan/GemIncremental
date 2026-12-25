@@ -11,7 +11,7 @@ namespace GemTD
 		// The average player's furthest round by day (Docs/GDD.md, "The year"). Nothing in the game reads this:
 		// it's what the reward budget and the year tests walk along.
 		static readonly double[] paceDays = { 0, 1, 3, 7, 14, 30, 60, 90, 180, 270, 365 };
-		static readonly double[] paceRounds = { 0, 40, 75, 120, 175, 270, 390, 490, 730, 920, 1100 };
+		static readonly double[] paceRounds = { 0, 40, 75, 130, 220, 430, 850, 1270, 2500, 3700, 4500 };
 
 		public static double TargetRound(double day)
 		{
@@ -21,11 +21,11 @@ namespace GemTD
 				double part = (day - paceDays[i - 1]) / (paceDays[i] - paceDays[i - 1]);
 				return paceRounds[i - 1] + part * (paceRounds[i] - paceRounds[i - 1]);
 			}
-			return paceRounds[^1] + (day - paceDays[^1]) * 1.9;
+			return paceRounds[^1] + (day - paceDays[^1]) * 8.5;
 		}
 
 		/// <summary>First round at which a gift may be of tier 1, 2, ... 7: about when an average player can fuse that tier for themselves.</summary>
-		static readonly int[] tierRounds = { 0, 10, 80, 270, 490, 730, 920 };
+		static readonly int[] tierRounds = { 0, 10, 81, 430, 1270, 2500, 3700 };
 
 		public static int GiftTier(int bestRound)
 		{
@@ -37,7 +37,7 @@ namespace GemTD
 		/// <summary>Round from which the daily gem may bring the index-th of count types in a tier. Let out slowly, into the next tier's time, so there's still something never seen before in month ten.</summary>
 		public static int GiftRound(int tier, int index, int count)
 		{
-			int from = tierRounds[tier - 1], to = tier + 1 < MaxTier ? tierRounds[tier + 1] : RoundsPerWorld;
+			int from = tierRounds[tier - 1], to = tier + 1 < MaxTier ? tierRounds[tier + 1] : RoundsPerLap;
 			return from + (to - from) * index / Math.Max(1, count);
 		}
 
@@ -56,8 +56,8 @@ namespace GemTD
 		/// <summary>A cautious guess at gold per minute, for rewards before the run loop has measured a real rate.</summary>
 		public static ddouble GoldPerMinuteGuess(double g) => GoldScale(g) * (ddouble)(BaseGold * KillsPerRound * 0.6);
 
-		/// <summary>Prisms for the first clear of a stage, and of the last stage of a zone.</summary>
-		public const int StagePrisms = 1, ZonePrisms = 5;
+		/// <summary>Prisms for the first clear of every second stage, and of the last stage of a zone.</summary>
+		public const int StagePrisms = 1, ZonePrisms = 5, StagesPerPrism = 2;
 
 		#endregion Income
 
@@ -67,7 +67,7 @@ namespace GemTD
 		public const double OfflineMinMinutes = 5;
 		/// <summary>Of the dust the same time would have brought while playing, before OfflineEfficiency: a trickle.</summary>
 		public const double OfflineDustShare = 0.05;
-		public const double RoundMinutes = 70.0 / 60;
+		public const double RoundMinutes = 2;
 		/// <summary>However deep the Treasury goes, being away never beats playing.</summary>
 		public const double OfflineMaxEfficiency = 1;
 

@@ -214,7 +214,7 @@ namespace GemTD.UI
 			farm.Show(run != null && run.BestRound >= Balance.RoundsPerStage);
 			if (run == null) return;
 
-			zone.Say((run.Zone?.Name ?? "") + (run.World > 0 ? " " + Look.Roman(run.World + 1) : ""));
+			zone.Say((run.Zone?.Name ?? "") + (run.Lap > 0 ? " " + Look.Roman(run.Lap + 1) : ""));
 			stage.Say($"{run.StageInZone + 1}-{run.RoundInStage + 1}");
 			rounds.Set(run.RoundInStage, run.Phase == RunPhase.Fighting || run.Phase == RunPhase.Between ? (run.WaveInRound + 0.5f) / Balance.WavesPerRound : 0);
 			double most = Math.Max(1, run.CoreMaxHealth);
@@ -249,7 +249,7 @@ namespace GemTD.UI
 			{
 				case RunPhase.Idle: return Game.Inventory != null && !Game.Inventory.OnBoard.Any() ? "Place a gem, then start" : "Ready when you are";
 				case RunPhase.Defeated: return "The Core broke";
-				case RunPhase.Between: return "Next round coming";
+				case RunPhase.Between: return run.Sweeping ? "Sweeping past what you've outgrown" : "Next round coming";
 				default:
 					string wave = $"{(run.RoundInStage == Balance.RoundsPerStage - 1 ? "Boss round, wave" : "Wave")} {run.WaveInRound + 1} of {Balance.WavesPerRound}";
 					return run.EnemiesLeft > 0 ? $"{wave}, {run.EnemiesLeft} left" : wave;

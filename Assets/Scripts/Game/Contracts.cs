@@ -143,6 +143,12 @@ namespace GemTD
 		/// <summary>0-based global round being fought.</summary>
 		int GlobalRound { get; }
 		int World { get; }
+		/// <summary>How often all the biomes have been gone through before: 0 the first time.</summary>
+		int Lap => GlobalRound / Balance.RoundsPerLap;
+		/// <summary>The last stage that can be jumped to: the furthest since the last defeat.</summary>
+		int Reach => BestRound / Balance.RoundsPerStage;
+		/// <summary>Passing over rounds long outgrown, on the way back up after a defeat.</summary>
+		bool Sweeping => false;
 		ZoneDef Zone { get; }
 		int StageInZone { get; }
 		int RoundInStage { get; }

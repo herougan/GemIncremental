@@ -54,10 +54,14 @@ namespace GemTD
 
 		public static int ZoneOf(int globalRound) => globalRound / Balance.RoundsPerZone % Balance.ZoneCount;
 		public static int WorldOf(int globalRound) => globalRound / Balance.RoundsPerWorld;
+		/// <summary>0 the first time through the biomes, when their enemies are still being introduced.</summary>
+		public static int LapOf(int globalRound) => globalRound / Balance.RoundsPerLap;
+		/// <summary>The stage an enemy is first met in. The table counts in tenths of a biome; the first biome shows its own twice as fast, so there's something new every day from the start.</summary>
+		public static int FirstStageOf(EnemyDef def) => IndexOf(def.Zone) == 0 ? def.FirstStage : def.FirstStage * Balance.StagesPerZone / 10;
 		public static int StageOf(int globalRound) => globalRound / Balance.RoundsPerStage % Balance.StagesPerZone;
 
 		/// <summary>A round's size in average commons: RoundSize, and a known bit more with a captain or a boss at the end.</summary>
-		public static double SizeOf(int globalRound) => Balance.RoundSize(globalRound) * (4 * Balance.WaveShare + LastShare(KindOf(globalRound)));
+		public static double SizeOf(int globalRound) => Balance.RoundSize(globalRound) * ((Balance.WavesPerRound - 1) * Balance.WaveShare + LastShare(KindOf(globalRound)));
 
 		static double LastShare(RoundKind kind) =>
 			kind == RoundKind.Boss ? Balance.BossWaveShare : kind == RoundKind.Captain ? Balance.CaptainWaveShare : Balance.EliteWaveShare;
@@ -164,7 +168,7 @@ namespace GemTD
 
 		static List<WaveSpawn> LastWave(int globalRound, double size, ref Dice dice)
 		{
-			int zone = ZoneOf(globalRound), stage = StageOf(globalRound), world = WorldOf(globalRound);
+			int zone = ZoneOf(globalRound), stage = StageOf(globalRound), lap = LapOf(globalRound);
 			RoundKind kind = KindOf(globalRound);
 			EnemyDef escort = Leads(globalRound)[0];
 			if (company.ContainsKey(escort.Id)) escort = CompanyOf(escort);
@@ -175,7 +179,7 @@ namespace GemTD
 			else
 			{
 				head = InZone(zone, EnemyRole.Elite);
-				if (world == 0 && stage < head.FirstStage)
+				if (lap == 0 && stage < FirstStageOf(head))
 				{
 					// Not introduced yet: the last zone's elite sees you in. The very first stage of the
 					// game hasn't got one, so there the biggest of the pack leads it.
@@ -226,7 +230,7 @@ namespace GemTD
 		static EnemyDef[] Leads(int globalRound)
 		{
 			if (globalRound == leadsFor) return leads;
-			int zone = ZoneOf(globalRound), stage = StageOf(globalRound), world = WorldOf(globalRound);
+			int zone = ZoneOf(globalRound), stage = StageOf(globalRound), lap = LapOf(globalRound);
 			Dice dice = new Dice(globalRound, 0);
 
 			pool.Clear();
@@ -234,14 +238,14 @@ namespace GemTD
 			foreach (EnemyDef def in EnemyLibrary.All)
 			{
 				if (def.Role > EnemyRole.Special || IndexOf(def.Zone) != zone) continue;
-				if (world == 0 && def.FirstStage > stage) continue;
+				if (lap == 0 && FirstStageOf(def) > stage) continue;
 				pool.Add(def);
-				if (world == 0 && stage > 0 && def.FirstStage == stage) newcomers.Add(def);
+				if (lap == 0 && stage > 0 && FirstStageOf(def) == stage) newcomers.Add(def);
 			}
 			// The first stage of the game only knows two enemies; later zones fill up with old acquaintances.
-			int returning = Math.Max(0, Balance.WavesPerRound - 1 - pool.Count);
+			int returning = Math.Max(0, 4 - pool.Count);
 			if (returning == 0 && dice.Chance(Balance.ReturningChance)) returning = 1;
-			if (zone == 0 && world == 0) returning = 0;
+			if (zone == 0 && lap == 0) returning = 0;
 
 			EnemyDef[] result = new EnemyDef[Balance.WavesPerRound - 1];
 			for (int i = pool.Count - 1; i > 0; i--)
@@ -257,7 +261,7 @@ namespace GemTD
 				pool.Insert(0, newcomers[i]);
 			}
 			for (int i = 0; i < result.Length; i++) result[i] = pool[i % pool.Count];
-			for (int i = 0; i < returning; i++) result[result.Length - 1 - i] = Returning(zone, world, result, ref dice);
+			for (int i = 0; i < returning; i++) result[result.Length - 1 - i] = Returning(zone, lap, result, ref dice);
 
 			leadsFor = globalRound;
 			return leads = result;
@@ -269,9 +273,9 @@ namespace GemTD
 		static readonly List<EnemyDef> pool = new(), newcomers = new();
 
 		/// <summary>A common from an earlier zone, or in later Worlds from any other.</summary>
-		static EnemyDef Returning(int zone, int world, EnemyDef[] taken, ref Dice dice)
+		static EnemyDef Returning(int zone, int lap, EnemyDef[] taken, ref Dice dice)
 		{
-			int zones = world > 0 ? Balance.ZoneCount - 1 : zone;
+			int zones = lap > 0 ? Balance.ZoneCount - 1 : zone;
 			while (true)
 			{
 				int from = dice.Below(zones);

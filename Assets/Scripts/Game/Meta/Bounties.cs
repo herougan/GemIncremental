@@ -53,7 +53,7 @@ namespace GemTD
 			if (globalStage < stagesPaid) return;
 			for (; stagesPaid <= globalStage; stagesPaid++)
 			{
-				wallet.Add(CurrencyKind.Prism, stagesPaid % Balance.StagesPerZone == Balance.StagesPerZone - 1 ? Balance.ZonePrisms : Balance.StagePrisms);
+				wallet.Add(CurrencyKind.Prism, stagesPaid % Balance.StagesPerZone == Balance.StagesPerZone - 1 ? Balance.ZonePrisms : stagesPaid % Balance.StagesPerPrism == 0 ? Balance.StagePrisms : 0);
 			}
 		}
 

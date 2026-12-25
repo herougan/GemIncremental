@@ -66,49 +66,49 @@ namespace GemTD
 			},
 			new NodeRow
 			{
-				Id = "kinship", Name = "Kinship", Description = "A gem touching one that shares its element hits harder.", Currency = CurrencyKind.Dust, UnlockRound = 125,
+				Id = "kinship", Name = "Kinship", Description = "A gem touching one that shares its element hits harder.", Currency = CurrencyKind.Dust, UnlockRound = 138,
 				Text = "+{0} attack beside kin", Stat = StatType.Attack, Per = Share.BesideKin,
 				Price = Price.Elites(12, 1.2), Curve = Curve.Linear(0.03, 10, 0.1), Minutes = 30,
 			},
 			new NodeRow
 			{
-				Id = "cartography", Name = "Cartography", Description = "Every zone you've cleared makes all gems stronger.", Currency = CurrencyKind.Dust, UnlockRound = 100,
+				Id = "cartography", Name = "Cartography", Description = "Every zone you've cleared makes all gems stronger.", Currency = CurrencyKind.Dust, UnlockRound = 106,
 				Text = "+{0} attack per zone cleared", Stat = StatType.Attack, Per = Share.PerZoneCleared,
 				Price = Price.Elites(12, 1.2), Curve = Curve.Linear(0.01), Minutes = 45,
 			},
 			new NodeRow
 			{
-				Id = "expedition", Name = "Expedition", Description = "Comes back with a gem, one tier below the best you've found. Can be sent again and again.", Currency = CurrencyKind.Dust, UnlockRound = 185,
+				Id = "expedition", Name = "Expedition", Description = "Comes back with a gem, one tier below the best you've found. Can be sent again and again.", Currency = CurrencyKind.Dust, UnlockRound = 240,
 				Text = "{0} gems brought back", Unit = Unit.Count,
 				Price = Price.Elites(25, 1.06), Curve = Curve.Linear(1), Minutes = 8 * 60, TimeGrowth = 1.1,
 			},
 			new NodeRow
 			{
-				Id = "skyward", Name = "Skyward Lenses", Description = "Flying enemies take more damage.", Currency = CurrencyKind.Dust, UnlockRound = 530,
+				Id = "skyward", Name = "Skyward Lenses", Description = "Flying enemies take more damage.", Currency = CurrencyKind.Dust, UnlockRound = 1475,
 				Text = "+{0} damage to flyers", When = Share.IsFlying,
 				Price = Price.Elites(12, 1.2), Curve = Curve.Linear(0.08, 10, 0.3), Minutes = 60,
 			},
 			new NodeRow
 			{
-				Id = "theory", Name = "Grand Theory", Description = "The deep work: all gems hit harder, without end.", Currency = CurrencyKind.Dust, UnlockRound = 505,
+				Id = "theory", Name = "Grand Theory", Description = "The deep work: all gems hit harder, without end.", Currency = CurrencyKind.Dust, UnlockRound = 1345,
 				Text = "+{0} attack", Stat = StatType.Attack,
 				Price = Price.Elites(30, 1.13), Curve = Curve.Growing(0.05, 10, 1.25), Minutes = 12 * 60, TimeGrowth = 1.15,
 			},
 			new NodeRow
 			{
-				Id = "royalties", Name = "Royalties", Description = "Finishing any project pays minutes of income.", Currency = CurrencyKind.Dust, UnlockRound = 785, MaxLevel = 30,
+				Id = "royalties", Name = "Royalties", Description = "Finishing any project pays minutes of income.", Currency = CurrencyKind.Dust, UnlockRound = 2845, MaxLevel = 30,
 				Text = "{0} minutes of income per project", Unit = Unit.Count,
 				Price = Price.Elites(30, 1.2), Curve = Curve.Linear(5, 10, 20), Minutes = 12 * 60, TimeGrowth = 1.15,
 			},
 			new NodeRow
 			{
-				Id = "solitude", Name = "Solitude", Description = "A gem with nothing beside it hits harder.", Currency = CurrencyKind.Dust, UnlockRound = 765,
+				Id = "solitude", Name = "Solitude", Description = "A gem with nothing beside it hits harder.", Currency = CurrencyKind.Dust, UnlockRound = 2720,
 				Text = "+{0} attack standing alone", Stat = StatType.Attack, Per = Share.Alone,
 				Price = Price.Elites(30, 1.18), Curve = Curve.Linear(0.08, 10, 0.4), Minutes = 12 * 60, TimeGrowth = 1.2,
 			},
 			new NodeRow
 			{
-				Id = "last_fire", Name = "The Last Fire", Description = "What the final zone teaches: elites and bosses fear your gems.", Currency = CurrencyKind.Dust, UnlockRound = 1020,
+				Id = "last_fire", Name = "The Last Fire", Description = "What the final zone teaches: elites and bosses fear your gems.", Currency = CurrencyKind.Dust, UnlockRound = 4145,
 				Text = "+{0} damage to elites and bosses", When = Share.IsBig,
 				Price = Price.Elites(50, 1.15), Curve = Curve.Linear(0.1, 10, 0.5), Minutes = 24 * 60, TimeGrowth = 1.2,
 			},
