@@ -35,7 +35,7 @@ static class ReplayTest
 		if (args.Length == 2 && args[0] == "content") { File.WriteAllText(args[1], Content()); return 0; }
 		if (args.Length >= 4 && args[0] == "record")
 		{
-			UiAssets.Loader = path => File.Exists(Path.Combine(args[2], path + ".png")) ? new Texture2D { name = path } : null;
+			UiAssets.Loader = path => File.Exists(Path.Combine(args[2], path + ".png")) || File.Exists(Path.Combine(args[2], path + ".jpg")) ? new Texture2D { name = path } : null;
 			foreach (string scene in args.Skip(3))
 			{
 				string[] part = scene.Split(':');
@@ -78,6 +78,16 @@ static class ReplayTest
 		Sheet("collection", new CollectionSheet());
 		app.Close();
 		UiSim.Pass(app.App, 300);
+
+		app.Splash.Title(); Take("_title");
+		app.Splash.Zone(ZoneLibrary.All[7], 0); Take("_zone");
+		app.Splash.Dismiss(); UiSim.Pass(app.App, 600);
+		void Card(string name, Action show) { show(); UiSim.Pass(app.App, 300); Take("_" + name); while (app.Cards.Showing) app.Cards.Close(); }
+		Card("zonecleared", () => app.Cards.ZoneCleared(3));
+		Card("victory", () => app.Cards.ZoneCleared(11));
+		Play.Now += TimeSpan.FromDays(1); // for a new daily gem; nothing else minds
+		MetaSystems.Tick(1);
+		Card("daily", () => app.Cards.ShowDaily());
 	}
 
 	sealed class Track

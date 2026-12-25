@@ -16,6 +16,7 @@ namespace GemTD.UI
 		public static Texture2D Gem(string id) => Load("Icons/Gems/" + id);
 		public static Texture2D Enemy(string id) => Load("Icons/Enemies/" + id);
 		public static Texture2D Splash(string name) => Load("Splash/" + name);
+		public static Texture2D Logo(string name) => Load("Logo/" + name);
 
 		static Texture2D Load(string path)
 		{

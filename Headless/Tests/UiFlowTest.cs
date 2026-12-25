@@ -42,7 +42,7 @@ static class UiFlowTest
 	static void Scenes()
 	{
 		Func<string, Texture2D> was = UiAssets.Loader; List<string> asked = new();
-		void Paint() { UiAssets.Forget(); asked.Clear(); Resources.Unloaded.Clear(); UiAssets.Loader = path => { asked.Add(path); return path.StartsWith("Splash/") ? new Texture2D { name = path } : null; }; }
+		bool logo = false; void Paint() { UiAssets.Forget(); asked.Clear(); Resources.Unloaded.Clear(); UiAssets.Loader = path => { asked.Add(path); return path.StartsWith("Splash/") || logo && path.StartsWith("Logo/") ? new Texture2D { name = path } : null; }; }
 		try
 		{
 			Boot(before: () => { UiAssets.Forget(); UiAssets.Loader = path => null; }, cards: true); T("without pictures there is no title, and the cards come as before", !ui.Splash.Showing && ui.Cards.Name == "offline");
@@ -50,6 +50,7 @@ static class UiFlowTest
 			Boot(before: Paint, cards: true); T("the title is up when the game opens", ui.Splash.Showing && Has("Gem Incremental", ui.Splash.Layer) && asked.Contains("Splash/title")); T("and today's news waits behind it", !ui.Cards.Showing);
 			UiSim.Down(ui.Splash.Layer, new Vector2(200, 200)); T("a tap sends it off", !ui.Splash.Showing); UiSim.Pass(ui.App, 600); T("then the news comes", ui.Cards.Name == "offline"); T("and the picture leaves memory", Resources.Unloaded.Contains("Splash/title"), string.Join(", ", Resources.Unloaded));
 			Boot(before: Paint, phone: true); T("upright it takes the tall picture", asked.Contains("Splash/title_p") && !asked.Contains("Splash/title"), string.Join(", ", asked));
+			logo = true; Boot(before: Paint, phone: true); T("with the logo drawn, the words make way for it", asked.Contains("Logo/logo_stacked") && !Has("Gem Incremental", ui.Splash.Layer)); logo = false;
 			UiSim.Pass(ui.App, 4000); T("left alone it goes by itself", !ui.Splash.Showing && ui.Splash.Layer.ClassListContains("gone"));
 
 			Boot(before: Paint); UiSim.Key(ui.App, KeyCode.Space); T("a key sends it off and does nothing else", !ui.Splash.Showing && !Game.Run.Frozen); UiSim.Pass(ui.App, 600);

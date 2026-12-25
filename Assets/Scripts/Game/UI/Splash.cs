@@ -17,6 +17,8 @@ namespace GemTD.UI
 		public readonly VisualElement Layer = Ui.Box("layer splash splash--out gone");
 		readonly VisualElement words = Ui.Box("splash__words");
 		readonly Label title = Ui.Text("", "splash__title"), text = Ui.Text("", "splash__text");
+		/// <summary>The game's name as a drawing, for the title.</summary>
+		readonly VisualElement logo = Ui.Box("splash__logo gone");
 		string picture;
 		/// <summary>Counts showings, so a timer left over from one can't end the next.</summary>
 		int turn;
@@ -24,7 +26,8 @@ namespace GemTD.UI
 		public Splash(GameUi ui)
 		{
 			this.ui = ui;
-			Layer.Put(Ui.Box("push"), words.Put(title, text));
+			Layer.Put(Ui.Box("push"), logo, words.Put(title, text));
+			logo.pickingMode = PickingMode.Ignore;
 			words.pickingMode = PickingMode.Ignore;
 			Layer.RegisterCallback<PointerDownEvent>(e => { e.StopPropagation(); Dismiss(); });
 		}
@@ -32,6 +35,15 @@ namespace GemTD.UI
 		public bool Showing { get; private set; }
 
 		public void Title() => Show("title", "Gem Incremental", "Tower defence, one gem at a time", TitleTime, true);
+
+		/// <summary>Beside each other on a wide screen, above each other on a tall one. Without the drawing the words say it.</summary>
+		void ShowLogo()
+		{
+			Texture2D drawn = picture == "title" ? UiAssets.Logo(ui.Tall ? "logo_stacked" : "logo_wide") : null;
+			logo.Show(drawn != null);
+			words.Show(drawn == null);
+			if (drawn != null) logo.style.backgroundImage = drawn;
+		}
 
 		/// <summary>The first sight of a zone.</summary>
 		public void Zone(ZoneDef zone, int world)
@@ -48,6 +60,7 @@ namespace GemTD.UI
 			title.text = says;
 			text.text = more ?? "";
 			Layer.style.backgroundImage = found;
+			ShowLogo();
 			Layer.Show(true);
 			Showing = true;
 			int mine = ++turn;
@@ -78,7 +91,9 @@ namespace GemTD.UI
 		/// <summary>Turned on its side, the screen wants the other crop.</summary>
 		public void Arrange()
 		{
-			if (Showing) Layer.style.backgroundImage = Find(picture);
+			if (!Showing) return;
+			Layer.style.backgroundImage = Find(picture);
+			ShowLogo();
 		}
 
 		/// <summary>Each scene is painted wide, and tall as "name_p". Either will do for the other: it fills the screen and loses its edges.</summary>
