@@ -67,7 +67,8 @@ static class BoardStressTest
 		Console.WriteLine("  " + string.Join(", ", tally.OrderBy(t => t.Key).Select(t => $"{t.Key} {t.Value}")));
 		foreach (string line in broken) Console.WriteLine("  " + line);
 		T($"{actions} random actions in live fights on {maps.Count} maps broke nothing", broken.Count == 0, $"{kills} kills, {leaks} leaks");
-		T("and it really was a mess", maps.Count >= 20 && tally["rock down"] > 300 * seeds / 6 && tally["rock up"] > 100 * seeds / 6 && tally["rock refused"] > 100 * seeds / 6 && tally["gem moved"] > 200 * seeds / 6 && leaks > 25 && kills > 30);
+		// Few get through: the honeypot is out of the way and holds everyone up, so a walk through a changing maze takes long.
+		T("and it really was a mess", maps.Count >= 20 && tally["rock down"] > 300 * seeds / 6 && tally["rock up"] > 100 * seeds / 6 && tally["rock refused"] > 100 * seeds / 6 && tally["gem moved"] > 200 * seeds / 6 && leaks > 12 && kills > 30);
 		return Bad;
 	}
 

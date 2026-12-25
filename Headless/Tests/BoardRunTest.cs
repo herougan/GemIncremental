@@ -223,7 +223,7 @@ static class BoardRunTest
 	/// <summary>Everything that happened in a fight the player can lose, to the hundredth of a second.</summary>
 	static string Fight(int speed, out double real)
 	{
-		Strong(38, "ruby", "sapphire", "emerald");
+		Strong(32, "ruby", "sapphire", "emerald");
 		Run.Load("{\"BestRound\":30,\"Core\":1,\"Speed\":" + speed + "}");
 		List<string> log = new();
 		double start = TickManager.Elapsed;

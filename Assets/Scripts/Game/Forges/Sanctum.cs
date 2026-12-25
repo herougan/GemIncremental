@@ -22,7 +22,7 @@ namespace GemTD
 			{
 				Id = "core_health", Name = "Thicker Walls", Description = "The Core can take more, though every leak still costs it a small share.",
 				Text = "+{0} Core health",
-				Price = Price.Grow(10, 1.22), Curve = Curve.Growing(0.1, 25, 1.3),
+				Price = Price.Grow(10, 1.22), Curve = Curve.Growing(0.1, 10, 1.2),
 			},
 			new NodeRow
 			{

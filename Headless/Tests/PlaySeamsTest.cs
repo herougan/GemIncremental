@@ -296,7 +296,7 @@ static class PlaySeamsTest
 	static void SecondChance()
 	{
 		NewDevice();
-		Deep.Place(200);
+		Deep.Place(200, rich: 50);
 		Deep.Forge(ForgeId.Sanctum, ("second_chance", 5));
 		new Regular().Play(20);
 		int defeats = 0;

@@ -34,7 +34,7 @@ static class ForgesWorksTest
 		T("a smaller vat goes round on fewer kills", At(MachineId.Crushinator).Size() < size / 3, At(MachineId.Crushinator).Size().ToString());
 		Node("crush_size").Level = 0;
 		ddouble before = At(MachineId.Press).Yield();
-		Best(Balance.PressRound + 400);
+		Best(Balance.PressRound + (int)(Balance.YieldRounds * 1.2));
 		T("a loop further on brings more", At(MachineId.Press).Yield() > before * (ddouble)2);
 
 		// The bench: a level is a level, however many are bought at a time.

@@ -41,10 +41,10 @@ namespace GemTD
 		public static ddouble HealthScale(double g) => (ddouble)(0.15 * g + 0.01 * g * g) + Doublings(g) * FirstMonth(g);
 
 		/// <summary>
-		/// Health climbs faster than its final pace between about round 30 and 150, by this many times in all. That's when slots,
+		/// Health climbs faster than its final pace for its first thousand rounds or so, by this many times in all. That's when slots,
 		/// tiers, runes and research all arrive together, and without it the player runs through three zones in a weekend.
 		/// </summary>
-		public static double EarlyRise = 16, EarlyRiseRounds = 90;
+		public static double EarlyRise = 60, EarlyRiseRounds = 300;
 		static double FirstMonth(double g) => 1 + (EarlyRise - 1) * (1 - Math.Exp(-(g / EarlyRiseRounds) * (g / EarlyRiseRounds)));
 
 		/// <summary>1.1x per 10 rounds once the small linear head start has washed out.</summary>
