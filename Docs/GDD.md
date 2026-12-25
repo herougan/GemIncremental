@@ -43,7 +43,7 @@ Average player: every day, two sessions of about 20 minutes, collects offline ea
 |---|---|---|---|---|---|---|---|---|---|---|
 | g | 40 | 75 | 130 | 220 | 430 | 850 | 1270 | 2500 | 3700 | 4500 |
 
-g = 4400 is the first round of biome 12, The Last Fire: the latest content. Tolerance: plus or minus 10% from day 7 on. A dedicated player (3 h a day) should arrive in 7 to 9 months, never in weeks; a light player (10 min a day) in 15 to 20 months. (Not there yet for the dedicated player, see `balance/power-budget.md`.) No stretch longer than 10 days without a new gem tier, forge node, zone, slot or feature.
+g = 4400 is the first round of biome 12, The Last Fire: the latest content. Tolerance: plus or minus 10% from day 7 on. A dedicated player (3 h a day) should arrive in 7 to 9 months, never in weeks; a light player (10 min a day) in 15 to 20 months. No stretch longer than 10 days without a new gem tier, forge node, zone, slot or feature.
 
 ## Currencies (three, and what the machines make)
 - **Gold**: kills, offline. Spent on gem levels and Foundry-type nodes. Grows astronomically (`ddouble`).
