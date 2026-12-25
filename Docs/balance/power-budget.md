@@ -1,94 +1,64 @@
 # Power budget: where each doubling comes from
 
-Late on, enemies gain **2x health every 10 rounds**. So the player's board has to gain 2x every 10 rounds too, or the year stops. This is who pays for it, and what to turn when it's off.
+Enemies gain **2x health every 10 rounds** (faster until about round 900, see `Balance.EarlyRise`). The player's board has to keep up, or the year stops. This is who pays for it, and what to turn when it's off.
 
-Everything is counted in **doublings** (log2 of board damage), because sources multiply: 3 doublings from the Foundry and 2 from gem levels make 5, which is 32x. A new game's board (four tier-1 gems at level 1) is 0.
+Everything is counted in **doublings** (log2 of board damage), because sources multiply. The numbers come from `YearTest`, which plays the real game with a bot, so they include leaks, walking, weaknesses and bosses.
 
 ## The budget
-What each source has given in total by that day, with the player on the GDD's target round:
+Average player, 2 x 20 minutes a day, seed 1:
 
-| | Day 1 | Day 7 | Day 30 | Day 90 | Day 180 | Day 365 |
-|---|---|---|---|---|---|---|
-| Round | 40 | 120 | 270 | 490 | 730 | 1100 |
-| Gem level | 2.2 | 5.6 | 10.0 | 16.4 | 23.2 | 33.8 |
-| Gem tier | 0.3 | 1.5 | 2.9 | 4.3 | 5.2 | 6.3 |
-| Board slots | 0.6 | 1.0 | 1.3 | 1.6 | 1.8 | 2.0 |
-| Foundry | 1.2 | 2.6 | 5.1 | 10.7 | 18.0 | 30.1 |
-| Attunement Altar | 1.0 | 2.0 | 2.9 | 7.8 | 12.1 | 17.5 |
-| Architect, slots aside | 0.0 | 0.1 | 0.1 | 0.2 | 0.3 | 0.5 |
-| Gem Cutter | 0.1 | 1.1 | 1.4 | 2.1 | 2.3 | 3.9 |
-| Runes | 0.0 | 0.2 | 1.3 | 2.7 | 3.5 | 4.9 |
-| Research Lab | 0.0 | 0.5 | 1.9 | 3.3 | 6.1 | 10.0 |
-| Core Sanctum | 0.0 | 0.0 | 0.0 | 0.1 | 0.4 | 1.6 |
-| **Together** | **5.4** | **14.7** | **26.9** | **49.1** | **73.0** | **110.5** |
-| Needed | 5.8 | 12.5 | 27.5 | 49.5 | 73.5 | 110.5 |
+| | Day 1 | Day 7 | Day 30 | Day 90 | Day 180 | Day 270 | Day 340 |
+|---|---|---|---|---|---|---|---|
+| Round | 45 | 147 | 435 | 1313 | 2416 | 3634 | 4693 |
+| Gem level | 2.8 | 7.3 | 16.9 | 46.9 | 83.4 | 123.6 | 158.5 |
+| Gem tier | 1.5 | 2.3 | 3.3 | 4.4 | 5.5 | 6.8 | 6.8 |
+| Machine Hall | 0 | 0.4 | 7.1 | 27.1 | 54.5 | 89.3 | 122.3 |
+| Foundry | 1.2 | 2.5 | 8.3 | 28.7 | 55.1 | 81.0 | 103.8 |
+| Attunement Altar | 1.1 | 2.2 | 6.4 | 18.8 | 32.6 | 47.1 | 59.0 |
+| Research Lab | 0 | 0.2 | 0.7 | 1.7 | 2.7 | 3.3 | 4.1 |
+| Runeforge | 0.1 | 0 | 0.7 | 1.4 | 2.0 | 3.0 | 3.4 |
+| Gem Cutter | 0.1 | 0.3 | 1.0 | 1.5 | 1.8 | 2.1 | 2.3 |
+| Architect's Table | 0 | 0 | 0 | 0.2 | 0.3 | 0.4 | 0.6 |
+| Needed | 6.1 | 18.1 | 49.4 | 137.9 | 248.2 | 370.0 | 475.9 |
 
-The Treasury isn't in the sum: it makes Gold, worth 0.8 doublings of income on day 1 and 4.4 by day 365, and the Gold becomes the rows above.
+The rows don't add up to Needed: more slots, special abilities, auras, weaknesses and critical hits aren't listed. The Treasury makes Gold, which shows up in the other rows.
 
-## What each source adds per 10 rounds
-In the stretch leading up to each day. This is the number to watch: late on it has to come to 1.
+## Three players
+Furthest round, one simulated run each. Target is `Balance.TargetRound`.
 
-| | To day 1 | To day 30 | To day 90 | To day 180 | To day 365 |
-|---|---|---|---|---|---|
-| Gem level | 0.55 | 0.28 | 0.29 | 0.29 | 0.29 |
-| Gem tier | 0.08 | 0.09 | 0.06 | 0.04 | 0.03 |
-| Board slots | 0.15 | 0.02 | 0.01 | 0.00 | 0.00 |
-| Foundry | 0.29 | 0.21 | 0.23 | 0.26 | 0.34 |
-| Attunement Altar | 0.25 | 0.06 | 0.22 | 0.23 | 0.16 |
-| Gem Cutter | 0.02 | 0.01 | 0.00 | 0.01 | 0.02 |
-| Runes | 0.00 | 0.06 | 0.09 | 0.05 | 0.07 |
-| Research Lab | 0.00 | 0.08 | 0.06 | 0.06 | 0.15 |
-| Architect and Sanctum | 0.00 | 0.00 | 0.01 | 0.02 | 0.03 |
-| **Together** | **1.35** | **0.79** | **0.98** | **0.95** | **1.07** |
-| Enemy health | 1.44 | 1.00 | 1.00 | 1.00 | 1.00 |
+| Day | 7 | 30 | 90 | 180 | 270 | 340 | 365 | Reaches the last biome (4,400) |
+|---|---|---|---|---|---|---|---|---|
+| Target | 130 | 430 | 1270 | 2500 | 3700 | 4289 | 4500 | day 353 |
+| Average, 2 x 20 min | 147 | 435 | 1313 | 2416 | 3634 | 4693 | | about day 324 |
+| Light, 2 x 5 min on 85% of days | 78 | 279 | 903 | 1885 | 2807 | 3537 | 3857 | not in the first year |
+| Dedicated, 2 x 90 min | 192 | 564 | 1452 | 2517 | | | | |
+
+**Known gap:** playing more pays off only early. The dedicated player is a fifth to a third ahead in the first month or two, but level with the average player from about day 170, because the Moon Dial counts real minutes and carries the late year. The GDD wants them there in 7 to 9 months.
 
 ## Why it's shaped like this
-- **Only Gold can carry the late game.** Gold grows 1.9x per 10 rounds; Dust and Prisms climb steadily. So the uncapped Gold rows have milestones that multiply (that part keeps pace for ever) on top of plain steps (that part carries the first weeks and then fades). Dust and Prism rows give a one-off lift that wears off, which is fine: each new one is the next event.
-- **The Gold rows together must stay under one doubling of power per doubling of Gold.** Above that, power pays for itself and the year collapses into weeks. With the first constants (gem level cost x1.16) the model reached round 1,500 in a month. A row's share is `ln(jump) / (every * ln(cost growth))`; a gem level's is `ln(1.10) / ln(GemLevelCostGrowth)`, now 0.31.
-- **Later nodes bend the curve up.** Masterwork (round 240), Harmony (290) and Perfection (580) open just as enemy health turns purely exponential. Moving one of them by 50 rounds shows for months.
-- **Something new keeps opening.** On this model the longest wait for a node, zone, slot or tier is 18 days, and from month three on about ten waits are longer than the 10 days the GDD asks for. New gem types, trophies and achievements from other areas have to fill those.
-
-## What the model says about players
-From `ForgesYearTest`, buying from the real tables:
-
-| | Day 1 | 7 | 30 | 90 | 180 | 270 | 365 | Round 1,100 |
-|---|---|---|---|---|---|---|---|---|
-| Target | 40 | 120 | 270 | 490 | 730 | 920 | 1100 | day 365 |
-| Average, 40 min a day | 18 | 163 | 283 | 477 | 685 | 881 | 1063 | day 390 |
-| Dedicated, 3 h a day | | | | | | | | day 300 |
-| Light, 10 min a day | | | | | | | | day 480 |
-
-Off target, and known: day 1 is slow (18, not 40) and days 3 to 14 run up to a third ahead. Both hang on how fast the first fusions come, which the model only assumes.
-
-## What it assumes
-It is a paper model. A fight is one comparison of board power with enemy health: no walking, range, armour, weaknesses, leaks or bosses. It also assumes:
-- 45 common kills' worth of Gold a round (`KillsPerRound`), 70 seconds a round, 2x from round 10 and 3x from round 30.
-- Dust from `Balance.Forges.cs`: an elite is worth `1 + g/25`, a captain 5 elites, a boss 15.
-- About 550 Prisms over the year: 1 a stage, 5 a zone, the rest from quests, streaks and achievements.
-- Average tier on the board: 1.5 on day 1, 3.6 on day 30, 4.8 on day 90, 6.5 on day 365.
-- A quarter of all money spent badly or on the Core. Half the board in one element, the rest in two.
-- The board needs half a doubling more than `HealthScale` says. Real fights will move this; if they do, everything shifts by the same amount.
+- **Gold alone must not carry the late game.** A doubling of Gold buys well under a doubling of power. Above one, power pays for itself and the year collapses into weeks.
+- **The Moon Dial closes the gap.** It counts real minutes, and each loop makes every gem stronger for good (`Balance.DialGift`, more per biome reached by `DialPerBiome`). That sets how many rounds a day the late year moves.
+- **The machines are a slow second engine.** Bigger jumps or yields together with Gold run away.
+- **One leak costs a tenth of the Core at most** (`LeakCap`). Without it a single flyer could hold a player on one round for good.
+- **Boards need something under the flyers' roads.** A board built only along the path once stuck at round 3,640, a drone round, for weeks. Automatic placement now keeps some gems there.
 
 ## Tuning it
-Run the model after any change (about 10 seconds):
 ```
-Headless/run.sh ForgesYearTest path     # holds the player on target, prints power less need by day: the quickest guide
-Headless/run.sh ForgesYearTest days     # lets them run free
-Headless/run.sh ForgesYearTest news     # what opens on which day
-Headless/run.sh ForgesYearTest days 90  # 90 minutes a session, two sessions a day
+Headless/run.sh YearTest 365                          # a year, about 40 minutes
+KEEP=/tmp/a Headless/run.sh YearTest 365              # also saves every 50th day
+FROM=/tmp/a_200 Headless/run.sh YearTest 300          # carries on from one
+SPLIT=1 Headless/run.sh YearTest 90 DialGift=0.004    # doublings by source, with a changed number
 ```
-Small changes grow: half a doubling too much on the `path` view ends up two to three times that when running free.
 
 | If | Turn |
 |---|---|
-| The whole year is fast or slow | `Balance.GemLevelCostGrowth` (0.01 moves day 365 by 80 to 90 rounds) |
-| Only the first two weeks | The first step of Foundry `attack` and the element rows (`0.05`), and `GemLevelBaseCost` |
-| Months 2 to 5 | Masterwork and Harmony: the round they open, then the jump (`1.4`) |
-| The last months | Perfection's jump, then Grand Theory in the Research Lab |
-| One forge feels pointless | Its `Curve` steps. Making a row half as strong again adds less than 0.6 of a doubling, whatever its level |
-| Playing more should count for more | `lucky_kills`, `mint`, `stage_purse`, `flawless`: they pay only while playing |
+| The first two months | `EarlyRise`, `EarlyRiseRounds`, `GemLevelCostGrowth` |
+| The middle of the year | `DialGift` |
+| The last months | `DialPerBiome` |
+| Machines feel pointless, or run away | `WorksJump`, `YieldRounds` |
+| Playing more should count for more | Things that pay only while playing: `lucky_kills`, `mint`, `flawless`, or a machine that counts kills |
 
-Prices of later nodes are written as so many rounds of income, or elites' worth of Dust, at the round they open (`Price.Rounds`, `Price.Elites`), so moving an unlock moves its price with it.
+`ForgesYearTest` is an older paper model. Its days are wrong for this structure; it only checks that every source grows and none carries more than half.
 
 ## Caps
 Attack speed counts in full to 2x a gem's own and never passes 4x or 12 shots a second; range counts in full to 1.4x and never passes 2x or 8 tiles; crit chance stops at 100%. They sit in `StatCaps.cs` and apply after every bonus from anywhere, auras included.

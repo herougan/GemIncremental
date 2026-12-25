@@ -32,7 +32,8 @@ static class PlayRulesTest
 	static void Curves()
 	{
 		bool health = true, attack = true;
-		for (int g = 600; g < 40000; g += 137)
+		// Late is from round 900: until then Balance.EarlyRise is still climbing, on purpose.
+		for (int g = 900; g < 40000; g += 137)
 		{
 			// Of what really walks in, not only of the formula.
 			health &= Math.Abs(ddouble.Ratio(WaveComposer.TotalHealth(g + 10), WaveComposer.TotalHealth(g)) / (WaveComposer.SizeOf(g + 10) / WaveComposer.SizeOf(g)) - 2) < 0.01;
