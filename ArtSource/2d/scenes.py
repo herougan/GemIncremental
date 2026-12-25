@@ -491,9 +491,10 @@ def _(S):
     hill = lambda x, y: .55 * math.sin(x * .22 + 1) * min(1, max(0, (y - 14) / 8)) + .055 * max(0, y - 13)
     S.ground(['#5a7a48', '#688a4e', '#4e6c44', '#77955a'], (-60, 60), (-2, 90), 0, 1.7, .10, shape=hill)
     top = shrine(S, 0, 9.4, 0, k=.74); S.core(0, 9.4, top, 0, 2.2, lit=.86); S.mark('core', (0, 9.4, top + 2.05)); S.lamp('#ffc890', 230, (0, 7.4, top + 2.2), .5); S.lamp('#ff90b0', 260, (0, 11, top + 2.4), .5)
-    ring = [('topaz', -1.12, 6.9, 1.0), ('ruby', 1.12, 6.9, 1.0), ('sapphire', -2.35, 7.6, 1.1), ('emerald', 2.35, 7.6, 1.1), ('amethyst', -3.4, 8.9, 1.2), ('phoenix_ruby', 3.4, 8.9, 1.2)]
+    ring = [('topaz', -1.62, 8.28, .92), ('ruby', 1.62, 8.28, .92), ('sapphire', -2.45, 7.2, 1.1), ('emerald', 2.45, 7.2, 1.1), ('amethyst', -3.4, 8.9, 1.2), ('phoenix_ruby', 3.4, 8.9, 1.2)]
     glowc = dict(topaz='#ffd040', ruby='#ff5040', sapphire='#4a90ff', emerald='#40f090', amethyst='#a060ff', phoenix_ruby='#ff7030')
-    for g, x, y, s in ring: S.gem(g, x, y, hill(x, y), x * 6, s, lit=1.05); S.lamp(glowc[g], 18, (x, y - .5, 1.1)); S.mark(g, (x, y, .75))
+    for g, x, y, s in ring:  # the first two stand on the shrine's lowest step, above where the interface puts the logo
+        z = .22 if abs(x) < 2 else hill(x, y); S.gem(g, x, y, z, x * 6, s, lit=1.05); S.lamp(glowc[g], 18, (x, y - .5, z + 1.1)); S.mark(g, (x, y, z + .75))
     r = random.Random(12); F = lambda id, x, y, s=1.4, z=None, **k: S.foe(id, x, y, hill(x, y) if z is None else z, towards(x, y, 0, 8.5) + r.uniform(-8, 8), s, **k)
     # the first rank, close enough to read
     F('tomato_trooper', -4.35, 10.4, 1.7, pose=run()); F('carrot_charger', 4.5, 10.6, 1.75, pose=dict(LegL=(50, 0, 0), LegR=(-46, 0, 0), Body=(10, 0, 0))); F('coin_mimic', -3.05, 12.2, 1.75, pose=dict(LegL=(40, 0, 0), LegR=(-40, 0, 0), Head=(-12, 0, 0))); F('yeti_cub', 3.1, 12.4, 1.8, pose=run(40, 90))
