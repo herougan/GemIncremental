@@ -32,7 +32,7 @@ namespace GemTD
 		{
 			new NodeRow
 			{
-				Id = "harmony", Name = "Harmony", Description = "Every element rises together.", UnlockRound = 290,
+				Id = "harmony", Name = "Harmony", Description = "Every element rises together.", UnlockRound = 180,
 				Text = "+{0} damage of every element", Stat = StatType.Attack,
 				Price = Price.Rounds(10, 1.4), Curve = Curve.Growing(0.02, 10, 1.4),
 			},

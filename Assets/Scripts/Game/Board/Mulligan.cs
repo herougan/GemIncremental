@@ -113,6 +113,9 @@ namespace GemTD
 			Dictionary<string, int> owned = Owned();
 			HashSet<string> wanted = Missing(owned);
 			int best = owned.Keys.Select(id => GemLibrary.TryGet(id, out GemDef def) ? def.Tier : 1).DefaultIfEmpty(1).Max();
+			// Never past what other gifts may bring by now: with only the best gem owned to go by, one lucky fusion
+			// lifts every pick after it, those feed the next fusion, and the last tier is in reach within two weeks.
+			if (Game.Run != null) best = Math.Min(best, Balance.GiftTier(Game.Run.BestRound));
 			int top = best - (firstClear ? 0 : Balance.RepeatPickStepsDown);
 
 			while (into.Count < count && pool.Count > 0)

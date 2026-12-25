@@ -65,6 +65,21 @@ namespace GemTD
 
 		#region Fusion and scrap
 
+		/// <summary>
+		/// Furthest round needed to fuse a gem of tier 1, 2, ... 7: a little ahead of when gifts reach that tier. Fusing
+		/// climbs a tier for every two or three gems, so left alone a player with three gems a day is at the top in a month.
+		/// </summary>
+		public static readonly int[] FusionRounds = { 0, 0, 25, 110, 280, 520, 780 };
+
+		public static bool CanFuseTier(int tier, int bestRound) => bestRound >= FusionRounds[Math.Clamp(tier, 1, MaxTier) - 1];
+
+		/// <summary>The next tier that can't be fused yet, or 0 once all can.</summary>
+		public static int NextFusionTier(int bestRound)
+		{
+			for (int tier = 1; tier <= MaxTier; tier++) if (!CanFuseTier(tier, bestRound)) return tier;
+			return 0;
+		}
+
 		/// <summary>Levels a fusion loses off its best ingredient: one in this many, and never more than the most.</summary>
 		public const int FusionLossOneIn = 20, FusionLossMost = 5;
 

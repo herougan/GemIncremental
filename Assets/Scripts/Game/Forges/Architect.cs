@@ -18,7 +18,7 @@ namespace GemTD
 			{
 				Id = "slots", Name = "Plinths", Description = "Place one more gem on the board.", Currency = CurrencyKind.Prism, MaxLevel = 20,
 				Text = "+{0} board slots", Unit = Unit.Count,
-				Price = Price.List(2, 3, 5, 7, 10, 13, 16, 20, 24, 28, 33, 38, 44, 50, 57, 64, 72, 81, 90, 100), Curve = Curve.Linear(1),
+				Price = Price.List(2, 5, 9, 13, 17, 20, 23, 26, 29, 32, 36, 40, 45, 50, 57, 64, 72, 81, 90, 100), Curve = Curve.Linear(1),
 			},
 			new NodeRow
 			{

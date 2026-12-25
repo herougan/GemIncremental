@@ -75,11 +75,17 @@ namespace GemTD
 			else Defeat();
 		}
 
+		double nextThorn;
+
 		/// <summary>The Sanctum's answer to a leak: everything still on the field loses a share of its full Health.</summary>
 		void ThornPulse()
 		{
+			// Now and then, not at every leak: a share of full Health doesn't care how strong the enemies are, so a
+			// crowd running in together would wipe itself out and no gem would be needed at any round.
+			if (TickManager.Elapsed < nextThorn) return;
 			double share = Game.NodeValue(ForgeId.Sanctum, "thorn_pulse");
 			if (share <= 0 || Phase != RunPhase.Fighting) return;
+			nextThorn = TickManager.Elapsed + Balance.ThornRest;
 			foreach (IEntity entity in EntityManager.GetAllEntities())
 			{
 				if (entity is Monster && !entity.HasLeftField) entity.Hurt(entity.GetStat(StatType.Health) * (ddouble)share);
@@ -336,7 +342,11 @@ namespace GemTD
 		{
 			if (context.Entity is not Monster monster || Phase != RunPhase.Fighting) return;
 			gone.Add(monster);
-			HurtCore((double)monster.GetStat(StatType.Attack));
+			// However thick the walls, a leak always costs a share of them. Otherwise enough Core health and mending
+			// lets a whole round walk past, and rounds are cleared that no gem could win.
+			double attack = (double)monster.GetStat(StatType.Attack);
+			double common = Balance.BaseAttack * (double)Balance.AttackScale(GlobalRound);
+			HurtCore(attack * Math.Max(1, CoreMaxHealth * Balance.LeakShare / common));
 			ThornPulse();
 			Changed?.Invoke();
 		}

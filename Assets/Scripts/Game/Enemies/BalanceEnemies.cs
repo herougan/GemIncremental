@@ -26,6 +26,12 @@ namespace GemTD
 		/// <summary>How much of a slow, freeze, stun or push the big ones shrug off, unless the table says more.</summary>
 		public static double EliteResist = 0.4, BossResist = 0.7;
 
+		/// <summary>
+		/// How much tougher a flyer counts than the same thing on foot: straight over the walls and rocks it spends far less
+		/// time in anyone's range. Counted as equals, the first zone's bats were a wall that held players for weeks.
+		/// </summary>
+		public static double FlightToughness = 2;
+
 		/// <summary>Defence at which a hit is halved, as in Entity.ApplyDamage.</summary>
 		public const double ArmourHalf = 100;
 

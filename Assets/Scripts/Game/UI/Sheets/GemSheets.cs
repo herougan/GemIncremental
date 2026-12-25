@@ -231,6 +231,8 @@ namespace GemTD.UI
 		void Ready()
 		{
 			IReadOnlyList<FusionOption> options = Game.Fusion?.Available();
+			int next = Balance.NextFusionTier(Rewards.BestRound);
+			if (next > 0) Add(Ui.Text($"Tier {next} fusions open at round {Balance.FusionRounds[next - 1]}", "small soft"));
 			if (options == null || options.Count == 0)
 			{
 				Add(Ui.Empty("fuse", "Nothing to fuse yet. See what one more gem would make.", "One away", () => { view = 1; Rebuild(); }));

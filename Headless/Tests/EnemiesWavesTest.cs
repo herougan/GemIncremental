@@ -100,11 +100,11 @@ static class EnemiesWavesTest
 		for (int g = 0; g <= last; g += 7)
 		{
 			ddouble needed = 0, paid = 0;
-			foreach (var fact in WaveComposer.Breakdown(g)) { needed += fact.DamageNeeded * (double)fact.Count; paid += fact.Gold * (double)fact.Count; }
+			foreach (var fact in WaveComposer.Breakdown(g)) { needed += fact.DamageNeeded * (double)fact.Count * (fact.Flying ? Balance.FlightToughness : 1); paid += fact.Gold * (double)fact.Count; }
 			adds &= Math.Abs(ddouble.Ratio(needed, WaveComposer.TotalHealth(g)) - 1) < 1e-6;
 			gold &= Math.Abs(ddouble.Ratio(paid, WaveComposer.TotalGold(g)) - 1) < 1e-6;
 		}
-		T("the groups add up to TotalHealth", adds);
+		T("the groups add up to TotalHealth, flyers counting double", adds);
 		T("the groups add up to TotalGold", gold);
 
 		double worst = 0, turn = 0;

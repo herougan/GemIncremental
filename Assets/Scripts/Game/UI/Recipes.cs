@@ -45,6 +45,7 @@ namespace GemTD.UI
 			List<NearMiss> found = new();
 			foreach (GemDef def in GemLibrary.All)
 			{
+				if (!Balance.CanFuseTier(def.Tier, Rewards.BestRound)) continue;
 				foreach (string[] way in Ways(def))
 				{
 					if (way.Length < 2) continue;
@@ -68,7 +69,7 @@ namespace GemTD.UI
 
 		public static string WhereFrom(GemDef def)
 		{
-			if (Ways(def).Any()) return "Fuse it from " + string.Join(", or from ", Ways(def).Select(Parts));
+			if (Ways(def).Any()) return "Fuse it from " + string.Join(", or from ", Ways(def).Select(Parts)) + (Balance.CanFuseTier(def.Tier, Rewards.BestRound) ? "" : $", once you reach round {Balance.FusionRounds[def.Tier - 1]}");
 			if (def.Source == GemSource.Trophy) return "The trophy for clearing " + (ZoneLibrary.All.FirstOrDefault(z => z.Id == def.TrophyZone)?.Name ?? "its zone");
 			return "From the daily gem, stage picks and goals";
 		}

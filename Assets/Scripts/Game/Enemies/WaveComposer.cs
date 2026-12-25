@@ -114,6 +114,9 @@ namespace GemTD
 			return (health * (1 + shield + regen * secondsUnderFire) + extra) / through / (1 - dodge);
 		}
 
+		/// <summary>What one counts for when a wave is filled: how tough it is, and how little time there is to shoot it.</summary>
+		static double Trouble(EnemyDef def, IReadOnlyList<string> affixes = null) => Toughness(def, affixes) * (def.Flying ? Balance.FlightToughness : 1);
+
 		#endregion Toughness
 
 		#region Composing
@@ -140,7 +143,7 @@ namespace GemTD
 		{
 			EnemyDef lead = Leads(globalRound)[wave];
 			List<string> affixes = RollAffixes(lead, globalRound, ref dice);
-			double each = Toughness(lead, affixes);
+			double each = Trouble(lead, affixes);
 
 			if (!company.TryGetValue(lead.Id, out var with))
 			{
@@ -152,7 +155,7 @@ namespace GemTD
 			EnemyDef other = EnemyLibrary.Get(with.with);
 			int leads = Clamp((int)Math.Round(with.leads * Math.Min(1, size / 10)), 1, Math.Max(1, (int)(size * 0.6 / each)));
 			double left = Math.Max(size - leads * each, size * 0.35);
-			int others = Clamp((int)Math.Round(left / Toughness(other)), Math.Max(2, Balance.WaveMinCount - leads), Balance.WaveMaxCount - leads);
+			int others = Clamp((int)Math.Round(left / Trouble(other)), Math.Max(2, Balance.WaveMinCount - leads), Balance.WaveMaxCount - leads);
 			float span = Span(leads + others);
 			List<WaveSpawn> groups = new() { Group(lead, leads, affixes, span * 0.2f, span * 0.7f) };
 			groups.Add(Group(other, others, null, 0f, span));
@@ -189,8 +192,8 @@ namespace GemTD
 				if (rolled.Count > 0) affixes.Add(rolled[0]);
 			}
 
-			double left = Math.Max(size - Toughness(head, affixes), size * 0.12);
-			int escorts = Clamp((int)Math.Round(left / Toughness(escort)), Balance.WaveMinCount - 1, Balance.WaveMaxCount - 1);
+			double left = Math.Max(size - Trouble(head, affixes), size * 0.12);
+			int escorts = Clamp((int)Math.Round(left / Trouble(escort)), Balance.WaveMinCount - 1, Balance.WaveMaxCount - 1);
 			float span = Span(escorts + 1);
 			// Third in line rather than first, so its company is around it from the start.
 			return new List<WaveSpawn> { Group(head, 1, affixes, span * 0.15f, 0f), Group(escort, escorts, null, 0f, span) };
@@ -202,7 +205,7 @@ namespace GemTD
 			double toughness = 0, gold = 0;
 			foreach (WaveSpawn group in groups)
 			{
-				toughness += group.Count * Toughness(group.Enemy, group.Affixes);
+				toughness += group.Count * Trouble(group.Enemy, group.Affixes);
 				gold += group.Count * group.Enemy.Gold;
 			}
 			foreach (WaveSpawn group in groups)

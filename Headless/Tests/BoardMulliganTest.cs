@@ -88,6 +88,7 @@ static class BoardMulliganTest
 			for (int i = 0; i < 400; i++)
 			{
 				Fresh("t5_0", "t4_3", "t4_4");
+				Game.Run = null; // nobody's progress to hold the picks back
 				GameEvents.RaiseStageCleared(0);
 				if (!first) { mulligan.Pick(0); Bag.Gems.RemoveRange(3, Bag.Gems.Count - 3); GameEvents.RaiseStageCleared(0); }
 				foreach (GemDef def in mulligan.Choices) seen[first][def.Tier] = seen[first].GetValueOrDefault(def.Tier) + 1;
@@ -104,6 +105,7 @@ static class BoardMulliganTest
 		for (int i = 0; i < 600; i++)
 		{
 			Fresh("t5_0", "t4_3", "t4_4");
+			Game.Run = null;
 			GameEvents.RaiseStageCleared(0);
 			fits += mulligan.Choices.Count(c => c.Id == "t4_5");
 			others += mulligan.Choices.Count(c => c.Id == "t4_9");

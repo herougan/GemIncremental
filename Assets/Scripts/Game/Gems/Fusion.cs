@@ -44,9 +44,11 @@ namespace GemTD
 			}
 			foreach (List<GemInstance> same in free.Values) same.Sort(CompareWorth);
 
+			int best = Game.Run?.BestRound ?? int.MaxValue;
 			List<FusionOption> options = new();
 			foreach (var (result, recipe) in Recipes())
 			{
+				if (!Balance.CanFuseTier(result.Tier, best)) continue;
 				if (recipe.Any(id => !free.TryGetValue(id, out List<GemInstance> have) || have.Count < recipe.Count(other => other == id))) continue;
 				options.Add(new FusionOption { Result = result, Slots = recipe.Select(id => free[id].ToList()).ToList() });
 			}

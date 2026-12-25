@@ -20,7 +20,7 @@ namespace GemTD
 			// Enemy attack climbs 1.1x per 10 rounds, slowly enough that this keeps up with a small share of the Gold.
 			new NodeRow
 			{
-				Id = "core_health", Name = "Thicker Walls", Description = "The Core can take more.",
+				Id = "core_health", Name = "Thicker Walls", Description = "The Core can take more, though every leak still costs it a small share.",
 				Text = "+{0} Core health",
 				Price = Price.Grow(10, 1.22), Curve = Curve.Growing(0.1, 25, 1.3),
 			},
@@ -28,13 +28,13 @@ namespace GemTD
 			{
 				Id = "core_regen", Name = "Slow Mending", Description = "The Core heals while it stands.", Currency = CurrencyKind.Dust, UnlockRound = 10, MaxLevel = 40,
 				Text = "{0} of its health back each second",
-				Price = Price.Grow(8, 1.25), Curve = Curve.Linear(0.0005, 10, 0.0025),
+				Price = Price.Grow(8, 1.25), Curve = Curve.Linear(0.0002, 10, 0.0005),
 			},
 			new NodeRow
 			{
 				Id = "thorn_pulse", Name = "Thorn Pulse", Description = "An enemy reaching the Core sets off a blast that hurts all the others.", Currency = CurrencyKind.Dust, UnlockRound = 88, MaxLevel = 30,
 				Text = "{0} of each enemy's health",
-				Price = Price.Elites(10, 1.25), Curve = Curve.Linear(0.01, 10, 0.03),
+				Price = Price.Elites(10, 1.25), Curve = Curve.Linear(0.004, 10, 0.01),
 			},
 			new NodeRow
 			{
