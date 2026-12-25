@@ -110,6 +110,7 @@ namespace GemTD
 			yield return Build("attunement", "In Tune", "forge_attunement", "Buy {0} upgrades at the Attunement Altar", "forge:Attunement", By(2, 8), () => Sells(ForgeId.Attunement, By(2, 8)));
 			yield return Build("treasury", "Money Makes Money", "forge_treasury", weekly ? "Buy {0} upgrades at the Treasury" : "Buy an upgrade at the Treasury", "forge:Treasury", By(1, 4), () => Sells(ForgeId.Treasury, By(1, 4)));
 			yield return Build("sanctum", "Take Heart", "forge_sanctum", weekly ? "Buy {0} upgrades at the Core Sanctum" : "Buy an upgrade at the Core Sanctum", "forge:Sanctum", By(1, 4), () => Sells(ForgeId.Sanctum, By(1, 4)));
+			yield return Build("works", "Grease Monkey", "forge_works", weekly ? "Buy {0} upgrades at the Machine Hall" : "Buy an upgrade at the Machine Hall", "forge:Works", By(1, 4), () => Sells(ForgeId.Works, By(1, 4)));
 			yield return Build("cutter", "A Steady Hand", "forge_gemcutter", weekly ? "Buy {0} upgrades from the Gem Cutter" : "Buy an upgrade from the Gem Cutter", "forge:GemCutter", By(1, 4), () => Sells(ForgeId.GemCutter, By(1, 4)));
 			yield return Build("any_forge", "Regular Customer", "forge", "Buy {0} upgrades at any forge", "forge", By(4, 20), () => Sells(ForgeId.Foundry, By(4, 20)) || Sells(ForgeId.Attunement, By(4, 20)));
 			yield return Build("runes", "The Small Print", "rune", weekly ? "Craft {0} runes" : "Craft a rune", "runes", By(1, 4), () => CanCraft(By(1, 4)));

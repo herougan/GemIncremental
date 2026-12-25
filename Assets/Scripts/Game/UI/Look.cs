@@ -30,10 +30,11 @@ namespace GemTD.UI
 
 		/// <summary>Gold is a currency too, so elements have a name of their own.</summary>
 		public static string Icon(ElementType element) => "element_" + (element switch { ElementType.Toxic => "poison", ElementType.Air => "wind", _ => element.ToString().ToLowerInvariant() });
-		public static string Icon(CurrencyKind kind) => kind.ToString().ToLowerInvariant();
+		/// <summary>"star" is the shape that marks a gem's tier, so the money has a name of its own.</summary>
+		public static string Icon(CurrencyKind kind) => kind == CurrencyKind.Star ? "starlight" : kind.ToString().ToLowerInvariant();
 		public static string Icon(ForgeId forge) => "forge_" + forge.ToString().ToLowerInvariant();
 
-		public static string Name(CurrencyKind kind, bool one = false) => kind == CurrencyKind.Prism && !one ? "prisms" : kind.ToString().ToLowerInvariant();
+		public static string Name(CurrencyKind kind, bool one = false) => kind.ToString().ToLowerInvariant() + (one || kind is CurrencyKind.Gold or CurrencyKind.Dust ? "" : "s");
 
 		/// <summary>Stats a gem sheet shows, in order: icon, name, how to write the value.</summary>
 		public static readonly (StatType Stat, string Icon, string Name, Func<Util.Maths.ddouble, string> Show)[] Stats =

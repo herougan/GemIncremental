@@ -123,6 +123,7 @@ namespace GemTD.UI
 			string text = report.Counted < report.Away ? $"{Fmt.Time(report.Counted)} counted of the {Fmt.Time(report.Away)} you were gone. The Treasury raises that." : $"You were gone for {Fmt.Time(report.Away)}.";
 			VisualElement felt = Ui.Box("card__felt", Ui.Box("line line--center", Ui.Icon("gold", "icon--xl"), Ui.Text(Fmt.Num(report.Gold), "card__big ml8")));
 			if (report.Dust > 0) felt.Add(Ui.Box("line line--center mt8", Ui.Icon("dust", "icon--lg"), Ui.Text(Fmt.Num(report.Dust), "h2 ml8")));
+			if (Game.Works?.Machines.Any(m => m.IsOpen) == true) felt.Add(Ui.Box("line line--center mt8", Ui.Icon("forge_works"), Ui.Text("Your machines kept turning", "ml8")));
 			return Under("offline", Card("While you were away", text, felt, Ui.Btn("Collect", "btn--go btn--wide", () =>
 			{
 				Game.Offline?.Collect();

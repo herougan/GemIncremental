@@ -1,0 +1,89 @@
+using System; using System.Linq;
+using ForgesTests; using GemTD; using Util.Maths; using static ForgesTests.Check;
+
+/// <summary>The Machine Hall: what each machine counts, what a loop brings, and how they drive each other.</summary>
+static class ForgesWorksTest
+{
+	static int Main()
+	{
+		Bench bench = new Bench(true, 0);
+		Works hall = bench.Set.Works;
+		Machine At(MachineId id) => hall[id];
+		double Have(CurrencyKind kind) => (double)Game.Wallet.Get(kind);
+		void Best(int round) => bench.Run.Best = round;
+		EnemyDef plain = EnemyLibrary.All.First(e => e.Role == EnemyRole.Common), elite = EnemyLibrary.All.First(e => e.Role == EnemyRole.Elite), boss = EnemyLibrary.All.First(e => e.Role == EnemyRole.Boss);
+
+		foreach (CurrencyKind kind in new[] { CurrencyKind.Crystal, CurrencyKind.Mile, CurrencyKind.Spark, CurrencyKind.Star }) bench.Wallet.Set(kind, 0);
+		Best(0);
+		hall.Feed(MachineId.Crushinator, 50000);
+		T("a machine that hasn't arrived counts nothing", !At(MachineId.Crushinator).IsOpen && At(MachineId.Crushinator).Loops == 0 && At(MachineId.Crushinator).Progress == 0);
+
+		Best(Balance.CrushRound);
+		GameEvents.RaiseEnemyKilled(plain, default); GameEvents.RaiseEnemyKilled(elite, default); GameEvents.RaiseEnemyKilled(boss, default);
+		T("kills fill the vat, elites and bosses by more", At(MachineId.Crushinator).Progress == 1 + Balance.EliteCrush + Balance.BossCrush, At(MachineId.Crushinator).Progress.ToString());
+		hall.Feed(MachineId.Crushinator, 10000);
+		T("it goes round at 10,000 and keeps the rest", At(MachineId.Crushinator).Loops == 1 && At(MachineId.Crushinator).Progress == 1 + Balance.EliteCrush + Balance.BossCrush);
+
+		Best(Balance.PressRound);
+		hall.Feed(MachineId.Crushinator, 10000 * Balance.PressLoop);
+		T("the Press runs on the Crushinator's loops", At(MachineId.Press).Loops == 1 && Have(CurrencyKind.Crystal) > 0);
+		T("nothing else moved", At(MachineId.Wheel).Loops == 0 && At(MachineId.Bench).Loops == 0 && Have(CurrencyKind.Mile) == 0 && Have(CurrencyKind.Spark) == 0);
+
+		double size = At(MachineId.Crushinator).Size();
+		Node("crush_size").Level = 20;
+		T("a smaller vat goes round on fewer kills", At(MachineId.Crushinator).Size() < size / 3, At(MachineId.Crushinator).Size().ToString());
+		Node("crush_size").Level = 0;
+		ddouble before = At(MachineId.Press).Yield();
+		Best(Balance.PressRound + 400);
+		T("a loop further on brings more", At(MachineId.Press).Yield() > before * (ddouble)2);
+
+		// The bench: a level is a level, however many are bought at a time.
+		GemInstance gem = bench.Gem("ruby", 5, 5);
+		double taught = At(MachineId.Bench).Progress;
+		gem.Level = 6; GameEvents.RaiseGemLevelled(gem);
+		double one = At(MachineId.Bench).Progress - taught;
+		gem.Level = 26; GameEvents.RaiseGemLevelled(gem);
+		T("the Bench learns from every level, one at a time or twenty", one == 1 && At(MachineId.Bench).Progress - taught == 21, $"{one} then {At(MachineId.Bench).Progress - taught}");
+		bench.Wallet.Set(CurrencyKind.Gold, new ddouble(1, 30));
+		TowerDefence.Manager.TickManager.Step(0.02f);
+		taught = At(MachineId.Bench).Progress;
+		ForgeNode attack = bench.Set.Foundry.Nodes.First(n => n.Id == "attack");
+		bench.Set.Foundry.Buy(attack, 3); bench.Set.Foundry.Buy(attack, 4);
+		T("and from what is bought at a forge", At(MachineId.Bench).Progress - taught == 7, (At(MachineId.Bench).Progress - taught).ToString());
+
+		// The dial turns the others over.
+		Best(Balance.DialRound);
+		double crush = At(MachineId.Crushinator).Loops, wheel = At(MachineId.Wheel).Loops, lessons = At(MachineId.Bench).Loops;
+		hall.Minutes(Balance.DialLoop);
+		T("the Dial's hour turns every machine before it once", At(MachineId.Crushinator).Loops == crush + 1 && At(MachineId.Wheel).Loops == wheel + 1 && At(MachineId.Bench).Loops == lessons + 1);
+
+		Best(Balance.OrreryRound);
+		hall.Feed(MachineId.Wheel, Balance.WheelLoop * Balance.OrreryLoop);
+		T("the Orrery counts the others' loops", At(MachineId.Orrery).Loops == 1 && Have(CurrencyKind.Star) > 0, At(MachineId.Orrery).Loops.ToString());
+
+		// Away and back, and across a save.
+		double dial = At(MachineId.Dial).Loops * Balance.DialLoop + At(MachineId.Dial).Progress;
+		At(MachineId.Crushinator).PerMinute = 500; crush = At(MachineId.Crushinator).Loops * 10000 + At(MachineId.Crushinator).Progress;
+		hall.Away(0, 30);
+		T("the Dial counts real minutes away, the rest only what's paid", At(MachineId.Dial).Loops * Balance.DialLoop + At(MachineId.Dial).Progress == dial + 30 && At(MachineId.Crushinator).Loops * 10000 + At(MachineId.Crushinator).Progress >= crush);
+		At(MachineId.Crushinator).Progress = 0; crush = At(MachineId.Crushinator).Loops;
+		hall.Away(10, 10);
+		T("time away goes on at the pace there was", At(MachineId.Crushinator).Progress == 5000 && At(MachineId.Crushinator).Loops == crush, At(MachineId.Crushinator).Progress.ToString());
+		Node("press_power").Level = 7;
+		string saved = hall.Save();
+		Works other = new Works(); other.Load(saved);
+		T("a save keeps levels, loops and the part count", other.Save() == saved && other[MachineId.Crushinator].Progress == 5000 && other.Nodes.First(n => n.Id == "press_power").Level == 7);
+		other.Load("{\"Machines\":[{\"Id\":\"Crushinator\",\"Progress\":-5,\"Loops\":1e999},{\"Id\":\"Gone\",\"Loops\":3}]}");
+		T("a damaged one is made sane", other.Machines.All(m => double.IsFinite(m.Progress) && m.Progress >= 0 && double.IsFinite(m.Loops)));
+		other.Load(null);
+		T("an old save, from before the hall, starts empty", other.Machines.All(m => m.Loops == 0 && m.Progress == 0));
+
+		// Two machines may never feed each other for ever, whatever the sizes come to.
+		foreach (ForgeNode node in hall.Nodes) node.Level = node.MaxLevel > 0 ? node.MaxLevel : 500;
+		hall.Feed(MachineId.Crushinator, 1e12); hall.Away(1e6, 1e6);
+		T("everything at its fullest stays finite", hall.Machines.All(m => double.IsFinite(m.Loops)) && Big.Log(Game.Wallet.Get(CurrencyKind.Crystal)) < 1e6);
+		return Bad;
+
+		ForgeNode Node(string id) => hall.Nodes.First(n => n.Id == id);
+	}
+}

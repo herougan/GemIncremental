@@ -189,6 +189,7 @@ static class MetaYearTest
 		Forge(ForgeId.Treasury, 1 + g * 0.24);
 		Forge(ForgeId.Sanctum, 1 + g * 0.4);
 		Forge(ForgeId.GemCutter, g * 0.35);
+		if (g >= Balance.PressRound) Forge(ForgeId.Works, g * 0.6);
 		Forge(ForgeId.Research, 1 + day * 0.35);
 		Forge(ForgeId.Runeforge, g * 0.12);
 		Forge(ForgeId.Architect, Math.Sqrt((double)Game.Wallet.Get(CurrencyKind.Prism)) * 1.5);

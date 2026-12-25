@@ -149,7 +149,7 @@ static class UiFlowTest
 
 	static void ForgesAndRunes()
 	{
-		Boot(); UiSim.Click(Buttons().First(b => Has("Forges", b))); T("eight forges", Buttons(ui.Sheet.Root).Count(b => b.ClassListContains("tile")) == 8); Tap("Foundry"); T("a forge opens with a way back", Has("Heavier Facets") && UiSim.Shown(ui.Sheet.Root.Q(null, "sheet__back")));
+		Boot(); UiSim.Click(Buttons().First(b => Has("Forges", b))); T("nine forges", Buttons(ui.Sheet.Root).Count(b => b.ClassListContains("tile")) == 9); Tap("Foundry"); T("a forge opens with a way back", Has("Heavier Facets") && UiSim.Shown(ui.Sheet.Root.Q(null, "sheet__back")));
 		NodeRow row = UiSim.Everything(ui.Sheet.Root).OfType<NodeRow>().First(); UiSim.Click(row.Q<CostButton>()); T("buying one level", Fake.Log.Contains("buy Foundry attack 1")); T("shows in the same row", row.panel != null && Has("Now +26% attack", row), UiSim.Texts(row));
 		Tap("x10"); UiSim.Click(row.Q<CostButton>()); T("and ten", Fake.Log.Contains("buy Foundry attack 10"));
 		Fake.Wallet.Have[CurrencyKind.Gold] = 10; Fake.Wallet.Add(CurrencyKind.Gold, 0); ui.Flush(); Fake.Log.Clear(); UiSim.Click(row.Q<CostButton>()); T("without the money it buys nothing and says so", Fake.Log.Count == 0 && Has("more gold")); T("and isn't painted as if it could", !row.Q<CostButton>().ClassListContains("btn--go"));

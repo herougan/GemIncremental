@@ -6,7 +6,7 @@ namespace ForgesTests
 {
 	class FakeWallet : IWallet
 	{
-		readonly Dictionary<CurrencyKind, ddouble> have = new() { [CurrencyKind.Gold] = 0, [CurrencyKind.Dust] = 0, [CurrencyKind.Prism] = 0 };
+		readonly Dictionary<CurrencyKind, ddouble> have = new() { [CurrencyKind.Gold] = 0, [CurrencyKind.Dust] = 0, [CurrencyKind.Prism] = 0, [CurrencyKind.Crystal] = 0, [CurrencyKind.Mile] = 0, [CurrencyKind.Spark] = 0, [CurrencyKind.Star] = 0 };
 		public ddouble Get(CurrencyKind kind) => have[kind];
 		public void Set(CurrencyKind kind, ddouble amount) => have[kind] = amount;
 		public bool CanAfford(CurrencyKind kind, ddouble amount) => Big.AtLeast(have[kind], amount);

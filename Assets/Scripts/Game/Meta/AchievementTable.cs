@@ -78,7 +78,7 @@ namespace GemTD
 			#region Fighting
 
 			rows.AddRange(Family("kills", "kills", "Defeat {0} enemies", "kill",
-				(100, "Good Riddance", 1, 0), (5000, "Crowd Control", 1, 0), (75000, "A Quiet Neighbourhood", 1, 0), (800000, "Traffic Calming", 2, 5), (1250000, "Is Anyone Left?", 4, 6)));
+				(100, "Good Riddance", 1, 0), (5000, "Crowd Control", 1, 0), (75000, "A Quiet Neighbourhood", 1, 0), (730000, "Traffic Calming", 2, 5), (1250000, "Is Anyone Left?", 4, 6)));
 			rows.AddRange(Family("elites", "kills:Elite", "Defeat {0} elites", "elite",
 				(10, "Punching Up", 1, 0), (1000, "The Bigger They Are", 1, 4), (20000, "The Harder They Fall", 3, 0)));
 			rows.AddRange(Family("bosses", "kills:Boss", "Defeat {0} zone bosses", "boss",
@@ -123,6 +123,7 @@ namespace GemTD
 				(ForgeId.Runeforge, "forge_runeforge", "the Runeforge, runes included", 30, "Read the Runes", 250, "Fluent in Ancient"),
 				(ForgeId.Research, "forge_research", "the Research Lab", 10, "Hypothesis", 100, "Peer Pressure"),
 				(ForgeId.Sanctum, "forge_sanctum", "the Core Sanctum", 40, "Hard-Hearted", 400, "Heart of Stone"),
+				(ForgeId.Works, "forge_works", "the Machine Hall", 40, "Some Assembly Required", 2500, "Well Oiled"),
 			};
 			foreach (var forge in forges)
 			{

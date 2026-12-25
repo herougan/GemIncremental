@@ -14,7 +14,8 @@ namespace GemTD
 
 	#region Money
 
-	public enum CurrencyKind { Gold, Dust, Prism }
+	/// <summary>The first three are money; the rest are what the machines of the Machine Hall make, and only spent there.</summary>
+	public enum CurrencyKind { Gold, Dust, Prism, Crystal, Mile, Spark, Star }
 
 	public interface IWallet
 	{
@@ -192,7 +193,7 @@ namespace GemTD
 
 	#region Forges
 
-	public enum ForgeId { Foundry, Attunement, Architect, GemCutter, Treasury, Runeforge, Research, Sanctum }
+	public enum ForgeId { Foundry, Attunement, Architect, GemCutter, Treasury, Runeforge, Research, Sanctum, Works }
 
 	/// <summary>One upgradable line in a forge.</summary>
 	public class ForgeNode
@@ -312,6 +313,16 @@ namespace GemTD
 		TimeSpan TimeLeft(ResearchProject project);
 	}
 
+	/// <summary>The machine hall: see Works.</summary>
+	public interface IWorks : IForge
+	{
+		IReadOnlyList<Machine> Machines { get; }
+		/// <summary>Real time with the game open, in minutes.</summary>
+		void Minutes(double minutes);
+		/// <summary>Time away, in minutes of play it's worth and in all.</summary>
+		void Away(double paidMinutes, double allMinutes);
+	}
+
 	#endregion Forges
 
 	#region Meta
@@ -377,6 +388,8 @@ namespace GemTD
 		public TimeSpan Counted;
 		public ddouble Gold;
 		public ddouble Dust;
+		/// <summary>Minutes of play the time away is worth, which is what the machines go on for.</summary>
+		public double Minutes;
 	}
 
 	public interface IOffline
@@ -438,6 +451,7 @@ namespace GemTD
 		public static IRuneforge Runeforge;
 		public static IGemCutter GemCutter;
 		public static IResearchLab Research;
+		public static IWorks Works;
 		public static IQuests Quests;
 		public static IAchievements Achievements;
 		public static IDailyGem Daily;
@@ -462,7 +476,7 @@ namespace GemTD
 		public static void Reset()
 		{
 			Wallet = null; Inventory = null; Levels = null; Fusion = null; Board = null; Run = null; Mulligan = null;
-			Forges.Clear(); Runeforge = null; GemCutter = null; Research = null; Quests = null; Achievements = null; Daily = null;
+			Forges.Clear(); Runeforge = null; GemCutter = null; Research = null; Works = null; Quests = null; Achievements = null; Daily = null;
 			Offline = null; Compendium = null; Save = null; Audio = null;
 			EnemyField.Reset();
 			GameEvents.Clear();

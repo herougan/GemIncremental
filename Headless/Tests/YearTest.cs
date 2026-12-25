@@ -158,7 +158,7 @@ static class YearTest
 			roundField.SetValue(run, next);
 			int g = farm * Balance.RoundsPerStage + next;
 			GameEvents.RaiseRoundStarted(g);
-			Game.Wallet.Add(CurrencyKind.Gold, WaveComposer.TotalGold(g) * (1 + Game.NodeValue(ForgeId.Treasury, "gold_gain")));
+			Game.Wallet.Add(CurrencyKind.Gold, WaveComposer.TotalGold(g) * Balance.GoldGain);
 			for (int wave = 0; wave < Balance.WavesPerRound; wave++)
 				foreach (WaveSpawn group in WaveComposer.Compose(g, wave)) for (int i = 0; i < group.Count; i++) GameEvents.RaiseEnemyKilled(group.Enemy, default);
 			GameEvents.RaiseRoundCleared(g);

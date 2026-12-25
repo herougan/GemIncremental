@@ -102,6 +102,7 @@ namespace TowerDefence.Entity.Monster
 			Vector3 moved = transform.position - before;
 			float distance = moved.magnitude;
 			Walked += distance;
+			TilesWalked += distance;
 			if (distance > 1e-5f) Heading = moved / distance;
 
 			swayOffset = Sway == 0f ? Vector3.zero : new Vector3(Heading.z, 0f, -Heading.x) * Sway;
@@ -149,6 +150,8 @@ namespace TowerDefence.Entity.Monster
 		public Vector3 Heading { get; private set; } = Vector3.forward;
 		/// <summary>Tiles covered so far, for animation.</summary>
 		public float Walked { get; private set; }
+		/// <summary>By every enemy there has been, since the program started. What the Wayfarer's Wheel turns on.</summary>
+		public static double TilesWalked { get; private set; }
 
 		/// <summary>Consumes the whole distance across as many Nodes as it covers, rather than capping at one Node per tick - otherwise a fast Monster or a low tick rate could stall against a Node it should have already passed.</summary>
 		void Walk(float remaining)

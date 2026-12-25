@@ -98,7 +98,7 @@ static class PlayRulesTest
 				if (wrong != null) Fault($"{where}: {wrong}");
 			}
 		}
-		T("every upgrade of the eight forges changes what it says, at once, for gems already placed", Faults.Count == 0, Faults.Count == 0 ? $"{tried} upgrades" : FaultList);
+		T("every upgrade of the nine forges changes what it says, at once, for gems already placed", Faults.Count == 0, Faults.Count == 0 ? $"{tried} upgrades" : FaultList);
 
 		// One gem type, and one gem.
 		GemInstance ruby = Game.Inventory.OnBoard.First(g => g.DefId == "ruby");

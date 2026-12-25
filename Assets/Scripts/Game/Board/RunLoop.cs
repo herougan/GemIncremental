@@ -259,7 +259,7 @@ namespace GemTD
 			if (!farming && GlobalRound < BestRound - Balance.SweepMargin)
 			{
 				Sweeping = true;
-				Game.Wallet?.Add(CurrencyKind.Gold, WaveComposer.TotalGold(GlobalRound) * (ddouble)(1 + Game.NodeValue(ForgeId.Treasury, "gold_gain")));
+				Game.Wallet?.Add(CurrencyKind.Gold, WaveComposer.TotalGold(GlobalRound) * (ddouble)Balance.GoldGain);
 				NextRound();
 				timer = Balance.SweepSeconds;
 				Changed?.Invoke();
@@ -376,7 +376,7 @@ namespace GemTD
 			if (context.Entity is not Monster monster || Phase == RunPhase.Idle) return;
 			gone.Add(monster);
 			// Bounties pays it out; this only measures. Same bonus, so the rate is what lands in the wallet.
-			recentGold += monster.GetStat(StatType.Reward) * (ddouble)(1 + Game.NodeValue(ForgeId.Treasury, "gold_gain"));
+			recentGold += monster.GetStat(StatType.Reward) * (ddouble)Balance.GoldGain;
 		}
 
 		void OnReached(TriggerContext context)

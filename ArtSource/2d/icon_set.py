@@ -116,6 +116,96 @@ def _(p):
     p.fill(poly([(11, 2.4), (6.3, 14.6), (4.4, 18.6)]), 0, col='#FFFFFF')
 
 
+@icon('crystal', coloured=True)
+def _(p):
+    for pts, a, b in (([(5.2, 9.4), (8.2, 12.8), (9.4, 21.6), (4.4, 19.2), (2.2, 13.2)], '#B6F7E4', '#2FB59B'), ([(18.9, 7.8), (21.8, 11.6), (19.8, 19), (14.8, 21.6), (15.9, 11.4)], '#8CEBD4', '#1F9C88')):
+        p.fill(poly(pts), .85, col='#0C5A52'); p.shade(poly(pts), [a, b], (4, 8), (16, 22))
+    big = [(12, 1.8), (16.6, 7), (15.2, 21.8), (8.8, 21.8), (7.4, 7)]
+    p.fill(poly(big), .85, col='#0C5A52'); p.shade(poly(big), ['#E9FFF8', '#7BEBD0', '#36C2A6'], (8, 3), (15, 21))
+    p.fill(poly([(12, 1.8), (12, 21.8), (8.8, 21.8), (7.4, 7)]), 0, col='#D9FFF4'); p.fill(poly([(7.4, 7), (12, 9), (16.6, 7), (12, 1.8)]), 0, col='#F6FFFC')
+
+
+@icon('mile', coloured=True)
+def _(p):
+    # a milestone, with the road going by
+    p.fill(poly([(1.5, 22.3), (22.5, 22.3), (19.5, 17.6), (4.5, 17.6)]), .3, col='#6B8F3A')
+    stone = 'M5.400 20.400V9.500A6.600 7.300 0 0 1 18.600 9.500V20.400Z'
+    p.fill(stone, .85, col='#5B4636'); p.shade(stone, ['#F6E6CB', '#D8BD95', '#B4946B'], (7, 3), (17, 21))
+    p.line('M9.500 8.300L12 5.900L14.500 8.300M12 6.400V11.600', 1.7, col='#8A5A2B')
+    p.line('M8.700 14.800H15.300M9.700 17.600H14.300', 1.3, col='#A97C4B')
+
+
+@icon('spark', coloured=True)
+def _(p):
+    p.fill(BOLT, 1.1, col='#A34A00'); p.shade(BOLT, ['#FFF7B5', '#FFD23C', '#FF9D1E'], (10, 2), (12, 22))
+    p.fill(poly([(13.4, 4.3), (7.1, 12.2), (9.6, 12.2)]), .1, col='#FFFDE8')
+    for x, y, r in ((20.2, 4.6, 2.6), (3.6, 19, 2.3)): p.fill(spark(x, y, r, .45), .4, col='#A34A00'); p.fill(spark(x, y, r, .45), 0, col='#FFE98A')
+
+
+@icon('starlight', coloured=True)
+def _(p):
+    s5 = star(5, 12, 12.6, 10.4, 4.9)
+    p.fill(s5, 1.1, col='#3A2A78'); p.shade(s5, ['#FBF3FF', '#C9B4FF', '#8E72F0'], (7, 4), (17, 21))
+    for i in range(5):
+        t = math.radians(72 * i); u = math.radians(72 * i + 36)
+        p.fill(poly([(12, 12.6), (12 + 10.4 * math.sin(t), 12.6 - 10.4 * math.cos(t)), (12 + 4.9 * math.sin(u), 12.6 - 4.9 * math.cos(u))]), 0, col=('#7F63E3', '#6C50CF', '#7F63E3', '#A88EFA', '#E6DAFF')[i])
+
+
+# ------------------------------------------------------------ machines
+
+def gear(x, y, r, teeth=8, hole=.36, depth=.2):
+    body = disc(x, y, r * (1 - depth))
+    for i in range(teeth): body = join(body, move(box(x - r * .17, y - r, r * .34, r * .5, .3), turn=360 * i / teeth, about=(x, y)))
+    return minus(body, disc(x, y, r * hole)) if hole else body
+
+
+@icon('forge_works')
+def _(p):
+    p.fill(gear(9.3, 9.6, 8.1)); p.half(gear(18.1, 17.6, 5.2, 7), .5)
+
+
+@icon('machine_crushinator')
+def _(p):
+    # two toothed rollers over a vat, with a slime going in
+    p.fill('M8.200 6.200C8.200 3.400 9.700 1.700 12 1.700C14.300 1.700 15.800 3.400 15.800 6.200Z')
+    p.half(gear(6.9, 11.2, 4.7, 8, .3)); p.half(gear(17.1, 11.2, 4.7, 8, .3))
+    p.fill('M3 17H21L19.200 22.300H4.800Z')
+
+
+@icon('machine_press')
+def _(p):
+    p.fill(box(10.7, 1.5, 2.6, 7)); p.fill(box(6.6, 1.5, 10.8, 2.2)); p.fill(box(5.5, 8, 13, 3))
+    p.half(poly([(12, 12.2), (15.6, 14.8), (12, 18.6), (8.4, 14.8)]))
+    p.fill(box(3, 19.6, 18, 2.8)); p.fill(box(2.8, 5, 1.9, 15)); p.fill(box(19.3, 5, 1.9, 15))
+
+
+@icon('machine_wheel')
+def _(p):
+    p.line(disc(12, 12, 9.1), 2.7)
+    for i in range(4): p.line(move('M12 4.200V19.800', turn=45 * i), 1.5)
+    p.fill(disc(12, 12, 2.7))
+
+
+@icon('machine_bench')
+def _(p):
+    p.fill(box(1.8, 13, 20.4, 3)); p.fill(box(4, 15.5, 2.6, 6.700)); p.fill(box(17.4, 15.5, 2.6, 6.700))
+    p.half(move(box(10.9, 4.6, 2.2, 8.2, .2), turn=38, about=(12, 10)))
+    p.fill(move(box(7.9, 2.2, 8.2, 3.9, .4), turn=38, about=(12, 10)))
+
+
+@icon('machine_dial')
+def _(p):
+    p.line(disc(12, 12, 9.5), 2)
+    p.fill(move(MOON, -.4, .3, .55)); p.half(spark(15.6, 8.4, 2.5, .45))
+
+
+@icon('machine_orrery')
+def _(p):
+    p.fill(disc(12, 12, 3.6))
+    p.line(move(arc(12, 12, 10, 0, 359.900, 4.2), turn=-28), 1.4); p.line(move(arc(12, 12, 10, 0, 359.900, 4.2), turn=32), 1.4)
+    p.fill(disc(20.4, 8.2, 2)); p.half(disc(3.9, 8, 1.7))
+
+
 # ------------------------------------------------------------ elements
 
 @icon('element_fire')

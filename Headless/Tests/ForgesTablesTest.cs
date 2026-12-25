@@ -11,9 +11,9 @@ static class ForgesTablesTest
 		List<(Player.Forge forge, ForgeNode node)> all = bench.Set.All.SelectMany(f => f.Nodes.Select(n => ((Player.Forge)f, n))).ToList();
 		foreach (GemDef gem in GemLibrary.All) all.Add((bench.Set.GemCutter, bench.Set.GemCutter.MasteryOf(gem.Id)));
 
-		T("eight forges are installed", Game.Forges.Count == 8 && Enum.GetValues(typeof(ForgeId)).Cast<ForgeId>().All(id => Game.Forges[id].Id == id));
+		T("nine forges are installed", Game.Forges.Count == 9 && Enum.GetValues(typeof(ForgeId)).Cast<ForgeId>().All(id => Game.Forges[id].Id == id));
 		foreach (Player.Forge forge in bench.Set.All)
-			T($"{forge.Name} has 4 to 14 nodes, not counting gem types", forge.Nodes.Count >= 4 && forge.Nodes.Count <= 14, forge.Nodes.Count.ToString());
+			T($"{forge.Name} has 4 to 14 nodes, or 20 if it shows one machine at a time, not counting gem types", forge.Nodes.Count >= 4 && forge.Nodes.Count <= (forge is Works ? 20 : 14), forge.Nodes.Count.ToString());
 
 		var agreed = new Dictionary<ForgeId, string[]>
 		{
@@ -58,7 +58,7 @@ static class ForgesTablesTest
 		Bench start = new Bench(false, 0);
 		start.Gem("ruby", 1, 1);
 		double Purse(CurrencyKind kind) => kind == CurrencyKind.Gold ? Balance.StartingGold : kind == CurrencyKind.Dust ? 40 : 4;
-		foreach (Player.Forge forge in start.Set.All)
+		foreach (Player.Forge forge in start.Set.All.Where(f => f.Id != ForgeId.Works)) // its first machine arrives a little later
 			T($"{forge.Name} has something to buy in the first session", forge.Nodes.Any(n => forge.IsUnlocked(n) && (double)forge.Cost(n) <= Purse(n.Currency)));
 
 		foreach (Player.Forge forge in start.Set.All) Console.WriteLine($"  {forge.Name}: {string.Join(", ", forge.Nodes.Select(n => $"{n.Id}{(n.UnlockRound > 0 ? "@" + n.UnlockRound : "")}"))}");

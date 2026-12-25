@@ -50,6 +50,7 @@ namespace GemTD
 		{
 			if (save == null || !save.IsReady) return;
 			offline.Tick();
+			Game.Works?.Minutes(seconds / 60);
 			Tally.Look();
 			quests.Tick();
 			achievements.Tick();

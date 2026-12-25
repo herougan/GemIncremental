@@ -34,7 +34,7 @@ namespace GemTD
 		{
 			if (ctx.Entity is not Monster) return;
 			ddouble reward = ctx.Entity.GetStat(StatType.Reward);
-			if (reward > 0) wallet.Add(CurrencyKind.Gold, reward * (1 + Game.NodeValue(ForgeId.Treasury, "gold_gain")));
+			if (reward > 0) wallet.Add(CurrencyKind.Gold, reward * Balance.GoldGain);
 		}
 
 		void PayDust(EnemyDef def)

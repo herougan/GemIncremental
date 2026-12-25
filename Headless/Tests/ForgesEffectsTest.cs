@@ -283,7 +283,7 @@ static class ForgesEffectsTest
 	static void Saving()
 	{
 		Bench b = new Bench(); FakeSave save = new FakeSave(); Game.Save = save; Bench.Tick(); Bench.Tick();
-		T("each forge joins the save once, under its own key", save.Parts.Count == 8 && save.Parts.Select(p => p.SaveKey).Distinct().Count() == 8);
+		T("each forge joins the save once, under its own key", save.Parts.Count == 9 && save.Parts.Select(p => p.SaveKey).Distinct().Count() == 9);
 		b.Gem("ruby"); b.Gem("opal");
 		foreach (Player.Forge forge in b.Set.All) foreach (ForgeNode node in forge.Nodes.ToList()) if (forge != b.Set.Research) forge.Buy(node, node.MaxLevel == 1 ? 1 : 2);
 		b.Set.GemCutter.Buy(b.Set.GemCutter.MasteryOf("opal"), 12); b.Set.GemCutter.Pin("opal", true);

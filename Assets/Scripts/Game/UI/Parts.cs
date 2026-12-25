@@ -218,6 +218,7 @@ namespace GemTD.UI
 
 		static readonly (string, string)[] Hints =
 		{
+			("crush_", "machine_crushinator"), ("press_", "machine_press"), ("wheel_", "machine_wheel"), ("bench_", "machine_bench"), ("dial_", "machine_dial"), ("orrery_", "machine_orrery"), ("star_", "machine_orrery"),
 			("speed", "attack_speed"), ("crit_d", "crit_damage"), ("crit", "crit"), ("range", "range"), ("attack", "attack"), ("slot", "slot"), ("storage", "storage"), ("rock", "rock"), ("stone", "rock"),
 			("core", "core"), ("rune", "rune"), ("gold", "gold"), ("dust", "dust"), ("offline", "offline"), ("mulligan", "gem"), ("fus", "fuse"), ("socket", "rune"),
 		};

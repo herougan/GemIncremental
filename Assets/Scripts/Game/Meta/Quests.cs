@@ -53,9 +53,11 @@ namespace GemTD
 		public void Tick()
 		{
 			int day = calendar.Day, week = calendar.Week;
+			// Everything owed is paid before anything new is picked: a week's gem must not be the one today's quest asks for.
+			if (days.IsFree(day)) PayFinished(daily);
+			if (weeks.IsFree(week)) PayFinished(weekly);
 			if (days.IsFree(day))
 			{
-				PayFinished(daily);
 				tally.Add("days");
 				Pick(daily, QuestTable.Daily, $"day {day}", 1, kind => QuestTable.DailyRewards(kind, day), day);
 				dailyGoals = daily.ConvertAll(s => s.Goal);
@@ -64,7 +66,6 @@ namespace GemTD
 			}
 			if (weeks.IsFree(week))
 			{
-				PayFinished(weekly);
 				int left = 7 - calendar.DayOfWeek;
 				// Whoever starts on a Saturday gets a weekend's worth, not a week's.
 				Pick(weekly, QuestTable.Weekly, $"week {week}", Math.Max(0.3, left / 7.0), QuestTable.WeeklyRewards, left);

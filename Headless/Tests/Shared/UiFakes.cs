@@ -85,7 +85,7 @@ namespace UiFakes
 
 	public class Wallet : IWallet
 	{
-		public readonly Dictionary<CurrencyKind, ddouble> Have = new() { [CurrencyKind.Gold] = 0, [CurrencyKind.Dust] = 0, [CurrencyKind.Prism] = 0 };
+		public readonly Dictionary<CurrencyKind, ddouble> Have = new() { [CurrencyKind.Gold] = 0, [CurrencyKind.Dust] = 0, [CurrencyKind.Prism] = 0, [CurrencyKind.Crystal] = 0, [CurrencyKind.Mile] = 0, [CurrencyKind.Spark] = 0, [CurrencyKind.Star] = 0 };
 		public event Action<CurrencyKind> Changed;
 		public ddouble Get(CurrencyKind kind) => Have[kind]; public bool CanAfford(CurrencyKind kind, ddouble amount) => Have[kind] >= amount;
 		public void Add(CurrencyKind kind, ddouble amount) { Have[kind] += amount; Changed?.Invoke(kind); }
@@ -194,7 +194,7 @@ namespace UiFakes
 
 	public class Forge : IForge
 	{
-		static readonly Dictionary<ForgeId, (string, string, string)> Names = new() { [ForgeId.Foundry] = ("Foundry", "Makes every gem better", "attack,attack_speed,crit_chance,crit_damage,range"), [ForgeId.Attunement] = ("Attunement Altar", "One element at a time", "fire,ice,nature,electric,dark"), [ForgeId.Architect] = ("Architect's Table", "Room for more", "slots,storage,rocks,mulligan_choices,cornerstone"), [ForgeId.GemCutter] = ("Gem Cutter", "Master one gem at a time", "lineage"), [ForgeId.Treasury] = ("Treasury", "More from everything", "gold,offline_rate,dust"), [ForgeId.Runeforge] = ("Runeforge", "Strike a rune, set it in a gem", "rune_capacity,rune_luck"), [ForgeId.Research] = ("Research Lab", "Good things take time", "attack_theory,core_theory,fusion_theory,gold_theory"), [ForgeId.Sanctum] = ("Core Sanctum", "Keeps the Core standing", "core_health,core_mend,thorns") };
+		static readonly Dictionary<ForgeId, (string, string, string)> Names = new() { [ForgeId.Foundry] = ("Foundry", "Makes every gem better", "attack,attack_speed,crit_chance,crit_damage,range"), [ForgeId.Attunement] = ("Attunement Altar", "One element at a time", "fire,ice,nature,electric,dark"), [ForgeId.Architect] = ("Architect's Table", "Room for more", "slots,storage,rocks,mulligan_choices,cornerstone"), [ForgeId.GemCutter] = ("Gem Cutter", "Master one gem at a time", "lineage"), [ForgeId.Treasury] = ("Treasury", "More from everything", "gold,offline_rate,dust"), [ForgeId.Runeforge] = ("Runeforge", "Strike a rune, set it in a gem", "rune_capacity,rune_luck"), [ForgeId.Research] = ("Research Lab", "Good things take time", "attack_theory,core_theory,fusion_theory,gold_theory"), [ForgeId.Sanctum] = ("Core Sanctum", "Keeps the Core standing", "core_health,core_mend,thorns"), [ForgeId.Works] = ("Machine Hall", "Every loop counts", "crush_size,press_power") };
 		static readonly Dictionary<string, (string, string)> Lines = new() { ["attack"] = ("Heavier Facets", "attack"), ["attack_speed"] = ("Quick Settings", "attack speed"), ["crit_chance"] = ("Keen Edges", "crit chance"), ["crit_damage"] = ("Deep Cuts", "crit damage"), ["range"] = ("Clear Sight", "range"), ["slots"] = ("Plinths", "board slots"), ["storage"] = ("Cabinets", "storage"), ["rocks"] = ("Quarry", "rocks"), ["mulligan_choices"] = ("Wider Tray", "gems to pick from"), ["cornerstone"] = ("Cornerstones", "attack beside a rock") };
 		public Forge(ForgeId id) { Id = id; Name = Names[id].Item1; Tagline = Names[id].Item2; int i = 0; foreach (string n in Names[id].Item3.Split(',')) Lineup.Add(Make(n, 12 * ++i)); }
 		public readonly List<ForgeNode> Lineup = new();
