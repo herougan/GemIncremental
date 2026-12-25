@@ -125,13 +125,13 @@ def _(S):
 
 @painting('zone_orchard')
 def _(r, n, at):
-    sky = P.gradient(n, [(0, '#2a7fd6'), (.35, '#63b4f0'), (.58, '#c8ecfb'), (.66, '#fff3cf'), (1, '#cfe39a')]); sky = P.glow(sky, (.2, .16), .42, '#fff6cc', .8)
-    sky = P.clouds(sky, 12, '#ffffff', '#a8cbe8', 2.6, .12, .32, (1, 2.2), .1, .6); sky = P.ridge(sky, .585, '#8fc2c8', 3, .03, 3, .004, foot='#bfe0c0'); sky = P.ridge(sky, .61, '#8fc48a', 6, .02, 5, .003, foot='#b9d98c')
+    sky = P.gradient(n, [(0, '#1450b4'), (.32, '#3088e0'), (.52, '#7cc4f2'), (.63, '#ffe9b0'), (1, '#cfe39a')]); sky = P.glow(sky, (.2, .16), .34, '#fff0b8', .35)
+    sky = P.clouds(sky, 12, '#fff4e0', '#8fb8e6', 2.6, -.10, .30, (1, 2.2), .1, .6); sky = P.ridge(sky, .585, '#8fc2c8', 3, .03, 3, .004, foot='#bfe0c0'); sky = P.ridge(sky, .61, '#8fc48a', 6, .02, 5, .003, foot='#b9d98c')
     pic, a, far, who = P.compose(r, n, sky, '#d2ecf2', .24, .5, .75, 1.3, .1)
     pic = P.beam(pic, P.shafts(n, (.18, .05), 8, (0, 80), 8, .5, 1.1), '#fff4c4', .2, .4 + .6 * P.smooth(.1, .3, far))
     pic = P.rim(pic, who, (-1, -1), '#fffbe0', 1.2, .0032)
     pic = P.specks(pic, 5, 90, ['#fff7c0', '#ffd0e0'], (.001, .0035), (.02, .1, .98, .85), .8, avoid=who[..., 0])
-    c = P.grade(P.bloom(pic, 1., .35), .98, 1.14, sat=1.16, shadows='#24407a', lights='#fff0b8', split=.12); return P.vignette(c, (.5, .52), (.68, .66), .4, '#0a1a30'), who
+    c = P.grade(P.bloom(pic, 1., .3), .84, 1.2, sat=1.1, shadows='#24407a', lights='#fff0b8', split=.12); return P.vignette(c, (.5, .52), (.68, .66), .4, '#0a1a30'), who
 
 
 # ================================================================ 3 Sunken Desert
@@ -491,9 +491,10 @@ def _(S):
     hill = lambda x, y: .55 * math.sin(x * .22 + 1) * min(1, max(0, (y - 14) / 8)) + .055 * max(0, y - 13)
     S.ground(['#5a7a48', '#688a4e', '#4e6c44', '#77955a'], (-60, 60), (-2, 90), 0, 1.7, .10, shape=hill)
     top = shrine(S, 0, 9.4, 0, k=.74); S.core(0, 9.4, top, 0, 2.2, lit=.86); S.mark('core', (0, 9.4, top + 2.05)); S.lamp('#ffc890', 230, (0, 7.4, top + 2.2), .5); S.lamp('#ff90b0', 260, (0, 11, top + 2.4), .5)
-    ring = [('topaz', -1.12, 6.9, 1.0), ('ruby', 1.12, 6.9, 1.0), ('sapphire', -2.35, 7.6, 1.1), ('emerald', 2.35, 7.6, 1.1), ('amethyst', -3.4, 8.9, 1.2), ('phoenix_ruby', 3.4, 8.9, 1.2)]
+    ring = [('topaz', -1.62, 8.28, .92), ('ruby', 1.62, 8.28, .92), ('sapphire', -2.45, 7.2, 1.1), ('emerald', 2.45, 7.2, 1.1), ('amethyst', -3.4, 8.9, 1.2), ('phoenix_ruby', 3.4, 8.9, 1.2)]
     glowc = dict(topaz='#ffd040', ruby='#ff5040', sapphire='#4a90ff', emerald='#40f090', amethyst='#a060ff', phoenix_ruby='#ff7030')
-    for g, x, y, s in ring: S.gem(g, x, y, hill(x, y), x * 6, s, lit=1.05); S.lamp(glowc[g], 18, (x, y - .5, 1.1)); S.mark(g, (x, y, .75))
+    for g, x, y, s in ring:  # the first two stand on the shrine's lowest step, above where the interface puts the logo
+        z = .22 if abs(x) < 2 else hill(x, y); S.gem(g, x, y, z, x * 6, s, lit=1.05); S.lamp(glowc[g], 18, (x, y - .5, z + 1.1)); S.mark(g, (x, y, z + .75))
     r = random.Random(12); F = lambda id, x, y, s=1.4, z=None, **k: S.foe(id, x, y, hill(x, y) if z is None else z, towards(x, y, 0, 8.5) + r.uniform(-8, 8), s, **k)
     # the first rank, close enough to read
     F('tomato_trooper', -4.35, 10.4, 1.7, pose=run()); F('carrot_charger', 4.5, 10.6, 1.75, pose=dict(LegL=(50, 0, 0), LegR=(-46, 0, 0), Body=(10, 0, 0))); F('coin_mimic', -3.05, 12.2, 1.75, pose=dict(LegL=(40, 0, 0), LegR=(-40, 0, 0), Head=(-12, 0, 0))); F('yeti_cub', 3.1, 12.4, 1.8, pose=run(40, 90))
