@@ -33,7 +33,7 @@ def build():
     P['wall'] = top + side() + veins(3, WALL_TOP + .003, 1, '#8fc4ae')
     hedge = box(.62, .62, .1, MARBLE, 'Stone', .02, cut=.05) + chunk(.5, .5, .24, '#3f8f4a', 6, 13, .03, 'Leaf', crown='#7fbf55', boxy=.8).at(0, 0, .07)
     P['wall_2'] = top + side() + hedge.at(0, 0, WALL_TOP) + many(ball(.03, GOLD, 'Gold', 0).at(x, y, WALL_TOP + .29) for x, y in ((-.1, -.08), (.12, .04), (.0, .12)))
-    P['buildable'] = plot(PORPH, GOLD, top='#96506e', trim_mat='Glow', base=MARBLE) + many(prism(star(4, .075, .03, 45), .07, .082, GOLD, 'Gold', .006, skirt=False).at(x, y) for x in (-.455, .455) for y in (-.455, .455))
+    P['buildable'] = plot(mix(PORPH, MARBLE2, .35), GOLD, top=mix('#96506e', MARBLE2, .4), trim_mat='Glow', base=MARBLE) + many(prism(star(4, .075, .03, 45), .07, .082, GOLD, 'Gold', .006, skirt=False).at(x, y) for x in (-.455, .455) for y in (-.455, .455))
     drum = lambda h, c: prism(star(10, .3, .262), 0, h, c, 'Stone', .03, top=MARBLE, foot=.02)
     P['rock'] = box(.78, .78, .1, MARBLE2, 'Stone', .025, cut=.12) + drum(.26, MARBLE).at(0, 0, .1) + hoop(.27, .315, .0, .05, 10, GOLD, 'Gold', .012).at(0, 0, .35) + drum(.2, '#efe8e2').rx(5).rz(20).at(.03, .02, .38) + chunk(.26, .22, .18, MARBLE2, 81, 10, .025).at(-.28, -.3) + chunk(.16, .14, .1, MARBLE, 82, 9, .02).at(.32, -.32)
     arc = Part()

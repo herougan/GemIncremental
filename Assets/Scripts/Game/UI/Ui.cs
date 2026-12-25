@@ -4,6 +4,8 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using Util.Maths;
 
+using PointerType = UnityEngine.UIElements.PointerType; // IMGUI has one too
+
 namespace GemTD.UI
 {
 	/// <summary>The small parts everything is built from. Class names are gem.uss's.</summary>

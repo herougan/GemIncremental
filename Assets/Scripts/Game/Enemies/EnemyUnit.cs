@@ -231,7 +231,9 @@ namespace GemTD
 
 		#region Position
 
-		public Vector3 Position => Body.transform.position;
+		/// <summary>Where it is, or where it was last seen: it's listed for a moment after its body has gone.</summary>
+		public Vector3 Position => Body != null ? seen = Body.transform.position : seen;
+		Vector3 seen;
 
 		public static float FlatDistance(Vector3 a, Vector3 b)
 		{

@@ -7,20 +7,22 @@ namespace GemTD.UI
 {
 	/// <summary>
 	/// Damage numbers and confetti, from fixed pools. When every number is in use new small hits are dropped:
-	/// a crowd of them says nothing, and a crit may take the oldest one's place.
+	/// a crowd of them says nothing, and a crit may take the oldest one's place. Hits that land together on one spot
+	/// add up to one number, so a pack under fire doesn't vanish behind its own damage.
 	/// </summary>
 	public class Floaters
 	{
 		class Number
 		{
 			public Label Label;
+			public ddouble Amount;
 			public Vector2 At;
 			public float Age = Life;
 			public bool Crit;
 		}
 
 		const int NumberCount = 24, ChipCount = 18;
-		const float Life = 0.7f, Step = 0.033f;
+		const float Life = 0.7f, Step = 0.033f, Together = 0.25f, Near = 40;
 
 		public readonly VisualElement Layer = Ui.Box("layer");
 		readonly Number[] numbers = new Number[NumberCount];
@@ -54,6 +56,14 @@ namespace GemTD.UI
 		public void Hit(ddouble amount, bool crit, Vector2 at)
 		{
 			if (UiPrefs.Numbers == DamageNumbers.Off || (UiPrefs.Numbers == DamageNumbers.Crits && !crit)) return;
+			if (!(amount > 0)) return; // Dodged or soaked up whole.
+			foreach (Number n in numbers)
+			{
+				if (n.Age >= Together || (n.At - at).magnitude > Near) continue;
+				n.Crit |= crit;
+				Write(n, n.Amount + amount);
+				return;
+			}
 			Number free = null, oldest = null;
 			foreach (Number n in numbers)
 			{
@@ -66,12 +76,18 @@ namespace GemTD.UI
 			free.Age = 0;
 			free.At = at;
 			free.Crit = crit;
-			free.Label.Say(Fmt.Num(amount));
-			free.Label.EnableInClassList("num--crit", crit);
+			Write(free, amount);
 			free.Label.Show(true);
 			Place(free);
 			moving ??= Layer.schedule.Execute(Move).Every((long)(Step * 1000));
 			moving.Resume();
+		}
+
+		static void Write(Number n, ddouble amount)
+		{
+			n.Amount = amount;
+			n.Label.Say(Fmt.Num(amount));
+			n.Label.EnableInClassList("num--crit", n.Crit);
 		}
 
 		void Move()

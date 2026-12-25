@@ -32,6 +32,7 @@ namespace GemTD
 			root.transform.position = position;
 			weapon.Body = root.AddComponent<GemBody>();
 			weapon.Body.Init(ModelLibrary.Gem(gem.DefId, root.transform).transform);
+			ModelLibrary.GemPlace(gem.DefId, root.transform);
 			root.AddComponent<TowerController>().Init(tower);
 			live[gem] = tower;
 

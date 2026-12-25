@@ -519,13 +519,18 @@ def in_tile(poly):
 
 
 def plot(col, trim, top=None, mat='Stone', trim_mat=None, poly=None, z=None, step=.05, lift=.07, base=None, base_mat=None):
-    """The shared shape of a gem plot: a wide foot, a raised pad, and a bright inlaid ring where the gem goes."""
+    """The shared shape of a gem plot: a wide foot, a raised pad, and an inlaid ring where the gem goes."""
     z = BUILDABLE_TOP if z is None else z
     base = rgb(base) if base is not None else dark(col, .18)
     out = prism(rect(1, 1), SLAB_BOTTOM, z - lift, base, base_mat or mat, .03, top=base, edge=light(base, .18))
     out += prism(poly or rect(.9, .9, .1), z - lift, z, dark(col, .12), mat, .025, top=top or col, edge=light(col, .3))
-    if trim is not None: out += inlay(.265, .34, z, trim, trim_mat or mat)
+    if trim is not None: out += plot_ring(z, trim, top or col, trim_mat or mat)
     return out
+
+
+def plot_ring(z, col, under, mat='Stone'):
+    """The mark of a gem's place. Halfway to the pad's own colour: a board has dozens of empty plots, and in full colour they outshine the gems."""
+    return inlay(.28, .325, z, mix(col, under, .5), mat)
 
 
 def inlay(r0, r1, z, col, mat='Stone', n=12, rise=.014):

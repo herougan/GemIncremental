@@ -91,6 +91,8 @@ function build(scene) {
   for (const gem of film.gems) {
     gem.look = put(piece("gem__" + gem.id), gem.x, gem.y, .12);
     gem.heart = gem.look.getObjectByName("Gem") ?? null;
+    grow(gem);
+    place(gem);
   }
   units = film.enemies.map(e => {
     const it = put(piece("enemy__" + film.defs[e.d].id), 0, 0);
@@ -109,6 +111,33 @@ function build(scene) {
   marks = [];
   restart();
   frame();
+}
+
+/** The stone is drawn larger than its model, off its stand, as in the game (Gems/GemBody.cs). */
+function grow(gem) {
+  if (!gem.heart) return;
+  gem.look.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(gem.heart, true), at = gem.heart.getWorldPosition(new THREE.Vector3());
+  const reach = Math.max(box.max.x - at.x, at.x - box.min.x, box.max.z - at.z, at.z - box.min.z);
+  const growth = Math.min(1.35, .45 / reach, (gem.look.position.y + 1.3 - box.min.y) / (box.max.y - box.min.y));
+  if (!(growth > 1)) return;
+  gem.heart.scale.multiplyScalar(growth);
+  gem.heart.position.y += (at.y - box.min.y) * (growth - 1);
+}
+
+/** The plot under it, lit in its element's colour (ModelLibrary.GemPlace). */
+function place(gem) {
+  const tile = (half, corner) => {
+    const s = new THREE.Shape(), e = half - corner;
+    return s.moveTo(-e, -half).lineTo(e, -half).absarc(e, -e, corner, -Math.PI / 2, 0).lineTo(half, e).absarc(e, e, corner, 0, Math.PI / 2)
+      .lineTo(-e, half).absarc(-e, e, corner, Math.PI / 2, Math.PI).lineTo(-half, -e).absarc(-e, -e, corner, Math.PI, Math.PI * 1.5);
+  };
+  const edge = tile(.46, .17), colour = paint[gem.element] ?? "#ffffff";
+  edge.holes.push(tile(.38, .09));
+  for (const [shape, opacity] of [[edge, 1], [tile(.38, .09), .22]]) {
+    const it = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity, depthWrite: false }));
+    put(it, gem.x, gem.y, .17);
+  }
 }
 
 function restart() {
@@ -161,6 +190,7 @@ function number(text, x, z, crit) {
   const it = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
   it.renderOrder = 8; it.scale.set(1.7, .48, 1); it.position.set(x / 100, 1.2, -z / 100);
   flash(it, .8, (m, part) => { m.it.position.y = 2 - part * .8; m.it.material.opacity = Math.min(1, part * 2); });
+  Object.assign(marks.at(-1), { number: true, x, z });
 }
 
 /** Everything that happened between two moments. */
@@ -172,7 +202,8 @@ function happen(from, to) {
     if (!gem) continue;
     shot([gem.x * 100, gem.y * 100], [x, z], paint[gem.element] ?? "#ffffff");
     gem.kick = 1;
-    if (marks.length < 40) number(text, x, z, crit);
+    // Hits together on one spot make one number, as in the game (UI/Floaters.cs).
+    if (text !== "0" && !marks.some(m => m.number && m.life - m.left < .25 && Math.hypot(m.x - x, m.z - z) < 70)) number(text, x, z, crit);
   }
   for (const [, element, x1, z1, x2, z2] of within(film.lines)) shot([x1, z1, .5], [x2, z2], paint[element] ?? "#ffffff", .035);
   for (const [, element, x, z, radius] of within(film.areas)) ring(x, z, radius / 100, paint[element] ?? "#ffffff");

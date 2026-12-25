@@ -22,7 +22,7 @@ namespace UnityEngine {
  public class MeshFilter:Component{ public Mesh sharedMesh; }
  public class MeshRenderer:Renderer{ public uint User; public void SetShaderUserValue(uint v)=>User=v; } public class SkinnedMeshRenderer:Renderer{ public uint User; public void SetShaderUserValue(uint v)=>User=v; }
 
- public partial class Component{ public T GetComponentInParent<T>(){ for(var t=transform;t is not null;t=t.parent){ var c=t.gameObject.GetComponent<T>(); if(c!=null) return c; } return default; } public T[] GetComponentsInChildren<T>(bool all=false)=>gameObject.GetComponentsInChildren<T>(all); }
+ public partial class Component{ public T GetComponentInParent<T>(){ for(var t=transform;t is not null;t=t.parent){ foreach(var c in t.gameObject.comps) if(c is T found) return found; } return default; } public T[] GetComponentsInChildren<T>(bool all=false)=>gameObject.GetComponentsInChildren<T>(all); }
  public partial class GameObject{ partial void Added(Component c){ if(c is ParticleSystem) AddComponent(typeof(ParticleSystemRenderer)); } public T GetComponentInParent<T>()=>transform.GetComponentInParent<T>(); public T[] GetComponentsInChildren<T>(bool all=false)=>comps.OfType<T>().Concat(tf.kids.SelectMany(k=>k.gameObject.GetComponentsInChildren<T>(all))).ToArray(); }
  public static partial class World{ public static void LateFrame(){ foreach(var m in Active()) if(!m.dead&&m.enabled) Call(m,"LateUpdate"); Time.unscaledTime+=Time.unscaledDeltaTime; ParticleSystem.Advance(Time.deltaTime,Time.unscaledDeltaTime); } }
 
@@ -61,6 +61,6 @@ namespace UnityEngine.Rendering {
 namespace UnityEngine.Rendering.Universal {
  public enum TonemappingMode{ None, Neutral, ACES } public class Tonemapping:VolumeComponent{ public VolumeParameter<TonemappingMode> mode=new(); } public class Bloom:VolumeComponent{ public VolumeParameter<float> threshold=new(),intensity=new(),scatter=new(); public VolumeParameter<int> maxIterations=new(); }
  public class Vignette:VolumeComponent{ public VolumeParameter<float> intensity=new(),smoothness=new(); } public class ColorAdjustments:VolumeComponent{ public VolumeParameter<float> saturation=new(),contrast=new(); public VolumeParameter<Color> colorFilter=new(); }
- public class UniversalAdditionalCameraData:MonoBehaviour{ public bool renderPostProcessing; } public static class CameraExtensions{ public static UniversalAdditionalCameraData GetUniversalAdditionalCameraData(this Camera c)=>c.GetComponent<UniversalAdditionalCameraData>()??c.gameObject.AddComponent<UniversalAdditionalCameraData>(); }
+ public class UniversalAdditionalCameraData:MonoBehaviour{ public bool renderPostProcessing; } public static class CameraExtensions{ public static UniversalAdditionalCameraData GetUniversalAdditionalCameraData(this Camera c){ var had=c.GetComponent<UniversalAdditionalCameraData>(); return had!=null?had:c.gameObject.AddComponent<UniversalAdditionalCameraData>(); } }
  public class UniversalRenderPipelineAsset:RenderPipelineAsset{ public float renderScale=1,shadowDistance=70; }
 }

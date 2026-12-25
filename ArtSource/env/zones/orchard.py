@@ -38,7 +38,7 @@ def build():
     P['wall_2'] = beds + leafy(.13, '#7cc46a', 5, 1).at(-.22, .2, WALL_TOP) + leafy(.12, '#a7cf5a', 5, 2).at(.22, .22, WALL_TOP) + carrot_top(.16, 1).at(-.26, -.24, WALL_TOP) + carrot_top(.14, 2).at(0, -.22, WALL_TOP) + carrot_top(.17, 3).at(.27, -.25, WALL_TOP)
     pad = prism(rect(1, 1), SLAB_BOTTOM, .07, '#a4643c', 'Wood', .03, top='#a4643c')
     for i in range(5): pad += box(.166, .88, .06, WHITE if i % 2 else '#f4ddba', 'Wood', .014).at(-.352 + .176 * i, 0, BUILDABLE_TOP - .06)
-    P['buildable'] = pad + inlay(.265, .34, BUILDABLE_TOP, '#ff5d4a', 'Wood') + many(cyl(.035, .03, 5, '#ffd34a', 'Wood', .01).at(x, y, .06) for x in (-.455, .455) for y in (-.455, .455))
+    P['buildable'] = pad + plot_ring(BUILDABLE_TOP, '#ff5d4a', '#f4ddba', 'Wood') + many(cyl(.035, .03, 5, '#ffd34a', 'Wood', .01).at(x, y, .06) for x in (-.455, .455) for y in (-.455, .455))
     P['rock'] = chunk(.8, .72, .42, '#8f96ad', 31, 14, .04, crown='#a9b2c4') + chunk(.5, .5, .3, '#a59fb0', 33, 12, .035).at(-.06, .04, .33) + chunk(.3, .26, .2, '#7f879f', 34, 10, .025).at(.3, -.28) + tuft(4, .1, GRASS2, 6, .03).at(-.32, -.3) + flower(.12, .05, '#fff6ff', '#ffc52e').at(.36, -.1)
     front = [(-.62, 0), (.62, 0), (.62, .72), (.4, 1.06), (0, 1.22), (-.4, 1.06), (-.62, .72)]
     barn = slab(front, -.12, .3, BARN, 'Wood', .025, top='#e2584a')

@@ -5,6 +5,8 @@ using TowerDefence.Stats;
 using UnityEngine;
 using UnityEngine.UIElements;
 
+using PointerType = UnityEngine.UIElements.PointerType; // IMGUI has one too
+
 namespace GemTD.UI
 {
 	/// <summary>

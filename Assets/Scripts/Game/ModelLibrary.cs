@@ -15,6 +15,33 @@ namespace GemTD
 			return Make($"Art/Gems/{id}", PrimitiveType.Sphere, 0.6f, Look<GemLook>(parent, out GemLook look), ElementStyle.Of(element).Main, "Gem", look);
 		}
 
+		static readonly Dictionary<ElementType, Material> places = new();
+
+		/// <summary>The plot under a gem, lit in its element's colour: which ones are taken, and by what, shows from across the board.</summary>
+		public static void GemPlace(string id, Transform parent)
+		{
+			ElementType element = GemLibrary.TryGet(id, out GemDef def) ? def.Element : ElementType.None;
+			if (!places.TryGetValue(element, out Material light) || light == null)
+			{
+				light = VisualAssets.New("Fx");
+				if (light == null) return;
+				light.SetFloat("_Shape", (int)FxShape.Tile);
+				light.SetFloat("_Additive", 0);
+				light.SetFloat("_Width", 0.17f);
+				light.SetColor("_BaseColor", ElementStyle.Of(element).Main.linear); // An [HDR] colour reaches the shader as it is.
+				places[element] = light;
+			}
+			GameObject place = new GameObject("Place");
+			place.transform.SetParent(parent, false);
+			place.transform.localPosition = new Vector3(0, 0.02f, 0);
+			place.transform.rotation = Quaternion.Euler(90, 0, 0);
+			place.AddComponent<MeshFilter>().sharedMesh = VisualAssets.Quad;
+			MeshRenderer renderer = place.AddComponent<MeshRenderer>();
+			renderer.sharedMaterial = light;
+			renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+			renderer.receiveShadows = false;
+		}
+
 		public static GameObject Enemy(string id, Transform parent) =>
 			Make($"Art/Enemies/{id}", PrimitiveType.Capsule, 0.5f, Look<EnemyLook>(parent, out EnemyLook look), ColourFor(id), "Toy", look);
 

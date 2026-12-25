@@ -6,6 +6,8 @@ namespace GemTD
 	public class GemBody : MonoBehaviour
 	{
 		const float SpinDegrees = 40f, KickSeconds = 0.18f, KickTiles = 0.12f, Squash = 0.14f;
+		/// <summary>On a whole board the stone is what says which gem this is, not its stand. So it's drawn as much bigger than its model as its tile and the plots behind it allow.</summary>
+		const float Reach = 0.45f, Tallest = 1.3f, MostGrowth = 1.35f;
 
 		Transform model, pivot;
 		Vector3 modelScale, away;
@@ -28,6 +30,27 @@ namespace GemTD
 			pivot.position = stone.position;
 			pivot.rotation = Quaternion.identity;
 			stone.SetParent(pivot, true);
+			Grow(stone);
+		}
+
+		void Grow(Transform stone)
+		{
+			Vector3 middle = pivot.position;
+			float reach = 0, foot = float.MaxValue, top = float.MinValue;
+			foreach (Renderer part in stone.GetComponentsInChildren<Renderer>())
+			{
+				Bounds box = part.bounds;
+				reach = Mathf.Max(reach, Mathf.Max(Mathf.Max(box.max.x - middle.x, middle.x - box.min.x), Mathf.Max(box.max.z - middle.z, middle.z - box.min.z)));
+				foot = Mathf.Min(foot, box.min.y);
+				top = Mathf.Max(top, box.max.y);
+			}
+			if (reach < 0.01f || top - foot < 0.01f) return;
+			float growth = Mathf.Min(MostGrowth, Mathf.Min(Reach / reach, (transform.position.y + Tallest - foot) / (top - foot)));
+			if (growth <= 1) return;
+			pivot.localScale *= growth;
+			pivot.position = new Vector3(middle.x, foot + (middle.y - foot) * growth, middle.z); // It grows upwards, off its stand.
+			ModelLook look = model.GetComponentInParent<ModelLook>();
+			if (look != null) look.Measure();
 		}
 
 		static Transform Find(Transform under, string name)

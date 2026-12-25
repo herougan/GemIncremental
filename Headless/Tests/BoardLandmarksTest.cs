@@ -127,7 +127,7 @@ static class BoardLandmarksTest
 				for (int i = 0; i < 4000 && !unit.HasLeft && !worked; i++)
 				{
 					World.Frame();
-					if (TheBoard.WorldToTile(walker.transform.position) != spot.Tile) continue;
+					if (TheBoard.WorldToTile(unit.Position) != spot.Tile) continue;
 					Frames(20);
 					worked = spot.Kind switch { SpotKind.Quick => unit.Haste.Total > 1.2f, SpotKind.Ward => unit.ShieldFraction > 0.1, _ => unit.HealthFraction > 0.31 };
 				}

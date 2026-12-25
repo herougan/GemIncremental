@@ -41,6 +41,8 @@ python3 Headless/make_meta.py       # adds missing .meta files; run it before co
 
 Run `all.sh` before pushing. Passing means the logic is right; it doesn't prove how Unity renders or imports something. If a test needs a Unity call that isn't there, add a minimal version to `Headless/Stubs/`.
 
+The stand-ins are forgiving about which calls exist, so `Headless/AgainstUnity/run.sh` compiles the game, as the Editor and as a player, against Unity's own published C# source (fetched to `~/.cache/gemtd-unity`; it's reference-only, never copy it into the repo). Run it after using a Unity call that's new to the project. It still isn't a run in Unity.
+
 In the Editor, `Tools > GemTD > Set Up Project` and `Check The Look` are the first stops. With the Editor's project files present, `dotnet build "Assembly-CSharp.csproj"` also checks for compile errors: scope it to that project, and delete `obj`/`bin` first (`--no-incremental` works too), because an incremental build here has repeatedly reported 0 errors when there were some. New `.cs` files and packages need an Editor reload before it sees them.
 
 Three older smoke tests under `Tools/TowerDefence/` run in the Editor: `Run Event Chain Smoke Test`, `Run Map Smoke Test`, `Run Loop Smoke Test`.
