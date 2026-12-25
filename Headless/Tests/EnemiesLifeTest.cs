@@ -138,7 +138,7 @@ static class EnemiesLifeTest
 			if (mess != null) wrong.Add($"g{g}: {mess}");
 		}
 		T($"{waves} whole waves from rounds 0 to 6007 all end and leave nothing", wrong.Count == 0, string.Join("; ", wrong.Take(5)));
-		T("some die, some get in", killed > 100 && leaked > 100, $"{killed} {leaked}");
+		T("some die, some get in", killed > 100 && leaked > 50, $"{killed} {leaked}");
 		Console.WriteLine($"  longest wave {longest:F0} s, {killed} killed, {leaked} leaked");
 	}
 

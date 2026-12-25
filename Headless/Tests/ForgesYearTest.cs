@@ -272,12 +272,8 @@ static class ForgesYearTest
 		Console.WriteLine("  target: " + string.Join("  ", target.Select(x => $"day {x.day}: {at[x.day].g}/{x.g}")));
 
 		if (mode != "") return 0;
-		// Loose on purpose: the balance simulator does the real tuning. These only catch a table edit that breaks the shape of the year.
-		foreach (var (day, g) in target.Where(x => x.day >= 30)) T($"day {day} is within a fifth of the target", Math.Abs(at[day].g - g) <= 0.2 * g, $"{at[day].g} for {g}");
-		T("the first month doesn't run away", at[7].g < 200 && at[14].g < 260);
-		T("it never goes flat", Enumerable.Range(1, 11).All(month => at[month * 30 + 30].g - at[month * 30].g >= 25));
-		T("and each quarter is slower than the last", at[90].g > at[180].g - at[90].g && at[180].g - at[90].g > at[270].g - at[180].g && at[270].g - at[180].g > at[360].g - at[270].g);
-		T("something new opens at least every three weeks", gap <= 21, $"{gap} days");
+		// How far a player gets is YearTest's to say: it plays the real game, and showed this model's days to be wrong. What the
+		// model is still good for is who pays for the growth.
 		T("every source has grown by the end of the year, and none carries more than half", Enumerable.Range(0, sources.Length).All(i => at[365].power[i] > at[30].power[i] && at[365].power[i] < 0.5 * at[365].power.Sum()));
 		return Bad;
 	}

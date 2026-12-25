@@ -52,13 +52,13 @@ namespace Player
 			},
 			new NodeRow
 			{
-				Id = "tempering", Name = "Tempering", Description = "Gems grow stronger for every 10 levels they have.", UnlockRound = 150,
+				Id = "tempering", Name = "Tempering", Description = "Gems grow stronger for every 10 levels they have.", UnlockRound = 110,
 				Text = "+{0} attack per 10 gem levels", Stat = StatType.Attack, Per = Share.PerTenLevels,
 				Price = Price.Rounds(5, 2.2), Curve = Curve.Linear(0.0005),
 			},
 			new NodeRow
 			{
-				Id = "medley", Name = "Medley", Description = "Every gem gains for each different type on the board.", UnlockRound = 215,
+				Id = "medley", Name = "Medley", Description = "Every gem gains for each different type on the board.", UnlockRound = 150,
 				Text = "+{0} attack per type on the board", Stat = StatType.Attack, Per = Share.PerTypeOnBoard,
 				Price = Price.Rounds(5, 2.2), Curve = Curve.Linear(0.0015),
 			},
@@ -70,13 +70,13 @@ namespace Player
 			},
 			new NodeRow
 			{
-				Id = "masterwork", Name = "Masterwork", Description = "Past skill, craft: every gem hits harder again.", UnlockRound = 240,
+				Id = "masterwork", Name = "Masterwork", Description = "Past skill, craft: every gem hits harder again.", UnlockRound = 130,
 				Text = "+{0} attack", Stat = StatType.Attack,
 				Price = Price.Rounds(10, 1.4), Curve = Curve.Growing(0.02, 10, 1.4),
 			},
 			new NodeRow
 			{
-				Id = "perfection", Name = "Perfection", Description = "The last word in gemcraft, and there's always one more.", UnlockRound = 580,
+				Id = "perfection", Name = "Perfection", Description = "The last word in gemcraft, and there's always one more.", UnlockRound = 400,
 				Text = "+{0} attack", Stat = StatType.Attack,
 				Price = Price.Rounds(10, 1.4), Curve = Curve.Growing(0.02, 10, 1.35),
 			},

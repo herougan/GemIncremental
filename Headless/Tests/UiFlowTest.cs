@@ -137,7 +137,7 @@ static class UiFlowTest
 	/// <summary>Works on whichever gem has a second recipe: the fakes' table or the real one.</summary>
 	static void TwoWays()
 	{
-		Boot(); GemDef two = GemLibrary.All.First(g => g.Recipe.Length > 0 && g.AltRecipe.Length > 0); string only = two.AltRecipe.First(i => !two.Recipe.Contains(i)), usual = two.Recipe.First(i => !two.AltRecipe.Contains(i));
+		Boot(); ((UiFakes.Run)Game.Run).BestRound = 1200; GemDef two = GemLibrary.All.First(g => g.Recipe.Length > 0 && g.AltRecipe.Length > 0); string only = two.AltRecipe.First(i => !two.Recipe.Contains(i)), usual = two.Recipe.First(i => !two.AltRecipe.Contains(i));
 		VisualElement Tree() => UiSim.Everything(ui.Sheet.Root).First(e => e.ClassListContains("tree__row")).parent;
 		ui.Open(new FuseSheet(two)); T("a gem with two recipes offers both", Has("With a trophy") && Has(GemLibrary.Get(usual).Name, Tree())); Tap("With a trophy"); T("and shows the second", Has(GemLibrary.Get(only).Name, Tree()), UiSim.Texts(Tree()));
 		T("the trophy knows what it's used in", Recipes.UsesOf(only).Contains(two)); ui.Open(new GemSheet(Game.Inventory.Grant(only, GrantReason.Trophy))); T("on its own sheet too", Has(two.Name, UiSim.Everything(ui.Sheet.Root).First(e => e.ClassListContains("sheet__pad"))));
