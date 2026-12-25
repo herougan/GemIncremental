@@ -344,6 +344,8 @@ namespace GemTD.UI
 				count.Say(racing ? $"{Fmt.Num(machine.PerMinute / size / 60)} times a second" : $"{Fmt.Num(Math.Floor(machine.Progress))} of {Fmt.Num(Math.Ceiling(size))} {machine.Counts}");
 				Ui.SetMeter(meter[0], racing ? 1 : machine.Fraction);
 				loops.Say(machine.Loops > 0 ? $"{Fmt.Num(machine.Loops)} {(machine.Loops == 1 ? "loop" : "loops")}" : "New");
+				if (machine.Id == MachineId.Dial && Hall is Works hall)
+					count.Say(count.text + (hall.Moonlight >= 1 ? $", x{1 + Balance.DialPlaying:0} while you play for the next {Fmt.Num(Math.Floor(hall.Moonlight))}" : ", at its own pace until it has rested"));
 				brings.Say(Brings(machine));
 			}
 			Tell();

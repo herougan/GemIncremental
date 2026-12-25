@@ -54,7 +54,7 @@ static class ForgesWorksTest
 		// The dial turns the others over.
 		Best(Balance.DialRound);
 		double crush = At(MachineId.Crushinator).Loops, wheel = At(MachineId.Wheel).Loops, lessons = At(MachineId.Bench).Loops;
-		hall.Minutes(Balance.DialLoop);
+		hall.Away(0, Balance.DialLoop);
 		T("the Dial's hour turns every machine before it once", At(MachineId.Crushinator).Loops == crush + 1 && At(MachineId.Wheel).Loops == wheel + 1 && At(MachineId.Bench).Loops == lessons + 1);
 
 		ddouble once = hall.MoonPower; double gift = hall.MoonGift;
@@ -70,6 +70,14 @@ static class ForgesWorksTest
 		At(MachineId.Crushinator).PerMinute = 500; crush = At(MachineId.Crushinator).Loops * 10000 + At(MachineId.Crushinator).Progress;
 		hall.Away(0, 30);
 		T("the Dial counts real minutes away, the rest only what's paid", At(MachineId.Dial).Loops * Balance.DialLoop + At(MachineId.Dial).Progress == dial + 30 && At(MachineId.Crushinator).Loops * 10000 + At(MachineId.Crushinator).Progress >= crush);
+		double Dialled() => At(MachineId.Dial).Loops * Balance.DialLoop + At(MachineId.Dial).Progress;
+		dial = Dialled(); hall.Minutes(10);
+		T("a minute of play counts on it for more", Math.Abs(Dialled() - dial - 10 * (1 + Balance.DialPlaying)) < 1e-6, (Dialled() - dial).ToString());
+		for (int minute = 0; minute < 1440; minute++) hall.Minutes(1);
+		dial = Dialled(); for (int minute = 0; minute < 1440; minute++) hall.Minutes(1);
+		T("but never being away isn't worth twice the time", Dialled() - dial < 1440 * 1.9, (Dialled() - dial).ToString());
+		hall.Away(0, 1440);
+		T("a day off brings all of it back", hall.Moonlight == Balance.DialPlayDay);
 		At(MachineId.Crushinator).Progress = 0; crush = At(MachineId.Crushinator).Loops;
 		hall.Away(10, 10);
 		T("time away goes on at the pace there was", At(MachineId.Crushinator).Progress == 5000 && At(MachineId.Crushinator).Loops == crush, At(MachineId.Crushinator).Progress.ToString());

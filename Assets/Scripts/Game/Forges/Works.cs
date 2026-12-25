@@ -73,7 +73,7 @@ namespace GemTD
 				() => Balance.WheelLoop / (1 + Value("wheel_size")), () => Value("wheel_yield"));
 			Add(MachineId.Bench, "Apprentice's Bench", "upgrades bought", "Watches you work. Every level you buy, of a gem or at a forge, teaches it something.", Balance.BenchRound, CurrencyKind.Spark,
 				() => Balance.BenchLoop / (1 + Value("bench_size")), () => Value("bench_yield"));
-			Add(MachineId.Dial, "Moon Dial", "minutes", "Real minutes, whether you're here or not. Every time it comes round your gems are stronger for good, a little more so for each biome behind you, and every machine before it goes round once.", Balance.DialRound, null,
+			Add(MachineId.Dial, "Moon Dial", "minutes", $"Real minutes, whether you're here or not, but each one you play counts as {1 + Balance.DialPlaying:0}. Every time it comes round your gems are stronger for good, a little more so for each biome behind you, and every machine before it goes round once.", Balance.DialRound, null,
 				() => Balance.DialLoop / (1 + Value("dial_speed")), () => 0);
 			Add(MachineId.Orrery, "The Orrery", "loops of any machine", "Every turn of every other machine moves the planets a little.", Balance.OrreryRound, CurrencyKind.Star,
 				() => Balance.OrreryLoop / (1 + Value("orrery_size")), () => Value("star_yield"));
@@ -199,7 +199,7 @@ namespace GemTD
 
 		/// <summary>The Dial's gift so far, as a power of ten. Kept as it was given: the gift grows, and what was given before stays what it was.</summary>
 		double moon;
-		/// <summary>What the Dial's loops have made of every gem's attack so far. The one bonus in the game that grows with the calendar: it compounds, but nobody can hurry it by much.</summary>
+		/// <summary>What the Dial's loops have made of every gem's attack so far. The one bonus in the game that grows with the calendar: it compounds, and playing hurries it, up to a point.</summary>
 		public ddouble MoonPower => new ddouble(1, moon);
 		/// <summary>What its next loop adds.</summary>
 		public double MoonGift => Balance.DialGift * (1 + Balance.DialPerBiome * (BestRound / Balance.RoundsPerZone));
@@ -317,13 +317,30 @@ namespace GemTD
 		void OnGained(GemInstance gem, GrantReason reason) => levels[gem.Uid] = gem.Level;
 		void OnBought(IForge forge, ForgeNode node) => Seen(Key(forge, node), node.Level, node.Level - 1);
 
+		/// <summary>
+		/// Minutes of play that still count for more on the Dial. They're used up by playing and come back by the clock, a full
+		/// day's worth in a day, so long sittings pay but leaving the game open day and night doesn't.
+		/// </summary>
+		public double Moonlight { get; private set; } = Balance.DialPlayDay;
+
 		/// <summary>Real time with the game open.</summary>
-		public void Minutes(double minutes) => Feed(MachineId.Dial, minutes);
+		public void Minutes(double minutes)
+		{
+			if (!(minutes > 0)) return;
+			Refill(minutes);
+			double lit = Math.Min(minutes, Moonlight);
+			// Nothing is used up before there's a Dial to use it.
+			if (this[MachineId.Dial].IsOpen) Moonlight -= lit;
+			Feed(MachineId.Dial, minutes + lit * Balance.DialPlaying);
+		}
+
+		void Refill(double minutes) => Moonlight = Math.Min(Balance.DialPlayDay, Moonlight + Math.Max(0, minutes) * Balance.DialPlayDay / (24 * 60));
 
 		/// <summary>Time away: the machines go on at the pace they had, for as much of it as the farm is paid for. The Dial needs no one, so it counts every minute.</summary>
 		public void Away(double paidMinutes, double allMinutes)
 		{
 			foreach (MachineId id in new[] { MachineId.Crushinator, MachineId.Wheel }) Feed(id, this[id].PerMinute * paidMinutes);
+			Refill(allMinutes);
 			Feed(MachineId.Dial, allMinutes);
 		}
 
@@ -351,11 +368,11 @@ namespace GemTD
 		[Serializable]
 		class MachineState { public string Id; public double Progress, Loops, Recent; }
 		[Serializable]
-		class WorksState : ForgeState { public List<MachineState> Machines = new(); public double RecentSeconds, Moon; }
+		class WorksState : ForgeState { public List<MachineState> Machines = new(); public double RecentSeconds, Moon, Moonlight = Balance.DialPlayDay; }
 
 		public override string Save()
 		{
-			WorksState state = WriteLevels(new WorksState { RecentSeconds = recentSeconds, Moon = moon });
+			WorksState state = WriteLevels(new WorksState { RecentSeconds = recentSeconds, Moon = moon, Moonlight = Moonlight });
 			foreach (Machine machine in machines)
 				state.Machines.Add(new MachineState { Id = machine.Id.ToString(), Progress = machine.Progress, Loops = machine.Loops, Recent = recent[(int)machine.Id] });
 			return JsonUtility.ToJson(state);
@@ -368,6 +385,7 @@ namespace GemTD
 			looked = false;
 			recentSeconds = Math.Max(0, state.RecentSeconds);
 			moon = Sane(state.Moon);
+			Moonlight = Math.Min(Balance.DialPlayDay, Sane(state.Moonlight));
 			foreach (Machine machine in machines)
 			{
 				MachineState saved = state.Machines?.FirstOrDefault(m => m.Id == machine.Id.ToString()) ?? new MachineState();
