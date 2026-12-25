@@ -44,7 +44,7 @@ namespace GemTD
 		/// Health climbs faster than its final pace for its first thousand rounds or so, by this many times in all. That's when slots,
 		/// tiers, runes and research all arrive together, and without it the player runs through three zones in a weekend.
 		/// </summary>
-		public static double EarlyRise = 60, EarlyRiseRounds = 300;
+		public static double EarlyRise = 95, EarlyRiseRounds = 450;
 		static double FirstMonth(double g) => 1 + (EarlyRise - 1) * (1 - Math.Exp(-(g / EarlyRiseRounds) * (g / EarlyRiseRounds)));
 
 		/// <summary>1.1x per 10 rounds once the small linear head start has washed out.</summary>

@@ -233,7 +233,9 @@ namespace GemTD
 			foreach (GemInstance gem in chosen)
 			{
 				if (free.Count == 0) break;
-				SetTile(gem, TakeBest(gem, free));
+				// Now and then one for the flyers: the best plots along the path can all be out of their way.
+				int standing = GemsOnBoard().Count();
+				SetTile(gem, TakeBest(gem, free, standing >= 5 && standing % 3 == 2));
 			}
 			if (chosen.Count == 0) return false;
 			Remember();
@@ -257,12 +259,14 @@ namespace GemTD
 			return (double)MathsLib.Log10(Balance.GemAttack(def, gem.Level) * (ddouble)Math.Max(0.01, def.AttacksPerSecond * Math.Max(1, def.Count)));
 		}
 
-		/// <summary>The plot that watches the most of the route, or for a support gem the one with the most company.</summary>
-		Vector2Int TakeBest(GemInstance gem, HashSet<Vector2Int> free)
+		/// <summary>The plot that watches the most of the route, or for a support gem the one with the most company. With sky, the roads through the air count double.</summary>
+		Vector2Int TakeBest(GemInstance gem, HashSet<Vector2Int> free, bool sky = false)
 		{
 			List<Vector2Int> watched = gem.Def.Shape == AttackShape.Support
 				? GemsOnBoard().Where(g => g != gem).Select(g => g.Tile).ToList()
 				: routes.SelectMany(r => r).ToList();
+			int ground = watched.Count;
+			if (sky && gem.Def.Shape != AttackShape.Support) watched.AddRange(skyRoads.SelectMany(road => road.Select(WorldToTile).Distinct()));
 			double reach = gem.Def.Shape == AttackShape.Support ? gem.Def.Auras.Select(a => a.Radius).DefaultIfEmpty(2.5).Max() : gem.Def.Range;
 
 			Vector2Int best = default;
@@ -272,11 +276,11 @@ namespace GemTD
 				// Whole tiles in reach decide; how close they are only breaks ties, and the tile order the rest,
 				// so the same board always arranges itself the same way.
 				double score = 0;
-				foreach (Vector2Int tile in watched)
+				for (int i = 0; i < watched.Count; i++)
 				{
-					Vector2Int gap = tile - plot;
+					Vector2Int gap = watched[i] - plot;
 					double distance = Math.Sqrt(gap.x * gap.x + gap.y * gap.y);
-					if (distance <= reach) score += 1 - distance * 0.01;
+					if (distance <= reach) score += (1 - distance * 0.01) * (i < ground ? 1 : 2);
 				}
 				score -= (plot.y * Map.Width + plot.x) * 1e-6;
 				if (score <= bestScore) continue;
