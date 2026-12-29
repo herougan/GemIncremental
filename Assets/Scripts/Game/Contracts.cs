@@ -135,6 +135,9 @@ namespace GemTD
 		IReadOnlyList<IReadOnlyList<Vector2Int>> RoutesWithRock(Vector2Int tile);
 		/// <summary>The roads flyers take, one from each source.</summary>
 		IReadOnlyList<IReadOnlyList<Vector3>> SkyRoads => Array.Empty<IReadOnlyList<Vector3>>();
+		/// <summary>How many more gems ought to reach those roads, and moving that many there.</summary>
+		int SkyGap => 0;
+		bool GuardSky() => false;
 		/// <summary>The stone or the honeypot on this tile.</summary>
 		Spot? SpotAt(Vector2Int tile) => null;
 
@@ -325,6 +328,10 @@ namespace GemTD
 		void Minutes(double minutes);
 		/// <summary>Time away, in minutes of play it's worth and in all.</summary>
 		void Away(double paidMinutes, double allMinutes);
+		/// <summary>Puts one of a machine's three parts in, in place of any other.</summary>
+		bool Fit(Fitting fitting);
+		/// <summary>How many times over a part makes its machine work as things are; NaN if that can't be said yet.</summary>
+		double Worth(Fitting fitting);
 	}
 
 	#endregion Forges
@@ -500,6 +507,7 @@ namespace GemTD
 		public static event Action<string> GemDiscovered;
 		public static event Action<IForge, ForgeNode> ForgeBought;
 		public static event Action<Rune> RuneCrafted;
+		public static event Action<Fitting> MachineFitted;
 		public static event Action<Vector2Int> RockPlaced;
 		/// <summary>An attack with nothing in flight reached from here to there, both on the ground: a beam, or one jump of a chain. For drawing and sound; HitLanded says who was hurt.</summary>
 		public static event Action<ElementType, Vector3, Vector3> LineFired;
@@ -532,6 +540,7 @@ namespace GemTD
 		public static void RaiseGemDiscovered(string defId) => GemDiscovered?.Invoke(defId);
 		public static void RaiseForgeBought(IForge forge, ForgeNode node) => ForgeBought?.Invoke(forge, node);
 		public static void RaiseRuneCrafted(Rune rune) => RuneCrafted?.Invoke(rune);
+		public static void RaiseMachineFitted(Fitting fitting) => MachineFitted?.Invoke(fitting);
 		public static void RaiseRockPlaced(Vector2Int tile) => RockPlaced?.Invoke(tile);
 		public static void RaiseFrozenChanged(bool frozen) => FrozenChanged?.Invoke(frozen);
 		public static void RaiseDefeated() => Defeated?.Invoke();
@@ -559,6 +568,7 @@ namespace GemTD
 			GemDiscovered = null;
 			ForgeBought = null;
 			RuneCrafted = null;
+			MachineFitted = null;
 			RockPlaced = null;
 			LineFired = null;
 			AreaStruck = null;

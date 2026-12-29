@@ -37,6 +37,22 @@ static class BoardMulliganTest
 		Clock.Source = () => now;
 
 		Fresh("t1_0");
+		for (int g = 0; g < 4; g++) GameEvents.RaiseRoundCleared(g);
+		T("four rounds in, no pick yet", mulligan.PendingPicks == 0);
+		for (int g = 4; g < 19; g++) GameEvents.RaiseRoundCleared(g);
+		for (int g = 0; g < 19; g++) GameEvents.RaiseRoundCleared(g);
+		T("three on the way through the first stage, once each", mulligan.PendingPicks == 3);
+		Mulligan early = new Mulligan();
+		early.Load(mulligan.Save()); mulligan.Detach(); early.Attach();
+		GameEvents.RaiseRoundCleared(9);
+		T("also after a restart", early.PendingPicks == 3);
+		early.Detach();
+		early = new Mulligan(); early.Load("{\"StagesPaid\":7}"); early.Attach();
+		GameEvents.RaiseRoundCleared(4); GameEvents.RaiseRoundCleared(29);
+		T("and never for someone who was past them before there were any", early.PendingPicks == 0);
+		early.Detach();
+
+		Fresh("t1_0");
 		T("nothing to pick before a stage is cleared", mulligan.PendingPicks == 0 && mulligan.Choices.Count == 0 && mulligan.Pick(0) == null && !mulligan.Reroll());
 		int told = 0;
 		mulligan.Changed += () => told++;

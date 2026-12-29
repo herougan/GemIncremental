@@ -101,7 +101,7 @@ static class YearTest
 			late = "";
 		};
 		GameEvents.RoundStarted += _ => through.Clear();
-		GameEvents.EnemyKilled += (_, _) => { if (!paying) kills++; };
+		GameEvents.EnemyKilled += (_, at) => { if (paying) return; kills++; if (fell.Count < 400) fell.Add(at); else fell[(int)kills % 400] = at; };
 		GameEvents.EnemyLeaked += (def, _) => { leaks++; through[def.Id] = through.GetValueOrDefault(def.Id) + 1; };
 		GameEvents.RoundStarted += _ => { if (!paying) startedAt = Game.Run.Speed > 0 ? Played : 0; };
 		GameEvents.RoundCleared += _ => { if (paying) return; cleared++; roundSeconds += 0.05 * ((Played - startedAt) * Game.Run.Speed + Balance.RoundBreather - roundSeconds); };
@@ -146,7 +146,7 @@ static class YearTest
 			double all = on.Average(g => forge.GetMods(g).Where(m => m.Operation == MathOperation.Multiply && m.StatType is TowerDefence.Stats.StatType.Attack or TowerDefence.Stats.StatType.AttackSpeed).Sum(m => Math.Log2((double)m.Value)));
 			if (all > 0.05) parts.Add($"{forge.Name} {all:0.0}");
 		}
-		return string.Join(", ", parts) + $"; gold x{(double)Balance.GoldGain:0.#e0}; loops {string.Join(" ", Game.Works.Machines.Select(m => m.Loops.ToString("0.#e0")))}; "
+		return string.Join(", ", parts) + $"; gold x{(double)Balance.GoldGain:0.#e0}; loops {string.Join(" ", Game.Works.Machines.Select(m => $"{m.Loops:0.#e0}[{m.Fitted?.Id}{(m.Fitted == null ? 0 : Game.Works.Worth(m.Fitted)):0.0}]"))}; "
 			+ string.Join(" ", Enum.GetValues(typeof(CurrencyKind)).Cast<CurrencyKind>().Select(c => $"{c} {Game.Wallet.Get(c).PrettyPrint()}"));
 	}
 
@@ -186,6 +186,9 @@ static class YearTest
 		player.Turn();
 	}
 
+	/// <summary>Where the last few hundred fell in real fights, for the repeats.</summary>
+	static readonly List<Vector3> fell = new();
+	static int fallen;
 	static bool paying, Trace = Environment.GetEnvironmentVariable("TRACE") != null;
 	static double owed;
 	static int next;
@@ -212,7 +215,7 @@ static class YearTest
 			GameEvents.RaiseRoundStarted(g);
 			Game.Wallet.Add(CurrencyKind.Gold, WaveComposer.TotalGold(g) * Balance.GoldGain);
 			for (int wave = 0; wave < Balance.WavesPerRound; wave++)
-				foreach (WaveSpawn group in WaveComposer.Compose(g, wave)) for (int i = 0; i < group.Count; i++) GameEvents.RaiseEnemyKilled(group.Enemy, default);
+				foreach (WaveSpawn group in WaveComposer.Compose(g, wave)) for (int i = 0; i < group.Count; i++) GameEvents.RaiseEnemyKilled(group.Enemy, fell.Count == 0 ? default : fell[fallen++ % fell.Count]);
 			GameEvents.RaiseRoundCleared(g);
 			if (next == Balance.RoundsPerStage - 1) GameEvents.RaiseStageCleared(farm);
 		}

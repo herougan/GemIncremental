@@ -53,7 +53,10 @@ namespace GemTD.UI
 		static int InReach(IForge forge) => forge.Nodes.Count(n => Buyable(forge, n));
 
 		/// <summary>Worth a visit: something can be bought, and for research, there's a free place to put it.</summary>
-		public static bool HasWork(IForge forge) => forge is IResearchLab lab ? lab.Running.Count < lab.QueueSlots && InReach(forge) > 0 : InReach(forge) > 0;
+		public static bool HasWork(IForge forge) => forge is IResearchLab lab ? lab.Running.Count < lab.QueueSlots && InReach(forge) > 0 : InReach(forge) > 0 || Unfitted(forge) != null;
+
+		/// <summary>A machine still waiting for its first part.</summary>
+		static Machine Unfitted(IForge forge) => (forge as IWorks)?.Machines.FirstOrDefault(m => m.IsOpen && m.Fitted == null);
 
 		protected override void Fill()
 		{
@@ -68,8 +71,8 @@ namespace GemTD.UI
 				{
 					int n = InReach(forge);
 					sub.Say(Line(forge, n));
-					badge.Show(n > 0 && HasWork(forge));
-					badge.Say(n > 99 ? "99" : n.ToString());
+					badge.Show(HasWork(forge));
+					badge.Say(n > 99 ? "99" : Math.Max(1, n).ToString());
 				}
 				Tell();
 				tiles.Add(Tell);
@@ -88,6 +91,7 @@ namespace GemTD.UI
 				if (lab.Running.Count < lab.QueueSlots) return "Room for another project";
 				return "Next one done in " + Fmt.Time(lab.TimeLeft(lab.Running[0]));
 			}
+			if (Unfitted(forge) is Machine bare) return $"{bare.Name} needs a part";
 			if (inReach > 0) return $"{Fmt.Count(inReach, "upgrade", "upgrades")} in reach";
 			// Nothing affordable: name the price to save for, so the visit still tells something.
 			ForgeNode next = forge.Nodes.Where(n => !n.IsMaxed && forge.IsUnlocked(n)).OrderBy(n => (double)MathsLib.Log10(forge.Cost(n))).FirstOrDefault();
@@ -342,7 +346,9 @@ namespace GemTD.UI
 			{
 				if (!machine.IsOpen) continue;
 				Add(Face(machine));
-				if (machine.Id == open) Nodes(Hall.Nodes.Where(n => Works.MachineOf(n) == machine.Id));
+				if (machine.Id != open) continue;
+				Parts(machine);
+				Nodes(Hall.Nodes.Where(n => Works.MachineOf(n) == machine.Id));
 			}
 			Machine next = Hall.Machines.FirstOrDefault(m => !m.IsOpen);
 			if (next != null) Add(Ui.Row(Ui.Icon("lock"), $"{next.Name} arrives at {Stage(next.UnlockRound)}", "Counts " + next.Counts, null, null, "row--asleep"));
@@ -384,6 +390,32 @@ namespace GemTD.UI
 			VisualElement text = Ui.Box("row__text", Ui.Box("line", Ui.Text(machine.Name, "row__name"), loops), machine.Id == open ? Ui.Text(machine.Description, "row__sub") : null, count, brings);
 			return Ui.Tap(machine.Id == open ? "box row--sel" : "box", () => { if (open == machine.Id) return; open = machine.Id; Rebuild(); },
 				Ui.Box("line", Ui.Block(machine.Icon, machine.Id == open), text), Ui.Box("mt8", meter));
+		}
+
+		/// <summary>The three parts it takes, one at a time, each with what it would do for this player just now.</summary>
+		void Parts(Machine machine)
+		{
+			Add(Ui.Section("Choose a part", machine.Fitted == null ? "Free" : "Swapping empties the machine"));
+			foreach (Fitting fitting in Fittings.For(machine.Id))
+			{
+				Label worth = Ui.Text("", "level");
+				void Tell()
+				{
+					double times = Hall.Worth(fitting);
+					worth.Say(fitting.Does != null ? "" : double.IsNaN(times) ? "Not seen yet" : $"x{times:0.00} now");
+				}
+				Tell();
+				dials.Add(Tell);
+				bool on = machine.Fitted == fitting;
+				VisualElement text = Ui.Box("row__text", Ui.Box("line", Ui.Text(fitting.Name, "row__name"), worth), Ui.Text(fitting.Description, "row__sub"), fitting.Does == null ? null : Ui.Text(fitting.Does, "row__next"));
+				Add(Ui.Tap(on ? "row row--sel" : "row", () =>
+				{
+					if (on || !Hall.Fit(fitting)) return;
+					Owner.Toast(machine.Icon, $"{fitting.Name} fitted");
+					Rebuild();
+				}, Ui.Icon(on ? "check" : machine.Icon), text));
+			}
+			Add(Ui.Section("Upgrades"));
 		}
 
 		static string Brings(Machine machine)

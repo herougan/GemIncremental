@@ -158,7 +158,7 @@ namespace GemTD.UI
 						loops.Say(machine.Loops > 0 ? "x" + Fmt.Num(machine.Loops) : "New");
 					});
 					machines.Add(Ui.Box("part__line", Ui.Box("line", Ui.Icon(machine.Icon, "icon--sm mr8"), Ui.Text(machine.Name, "part__name"), loops), meter)
-						.Tip(() => (machine.Name, $"{Fmt.Num(Math.Floor(machine.Progress))} of {Fmt.Num(Math.Ceiling(machine.Size()))} {machine.Counts}.\n{machine.Description}")));
+						.Tip(() => (machine.Name, $"{Fmt.Num(Math.Floor(machine.Progress))} of {Fmt.Num(Math.Ceiling(machine.Size()))} {machine.Counts}.\n{(machine.Fitted == null ? "It has room for a part: choose one at the Machine Hall." : $"{machine.Fitted.Name}: {machine.Fitted.Description}")}")));
 				}
 			}
 			foreach (Action tell in tellMachines) tell();

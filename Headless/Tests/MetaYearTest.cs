@@ -55,7 +55,8 @@ static class MetaYearTest
 		t.That("never three weeks without an achievement", gap <= 21, gap);
 		t.That("nor six for a light player", late < 42, late);
 		t.That("some are still open after a year", a.Left.Count >= 4 && a.Left.Count <= 20, string.Join(", ", a.Left));
-		t.That("the Journey leads through the first biome", a.JourneyDays.Count == JourneyTable.Steps.Length && a.JourneyDays.Last() <= 30 && a.JourneyDays[13] == 0, string.Join(" ", a.JourneyDays));
+		// Nobody here has a Machine Hall, so the step about its parts is passed over.
+		t.That("the Journey leads through the first biome", a.JourneyDays.Count == JourneyTable.Steps.Count(s => s.Id != "journey_machine") && a.JourneyDays.Last() <= 30 && a.JourneyDays[13] == 0, string.Join(" ", a.JourneyDays));
 		t.That("three times the play is less than twice the Prisms", d.Prisms.Values.Sum() < 2 * total, d.Prisms.Values.Sum());
 		t.That("ten minutes a day still earns over half", l.Prisms.Values.Sum() > 0.5 * total, l.Prisms.Values.Sum());
 		double gems = (a.Gems.Values.Sum() - a.Gems["Mulligan (the board's)"]) / 365;

@@ -33,6 +33,8 @@ namespace GemTD
 		public Func<ddouble> Yield;
 		/// <summary>What it has been counting per minute of play lately, which is how it goes on while the player is away.</summary>
 		public double PerMinute;
+		/// <summary>The part it's fitted with, or null.</summary>
+		public Fitting Fitted;
 
 		public bool IsOpen => (Game.Run?.BestRound ?? 0) >= UnlockRound || Loops > 0 || Progress > 0;
 		public double Fraction => Math.Clamp(Progress / Size(), 0, 1);
@@ -62,7 +64,7 @@ namespace GemTD
 				machines.Add(new Machine
 				{
 					Id = id, Name = name, Counts = counts, Description = description, Icon = "machine_" + id.ToString().ToLowerInvariant(), UnlockRound = round, Product = product,
-					Size = () => Math.Max(1, size()), Yield = () => product == null ? 0 : Balance.YieldScale(BestRound) * (ddouble)((1 + more()) * (1 + Value("star_all"))),
+					Size = () => Math.Max(1, size()), Yield = () => product == null ? 0 : Balance.YieldScale(BestRound) * (ddouble)((1 + more()) * (1 + Value("star_all")) * (this[id].Fitted?.More?.Invoke() ?? 1)),
 				});
 			}
 			Add(MachineId.Crushinator, "The Slime Crushinator", "kills", "Everything you defeat goes in the vat. When it's full, it goes round.", Balance.CrushRound, null,
@@ -218,6 +220,65 @@ namespace GemTD
 
 		#endregion Upgrades
 
+		#region Fittings
+
+		/// <summary>What each watched fitting would have counted lately, whether it's in or not, and what there was to count. By the same fading window as the pace.</summary>
+		readonly Dictionary<string, double> tried = new();
+		readonly double[] bare = new double[6];
+		static readonly string[] watched = Fittings.All.Where(f => f.Watched).Select(f => f.Id).ToArray();
+
+		/// <summary>How many times over a fitting makes its machine work as things are: 1 is no better than nothing. NaN if that can't be said, or not yet.</summary>
+		public double Worth(Fitting fitting)
+		{
+			if (fitting.Speed != null) return fitting.Speed();
+			if (fitting.More != null) return fitting.More();
+			if (!fitting.Watched || bare[(int)fitting.Machine] <= 0) return double.NaN;
+			return tried.GetValueOrDefault(fitting.Id) / bare[(int)fitting.Machine];
+		}
+
+		/// <summary>Puts a part in its machine. Taking one out for another empties the machine: its count starts over.</summary>
+		public bool Fit(Fitting fitting)
+		{
+			Machine machine = this[fitting.Machine];
+			if (!machine.IsOpen || machine.Fitted == fitting) return false;
+			// The pace it had was with the old part.
+			double was = Pace(machine.Fitted), now = Pace(fitting);
+			recent[(int)machine.Id] *= now / was;
+			machine.PerMinute *= now / was;
+			if (machine.Fitted != null) machine.Progress = 0;
+			machine.Fitted = fitting;
+			GameEvents.RaiseMachineFitted(fitting);
+			return true;
+		}
+
+		/// <summary>How much faster a machine counts with this part in.</summary>
+		double Pace(Fitting fitting)
+		{
+			if (fitting == null || fitting.More != null || fitting.Does != null) return 1;
+			double worth = Worth(fitting);
+			return worth > 0 ? worth : 1;
+		}
+
+		/// <summary>Something to count that the machine's parts see differently: how much of it, and what each watched part makes of that. A part that isn't named counts it plain.</summary>
+		void Count(MachineId id, double amount, bool pace, (string Fitting, double Times) a, (string Fitting, double Times) b, (string Fitting, double Times) c = default)
+		{
+			bare[(int)id] += amount;
+			double times = this[id].Fitted?.Speed?.Invoke() ?? 1;
+			Try(a); Try(b); Try(c);
+			amount *= times;
+			if (pace) recent[(int)id] += amount;
+			Feed(id, amount);
+
+			void Try((string Fitting, double Times) part)
+			{
+				if (part.Fitting == null) return;
+				tried[part.Fitting] = tried.GetValueOrDefault(part.Fitting) + amount * part.Times;
+				if (this[id].Fitted?.Id == part.Fitting) times = part.Times;
+			}
+		}
+
+		#endregion Fittings
+
 		#region Counting
 
 		/// <summary>This much more of what a machine counts.</summary>
@@ -248,35 +309,36 @@ namespace GemTD
 					moon += loops * Math.Log10(1 + MoonGift);
 					TowerDefence.Entity.EntityManager.MarkEnhancementsDirty();
 					// The press gets its turn from the Crushinator's, like any other.
-					foreach (MachineId other in new[] { MachineId.Crushinator, MachineId.Wheel, MachineId.Bench }) if (this[other].IsOpen) GoRound(this[other], loops);
+					double turns = machine.Fitted?.Id == "dial_drive" ? loops * 2 : loops;
+					foreach (MachineId other in new[] { MachineId.Crushinator, MachineId.Wheel, MachineId.Bench }) if (this[other].IsOpen) GoRound(this[other], turns);
 					break;
 			}
-			if (machine.Id != MachineId.Orrery) Feed(MachineId.Orrery, loops);
+			if (machine.Id == MachineId.Orrery || !this[MachineId.Orrery].IsOpen) return;
+			bool inner = machine.Id is MachineId.Crushinator or MachineId.Press;
+			Count(MachineId.Orrery, loops, false, ("orrery_inner", inner ? Balance.FitInner : 1), ("orrery_outer", inner ? 1 : Balance.FitOuter));
 		}
 
 		// What came in since the last look, so the pace can be measured. By machine.
 		readonly double[] recent = new double[6];
 		double recentSeconds;
 
-		void Count(MachineId id, double amount)
-		{
-			recent[(int)id] += amount;
-			Feed(id, amount);
-		}
-
-		double walkedBefore = MonsterController.TilesWalked;
+		double walkedBefore = MonsterController.TilesWalked, flownBefore = MonsterController.TilesFlown;
 
 		void Tick(float dt)
 		{
 			if (Game.Run == null || Game.Run.Sweeping) return;
 			double walked = MonsterController.TilesWalked - walkedBefore;
+			double flown = MonsterController.TilesFlown - flownBefore;
 			walkedBefore += walked;
+			flownBefore += flown;
 			if (!looked) Look();
-			if (walked > 0) Count(MachineId.Wheel, walked);
+			if (walked > 0) Count(MachineId.Wheel, walked, true, ("wheel_wings", 1 + flown / walked * (Balance.FitWings - 1)), default);
 
 			if (Game.Run.Phase == RunPhase.Idle) return;
 			double keep = Math.Exp(-dt / Balance.WorksRateWindow);
 			recentSeconds = recentSeconds * keep + dt;
+			for (int i = 0; i < bare.Length; i++) bare[i] *= keep;
+			foreach (string fitting in watched) if (tried.TryGetValue(fitting, out double had)) tried[fitting] = had * keep;
 			foreach (Machine machine in machines)
 			{
 				recent[(int)machine.Id] *= keep;
@@ -287,7 +349,9 @@ namespace GemTD
 		void OnKill(EnemyDef enemy, Vector3 at)
 		{
 			double big = enemy.Role == EnemyRole.Boss ? Balance.BossCrush : enemy.Role == EnemyRole.Elite ? Balance.EliteCrush : 0;
-			Count(MachineId.Crushinator, big > 0 ? big * (1 + Value("crush_big")) : 1);
+			(bool gate, bool core) = Fittings.Near(at);
+			Count(MachineId.Crushinator, big > 0 ? big * (1 + Value("crush_big")) : 1, true,
+				("crush_gate", gate ? Balance.FitGate : 1), ("crush_core", core ? Balance.FitCore : 1), ("crush_big", big > 0 ? Balance.FitBig : 1));
 		}
 
 		// Levels as last seen: neither event says how many were bought at once.
@@ -305,17 +369,22 @@ namespace GemTD
 
 		static string Key(IForge forge, ForgeNode node) => forge.Id + ":" + node.Id;
 
-		void Seen(string key, int level, int before)
+		void Seen(string key, int level, int before, bool forge)
 		{
 			int known = levels.TryGetValue(key, out int last) ? last : before;
 			levels[key] = level;
-			// Not remembered for being away: nobody buys anything then.
-			Feed(MachineId.Bench, Math.Max(0, level - known));
+			if (level <= known) return;
+			// Not part of its pace: nobody buys anything while they're away.
+			Count(MachineId.Bench, level - known, false, ("bench_gems", forge ? 0.5 : Balance.FitLesson), ("bench_forge", forge ? Balance.FitLesson : 0.5));
 		}
 
-		void OnLevelled(GemInstance gem) => Seen(gem.Uid, gem.Level, gem.Level - 1);
+		void OnLevelled(GemInstance gem) => Seen(gem.Uid, gem.Level, gem.Level - 1, false);
 		void OnGained(GemInstance gem, GrantReason reason) => levels[gem.Uid] = gem.Level;
-		void OnBought(IForge forge, ForgeNode node) => Seen(Key(forge, node), node.Level, node.Level - 1);
+		void OnBought(IForge forge, ForgeNode node) => Seen(Key(forge, node), node.Level, node.Level - 1, true);
+		void OnFused(GemInstance gem)
+		{
+			if (this[MachineId.Bench].Fitted?.Id == "bench_fuse") Feed(MachineId.Bench, this[MachineId.Bench].Size() * Balance.FitFusion);
+		}
 
 		/// <summary>
 		/// Minutes of play that still count for more on the Dial. They're used up by playing and come back by the clock, a full
@@ -331,8 +400,10 @@ namespace GemTD
 			double lit = Math.Min(minutes, Moonlight);
 			// Nothing is used up before there's a Dial to use it.
 			if (this[MachineId.Dial].IsOpen) Moonlight -= lit;
-			Feed(MachineId.Dial, minutes + lit * Balance.DialPlaying);
+			Hours(minutes + lit * Balance.DialPlaying, true);
 		}
+
+		void Hours(double minutes, bool here) => Count(MachineId.Dial, minutes, false, ("dial_here", here ? 1 + Balance.FitHere : 1), ("dial_away", here ? 1 : 1 + Balance.FitAway));
 
 		void Refill(double minutes) => Moonlight = Math.Min(Balance.DialPlayDay, Moonlight + Math.Max(0, minutes) * Balance.DialPlayDay / (24 * 60));
 
@@ -341,7 +412,7 @@ namespace GemTD
 		{
 			foreach (MachineId id in new[] { MachineId.Crushinator, MachineId.Wheel }) Feed(id, this[id].PerMinute * paidMinutes);
 			Refill(allMinutes);
-			Feed(MachineId.Dial, allMinutes);
+			if (allMinutes > 0) Hours(allMinutes, false);
 		}
 
 		public override void Listen(bool on)
@@ -349,14 +420,17 @@ namespace GemTD
 			TickManager.OnTick -= Tick;
 			GameEvents.EnemyKilled -= OnKill;
 			GameEvents.GemLevelled -= OnLevelled;
+			GameEvents.GemFused -= OnFused;
 			GameEvents.GemGained -= OnGained;
 			GameEvents.ForgeBought -= OnBought;
 			if (!on) return;
 			walkedBefore = MonsterController.TilesWalked;
+			flownBefore = MonsterController.TilesFlown;
 			looked = false; // Other forges may still be on their way in: the first step looks.
 			TickManager.OnTick += Tick;
 			GameEvents.EnemyKilled += OnKill;
 			GameEvents.GemLevelled += OnLevelled;
+			GameEvents.GemFused += OnFused;
 			GameEvents.GemGained += OnGained;
 			GameEvents.ForgeBought += OnBought;
 		}
@@ -366,15 +440,18 @@ namespace GemTD
 		#region Save
 
 		[Serializable]
-		class MachineState { public string Id; public double Progress, Loops, Recent; }
+		class MachineState { public string Id, Fitted; public double Progress, Loops, Recent, Bare; }
 		[Serializable]
-		class WorksState : ForgeState { public List<MachineState> Machines = new(); public double RecentSeconds, Moon, Moonlight = Balance.DialPlayDay; }
+		class PartState { public string Id; public double Tried; }
+		[Serializable]
+		class WorksState : ForgeState { public List<MachineState> Machines = new(); public List<PartState> Parts = new(); public double RecentSeconds, Moon, Moonlight = Balance.DialPlayDay; }
 
 		public override string Save()
 		{
 			WorksState state = WriteLevels(new WorksState { RecentSeconds = recentSeconds, Moon = moon, Moonlight = Moonlight });
 			foreach (Machine machine in machines)
-				state.Machines.Add(new MachineState { Id = machine.Id.ToString(), Progress = machine.Progress, Loops = machine.Loops, Recent = recent[(int)machine.Id] });
+				state.Machines.Add(new MachineState { Id = machine.Id.ToString(), Fitted = machine.Fitted?.Id, Progress = machine.Progress, Loops = machine.Loops, Recent = recent[(int)machine.Id], Bare = bare[(int)machine.Id] });
+			foreach (string part in watched) if (tried.TryGetValue(part, out double had)) state.Parts.Add(new PartState { Id = part, Tried = had });
 			return JsonUtility.ToJson(state);
 		}
 
@@ -384,6 +461,8 @@ namespace GemTD
 			levels.Clear();
 			looked = false;
 			recentSeconds = Math.Max(0, state.RecentSeconds);
+			tried.Clear();
+			foreach (PartState part in state.Parts ?? new()) if (part?.Id != null) tried[part.Id] = Sane(part.Tried);
 			moon = Sane(state.Moon);
 			Moonlight = Math.Min(Balance.DialPlayDay, Sane(state.Moonlight));
 			foreach (Machine machine in machines)
@@ -391,7 +470,9 @@ namespace GemTD
 				MachineState saved = state.Machines?.FirstOrDefault(m => m.Id == machine.Id.ToString()) ?? new MachineState();
 				machine.Progress = Sane(saved.Progress);
 				machine.Loops = Sane(saved.Loops);
+				machine.Fitted = Fittings.For(machine.Id).FirstOrDefault(f => f.Id == saved.Fitted);
 				recent[(int)machine.Id] = Sane(saved.Recent);
+				bare[(int)machine.Id] = Sane(saved.Bare);
 				machine.PerMinute = recent[(int)machine.Id] * 60 / Math.Max(60, recentSeconds);
 			}
 			ReadLevels(state);

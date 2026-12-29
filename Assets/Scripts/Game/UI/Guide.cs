@@ -49,7 +49,7 @@ namespace GemTD.UI
 				case "fuse": case "fuse_3": case "tier_3": return "fuse";
 				case "mulligan": return "pick";
 				case "daily": case "quest": case "achievements": case "streak_7": return "goals";
-				case "foundry": case "attunement": case "sanctum": case "treasury": case "architect": case "cutter": case "rune": case "research": case "eight": return "forges";
+				case "foundry": case "attunement": case "sanctum": case "treasury": case "architect": case "cutter": case "rune": case "research": case "eight": case "machine": return "forges";
 				case "speed": return "speed";
 				case "farm": return "farm";
 				default: return null;

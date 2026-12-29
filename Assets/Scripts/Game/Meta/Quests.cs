@@ -73,7 +73,7 @@ namespace GemTD
 				weeks.Take(week);
 				dirty = true;
 			}
-			if (Journey == null || !step.Possible()) NextStep();
+			if (Journey == null || !step.Possible() || (step.Waits && !Journey.IsDone)) NextStep();
 
 			if (!dirty) return;
 			dirty = false;

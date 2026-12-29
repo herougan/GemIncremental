@@ -90,6 +90,31 @@ static class ForgesWorksTest
 		other.Load(null);
 		T("an old save, from before the hall, starts empty", other.Machines.All(m => m.Loops == 0 && m.Progress == 0));
 
+		// Parts: one at a time, worth more the more it's played to.
+		Best(Balance.OrreryRound);
+		double Worth(string id) => hall.Worth(Fittings.All.First(f => f.Id == id));
+		bool Fit(string id) => hall.Fit(Fittings.All.First(f => f.Id == id));
+		foreach (Machine machine in hall.Machines) T($"{machine.Name} takes three parts", Fittings.For(machine.Id).Count() == 3);
+		hall.Load(null); Node("crush_big").Level = 0;
+		T("nothing is known of a part before there's something to count", double.IsNaN(Worth("crush_big")));
+		GameEvents.RaiseEnemyKilled(elite, new UnityEngine.Vector3(500, 0, 500));
+		T("then it's known without being fitted", Worth("crush_big") == Balance.FitBig && Worth("crush_gate") == 1, Worth("crush_big").ToString());
+		T("a first part keeps the count", Fit("crush_big") && At(MachineId.Crushinator).Progress == Balance.EliteCrush && !Fit("crush_big"));
+		GameEvents.RaiseEnemyKilled(elite, new UnityEngine.Vector3(500, 0, 500));
+		T("and counts its own way from then on", At(MachineId.Crushinator).Progress == Balance.EliteCrush * (1 + Balance.FitBig), At(MachineId.Crushinator).Progress.ToString());
+		string fitted = hall.Save(); Works again = new Works(); again.Load(fitted);
+		T("a save keeps the part", again[MachineId.Crushinator].Fitted?.Id == "crush_big" && Math.Abs(again.Worth(Fittings.All.First(f => f.Id == "crush_big")) - Balance.FitBig) < 1e-9 && again.Save() == fitted);
+		T("another part empties the machine", Fit("crush_gate") && At(MachineId.Crushinator).Progress == 0);
+		ddouble plainly = At(MachineId.Press).Yield(); Fit("press_mixed");
+		T("a plate pays by what's on the board", ddouble.Ratio(At(MachineId.Press).Yield(), plainly) is var more && Math.Abs(more - Worth("press_mixed")) < 1e-9, more.ToString());
+		Fit("bench_forge"); taught = At(MachineId.Bench).Progress; gem.Level += 4; GameEvents.RaiseGemLevelled(gem);
+		T("the notebook thinks little of gem levels", At(MachineId.Bench).Progress - taught <= 2, (At(MachineId.Bench).Progress - taught).ToString());
+		Fit("bench_fuse"); GameEvents.RaiseGemFused(gem);
+		T("a fusion is part of a loop", Math.Abs(At(MachineId.Bench).Progress / At(MachineId.Bench).Size() - Balance.FitFusion) < 1e-9);
+		Fit("dial_drive"); wheel = At(MachineId.Wheel).Loops; hall.Away(0, At(MachineId.Dial).Size());
+		T("a second belt turns the others twice", At(MachineId.Wheel).Loops == wheel + 2);
+		hall.Load(null);
+
 		// Two machines may never feed each other for ever, whatever the sizes come to.
 		foreach (ForgeNode node in hall.Nodes) node.Level = node.MaxLevel > 0 ? node.MaxLevel : 500;
 		hall.Feed(MachineId.Crushinator, 1e12); hall.Away(1e6, 1e6);

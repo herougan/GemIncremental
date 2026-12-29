@@ -75,6 +75,7 @@ class Regular
 	{
 		var card = global::Play.App.Cards.Layer;
 		string name = global::Play.App.Cards.Name;
+		if (global::Play.Tap("Too few gems reach the flyers", card)) return true;
 		if (global::Play.Tap("Collect", card) || global::Play.Tap("Take it", card) || global::Play.Tap("Decide later", card) || global::Play.Tap("Try again", card)) return true;
 		var go = global::Play.Buttons(card).FirstOrDefault(b => b.ClassListContains("btn--go"));
 		if (go != null) { global::Play.Tap(go); return true; }
@@ -156,6 +157,7 @@ class Regular
 			}
 			if (!bought) break;
 		}
+		Refit();
 		IRuneforge smith = Game.Runeforge;
 		if (smith.Runes.Count < smith.RuneCapacity && smith.CraftCost <= Game.Wallet.Get(CurrencyKind.Dust) * 0.3) smith.Craft();
 		foreach (Rune rune in smith.Runes.Where(r => smith.WornBy(r) == null).OrderByDescending(r => r.Rarity).Take(3).ToList())
@@ -165,6 +167,21 @@ class Regular
 			if (!smith.Socket(gem, rune)) global::Play.Fault("a free socket that won't take a free rune");
 		}
 		if (smith.Runes.Count > smith.RuneCapacity - 3) foreach (Rune rune in smith.Runes.Where(r => smith.WornBy(r) == null).OrderBy(r => r.Rarity).Take(3).ToList()) smith.Melt(rune);
+	}
+
+	double refitted;
+	/// <summary>Puts in whichever part does the most just now, and looks again every quarter of an hour.</summary>
+	void Refit()
+	{
+		if (Game.Works == null) return;
+		bool again = global::Play.Total - refitted > 900;
+		if (again) refitted = global::Play.Total;
+		foreach (Machine machine in Game.Works.Machines.Where(m => m.IsOpen && (again || m.Fitted == null)))
+		{
+			double Worth(Fitting fitting) => fitting == null ? 0 : Game.Works.Worth(fitting) is var worth && double.IsNaN(worth) ? 1 : worth;
+			Fitting best = Fittings.For(machine.Id).OrderByDescending(Worth).First();
+			if (Worth(best) > Worth(machine.Fitted) * 1.15) Game.Works.Fit(best);
+		}
 	}
 
 	void Scrap()

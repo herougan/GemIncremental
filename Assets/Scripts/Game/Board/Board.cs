@@ -235,9 +235,49 @@ namespace GemTD
 				if (free.Count == 0) break;
 				// Now and then one for the flyers: the best plots along the path can all be out of their way.
 				int standing = GemsOnBoard().Count();
-				SetTile(gem, TakeBest(gem, free, standing >= 5 && standing % 3 == 2));
+				SetTile(gem, TakeBest(gem, free, LooksUp(standing)));
 			}
 			if (chosen.Count == 0) return false;
+			Remember();
+			Refresh();
+			Changed?.Invoke();
+			return true;
+		}
+
+		/// <summary>Whether the gem that goes down after this many others is one for the flyers.</summary>
+		static bool LooksUp(int standing) => standing >= 5 && standing % 3 == 2;
+
+		bool ReachesSky(GemInstance gem) => gem.Def.Shape != AttackShape.Support
+			&& skyRoads.Any(road => road.Any(at => { Vector2Int gap = WorldToTile(at) - gem.Tile; return gap.x * gap.x + gap.y * gap.y <= gem.Def.Range * gem.Def.Range; }));
+
+		/// <summary>How many more gems ought to reach the flyers' road: a quarter of those that shoot, one at least. 0 when enough do.</summary>
+		public int SkyGap
+		{
+			get
+			{
+				if (Map == null || skyRoads.Count == 0) return 0;
+				List<GemInstance> armed = GemsOnBoard().Where(g => g.Def.Shape != AttackShape.Support).ToList();
+				return armed.Count == 0 ? 0 : Math.Max(0, (armed.Count + 3) / 4 - armed.Count(ReachesSky));
+			}
+		}
+
+		/// <summary>Moves as many gems as are missing to the free plots that see the most of the flyers' road. The strongest stays where it is, unless it's the only one.</summary>
+		public bool GuardSky()
+		{
+			int gap = SkyGap;
+			if (gap == 0) return false;
+			List<GemInstance> idle = GemsOnBoard().Where(g => g.Def.Shape != AttackShape.Support && !ReachesSky(g)).OrderByDescending(Strength).ToList();
+			HashSet<Vector2Int> free = FreePlots();
+			bool moved = false;
+			foreach (GemInstance gem in idle.Skip(idle.Count > gap ? 1 : 0).Take(gap))
+			{
+				if (free.Count == 0) break;
+				Vector2Int from = gem.Tile;
+				SetTile(gem, TakeBest(gem, free, true));
+				if (ReachesSky(gem)) { free.Add(from); moved = true; }
+				else { free.Add(gem.Tile); SetTile(gem, from); }
+			}
+			if (!moved) return false;
 			Remember();
 			Refresh();
 			Changed?.Invoke();
@@ -501,9 +541,10 @@ namespace GemTD
 			}
 
 			HashSet<Vector2Int> vacated = new(plots.Where(p => gems.All(g => g.Uid != p.Key)).Select(p => p.Value).Where(free.Contains));
+			int standing = gems.Count - homeless.Count;
 			foreach (GemInstance gem in homeless)
 			{
-				Vector2Int plot = TakeBest(gem, vacated.Count > 0 ? vacated : free);
+				Vector2Int plot = TakeBest(gem, vacated.Count > 0 ? vacated : free, LooksUp(standing++));
 				free.Remove(plot);
 				SetTile(gem, plot);
 			}

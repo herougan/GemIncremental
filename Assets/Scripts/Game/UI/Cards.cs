@@ -203,7 +203,7 @@ namespace GemTD.UI
 					GemDef def = mulligan.Choices[i];
 					row.Add(Ui.Tap("pick", () => Choose(index), Glyph(def, "pick__gem"), Ui.Text(def.Name, "pick__name"), Ui.Text($"{Look.Elements(def)}, tier {def.Tier}", "pick__sub"), Ui.Text(def.Blurb, "pick__sub pick__blurb"), Ui.Text(Use(def), "pick__sub strong mt4")));
 				}
-				more.Say(mulligan.PendingPicks > 1 ? $"{mulligan.PendingPicks} picks waiting" : "For clearing a stage");
+				more.Say(mulligan.PendingPicks > 1 ? $"{mulligan.PendingPicks} picks waiting" : "For coming this far");
 				reroll.text = mulligan.RerollsLeft > 0 ? $"Reroll, {mulligan.RerollsLeft} left" : "No rerolls left";
 				reroll.EnableInClassList("btn--off", mulligan.RerollsLeft <= 0);
 				Choose(-1);
@@ -287,12 +287,27 @@ namespace GemTD.UI
 			});
 		}
 
+		/// <summary>The round that broke the Core had flyers in it, and hardly a gem can shoot at them.</summary>
+		static bool FlyersGotBy()
+		{
+			if (Game.Board == null || Game.Run == null || Game.Board.SkyGap == 0) return false;
+			for (int wave = 0; wave < Balance.WavesPerRound; wave++) if (WaveComposer.Compose(Game.Run.GlobalRound, wave).Any(group => group.Enemy.Flying)) return true;
+			return false;
+		}
+
 		/// <summary>Things the player could do right now that would make them stronger, best first. Losing should always point somewhere.</summary>
 		IEnumerable<VisualElement> Help()
 		{
 			VisualElement To(string icon, string text, Func<Sheet> sheet) => Ui.Row(Ui.Block(icon), text, null, Ui.Icon("arrow_right"), () => { Close(); ui.Open(sheet()); }, "mt8");
 			int open = Game.Inventory == null ? 0 : Math.Min(Game.Inventory.BoardSlots - Game.Inventory.OnBoard.Count(), Game.Inventory.Stored.Count());
 			if (open > 0) yield return To("slot", $"{Fmt.Count(open, "slot is", "slots are")} empty", () => new GemsSheet());
+			if (FlyersGotBy()) yield return Ui.Row(Ui.Block("range"), "Too few gems reach the flyers", "Tap to move some under their road", Ui.Icon("arrow_right"), () =>
+			{
+				bool moved = Game.Board.GuardSky();
+				ui.Toast("range", moved ? "Your gems now cover the flyers' road" : "No free plot reaches the flyers' road");
+				Close();
+				if (moved) Defeated();
+			}, "mt8");
 			int picks = Game.Mulligan?.PendingPicks ?? 0;
 			if (picks > 0) yield return Ui.Row(Ui.Block("gem"), "A free gem is waiting", null, Ui.Icon("arrow_right"), () => { Close(); Pick(); }, "mt8");
 			int fusions = Game.Fusion?.Available().Count ?? 0;

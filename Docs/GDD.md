@@ -55,12 +55,12 @@ g = 4400 is the first round of biome 12, The Last Fire: the latest content. Tole
 - Five basics: Ruby (Fire), Sapphire (Ice), Emerald (Nature), Topaz (Electric), Amethyst (Dark). Tiers 1 to 7. Each tier is about 2.2x the last at equal level, plus something new to do.
 - A gem is an owned object: it has a level, a rune loadout and a place (board or storage). It survives losing.
 - Fusing consumes its ingredients (board or storage, any mix), lands where the player chooses and keeps the highest ingredient's level less a small loss, or better.
-- Sources: the daily gem, a pick-1-of-3 after each stage clear (the Mulligan), quests, achievements, zone trophies.
+- Sources: the daily gem, a pick-1-of-3 after each stage clear and at rounds 5, 10, 15 and 30 (the Mulligan), quests, achievements, zone trophies.
 - The daily gem prefers a type the player has never owned, at a tier near what they can fuse. A trophy gem comes from first-clearing its zone.
 - Identity over numbers: elements differ in job. Fire burns and splashes, Ice slows and freezes, Nature poisons and controls, Electric chains and shoots fast, Dark executes and curses, Light buffs neighbours, Earth stuns, Metal breaks armour, Water knocks back, Gold earns.
 
 ## The nine forges
-The first eight are open from the first day, each with its cheapest node affordable in the first session. The machines arrive one by one from round 25.
+The first eight are open from the first day, each with its cheapest node affordable in the first session. The machines arrive one by one from round 12.
 1. **Foundry** (tower-generic, Gold): all towers: attack, attack speed (+1% a level), crit, range.
 2. **Attunement Altar** (player-wide by element, Gold then Dust): all Fire damage, all Ice damage, and so on.
 3. **Architect's Table** (the key system, Prisms): board slots, storage, rocks, Core health, extra mulligan choice. Steep and memorable: each slot is an event. Start: 4 slots, 12 storage, 3 rocks. End of year: about 20 slots.
@@ -73,12 +73,23 @@ The first eight are open from the first day, each with its cheapest node afforda
 
 | Machine | From round | Counts | A loop gives |
 |---|---|---|---|
-| Slime Crushinator | 25 | 10,000 kills | A turn of the Press |
+| Slime Crushinator | 12 | 10,000 kills | A turn of the Press |
 | Crystal Press | 45 | 3 Crushinator loops | Crystals |
 | Wayfarer's Wheel | 90 | 25,000 tiles walked by enemies | Miles |
 | Apprentice's Bench | 150 | 100 upgrades bought | Sparks |
 | Moon Dial | 190 | 60 real minutes, played or not; a minute of play counts as 6, for up to 4 hours a day | A little attack on every gem for good, more for each biome behind you, and a turn of each machine above |
 | Orrery | 600 | 500 loops of any machine | Stars |
+
+Each machine takes **one part out of three**, and each part rewards another way to play. The sheet shows what each would be worth right now. Swapping is free but empties the machine.
+
+| Machine | Parts |
+|---|---|
+| Crushinator | Kills near the way in count double; kills near the Core three times; elites and bosses 2.5 times |
+| Press | More crystals per different element on the board; per gem of the commonest element; per gem in storage |
+| Wheel | Faster per rock laid; faster per rock left unlaid; tiles flown count four times |
+| Bench | Gem levels teach double and forges half; the other way round; each fusion is a fifth of a loop |
+| Dial | Played minutes count 10% more; minutes away 5% more; drives the other machines twice |
+| Orrery | Crushinator and Press loops count double; Wheel, Bench and Dial loops three times; more stars per kind of gem discovered |
 
 The Dial is what makes the year a year: its bonus compounds by the hour, so it carries steady progress for someone who comes daily. Playing turns it faster, so three hours a day move the whole year along, but only for so many minutes a day (they come back by the clock), so never leaving is worth little more.
 

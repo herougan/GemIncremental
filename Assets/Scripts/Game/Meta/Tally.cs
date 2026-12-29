@@ -99,6 +99,7 @@ namespace GemTD
 				Best("rune_rarity", rune.Rarity + 1);
 				Used(ForgeId.Runeforge, 1); // Crafting is what that forge is for.
 			};
+			GameEvents.MachineFitted += _ => Add("fitted");
 			GameEvents.RockPlaced += _ => { Add("rocks"); Best("most_rocks", Game.Board?.RocksPlaced ?? 0); };
 			GameEvents.FrozenChanged += frozen => { if (!frozen) return; Add("freezes"); Best("round_freezes", ++freezes); };
 			GameEvents.Defeated += () => { defeatedAt = roundStarted; Add("defeats"); };

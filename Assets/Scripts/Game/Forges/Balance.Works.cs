@@ -10,10 +10,10 @@ namespace GemTD
 		public static double CrushLoop = 10000, PressLoop = 3, WheelLoop = 25000, BenchLoop = 100, DialLoop = 60, OrreryLoop = 500;
 
 		/// <summary>The rounds at which the machines are wheeled in.</summary>
-		public static int CrushRound = 25, PressRound = 45, WheelRound = 90, BenchRound = 150, DialRound = 190, OrreryRound = 600;
+		public static int CrushRound = 12, PressRound = 45, WheelRound = 90, BenchRound = 150, DialRound = 190, OrreryRound = 600;
 
 		/// <summary>What each loop of the Moon Dial adds to every gem's attack, on top of all the loops before it, and how much bigger that is for each biome cleared. This sets how many rounds a day the year runs at: the first number its spring, the second its autumn.</summary>
-		public static double DialGift = 0.0038, DialPerBiome = 0.11;
+		public static double DialGift = 0.0037, DialPerBiome = 0.11;
 
 		/// <summary>A minute with the game open counts on the Dial as itself and this many more, for up to so many minutes a day. This is what a long daily sitting is worth: 40 minutes a day turn it 1.14 times as fast as none, three hours 1.6 times, and never being away 1.8 times.</summary>
 		public static double DialPlaying = 5, DialPlayDay = 240;
@@ -23,12 +23,19 @@ namespace GemTD
 
 		/// <summary>A loop yields twice as much for every so many rounds of progress: work at the frontier is worth more.</summary>
 		public static double YieldRounds = 500;
-		public static ddouble YieldScale(double bestRound) => new ddouble(1, bestRound / YieldRounds * Math.Log10(2));
+		public static ddouble YieldScale(double bestRound) => WorksYield * new ddouble(1, bestRound / YieldRounds * Math.Log10(2));
+		/// <summary>What every loop brings is this much of the plain amount: the rest is what choosing the right part makes up for.</summary>
+		public static double WorksYield = 0.45;
 
 		/// <summary>What the four upgrades that turn machine money into attack add per level, and how many times over every tenth level makes it. The dial for the whole year: see Docs/balance/power-budget.md.</summary>
 		public static double WorksStep = 0.05, WorksJump = 1.15;
 		/// <summary>The same tenth-level jump for the upgrades that bring more of a machine's own money, and for the Wheel's Gold.</summary>
 		public static double WorksMore = 1.5, WorksToll = 1.1;
+
+		/// <summary>What the parts that go in the machines are worth (Fittings.cs). Played its own way, a part should be worth about half as much again early on and two to three times late; played against its grain, next to nothing.</summary>
+		public const int FitNear = 3;
+		public static double FitGate = 2, FitCore = 3, FitBig = 2.5, FitColour = 0.12, FitSpare = 0.03, FitRock = 0.08, FitNoRock = 0.16, FitWings = 4,
+			FitLesson = 2, FitFusion = 0.2, FitHere = 0.1, FitAway = 0.05, FitInner = 2, FitOuter = 3, FitKind = 0.01;
 
 		/// <summary>The machines' pace while the player is away is a fading average over this many seconds of play.</summary>
 		public const double WorksRateWindow = 600;

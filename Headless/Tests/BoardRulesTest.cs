@@ -132,6 +132,13 @@ static class BoardRulesTest
 		loaded.EnterStage(2);
 		T("a loaded game puts every gem and rock back", was.All(w => bag.Gems.Find(g => g.Uid == w.uid).Tile == w.tile) && loaded.HasRock(new Vector2Int(8, 5)));
 
+		// All of them in the corners furthest from the flyers: nothing up there is shot at until some are moved.
+		loaded.EnterStage(2);
+		List<Vector2Int> far = Tiles(TileType.Buildable).OrderByDescending(t => loaded.SkyRoads.Min(r => r.Min(at => Vector3.Distance(at, loaded.TileToWorld(t))))).Take(bag.OnBoard.Count()).ToList();
+		foreach ((GemInstance g, Vector2Int to) in bag.OnBoard.ToList().Zip(far, (g, to) => (g, to))) loaded.Place(g, to);
+		int gap = loaded.SkyGap;
+		T("a board that can't reach the flyers says so, and puts it right", gap > 0 && loaded.GuardSky() && loaded.SkyGap == 0 && !loaded.GuardSky() && bag.OnBoard.Select(g => g.Tile).Distinct().Count() == bag.OnBoard.Count(), $"{gap}, {loaded.SkyGap}");
+
 		loaded.Load(null);
 		loaded.EnterStage(2);
 		T("a wiped one starts clean", loaded.RocksPlaced == 0);

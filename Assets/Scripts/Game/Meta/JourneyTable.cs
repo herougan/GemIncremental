@@ -12,6 +12,8 @@ namespace GemTD
 		public Func<List<Reward>> Rewards;
 		/// <summary>A step that can't be done yet waits its turn, and the one after it goes first.</summary>
 		public Func<bool> Possible = () => true;
+		/// <summary>Nothing to do for it but play on, so a step before it that has become possible goes first.</summary>
+		public bool Waits => Key is "best_round" or "best_stage" or "best_zone" or "streak";
 	}
 
 	/// <summary>
@@ -50,16 +52,17 @@ namespace GemTD
 			Step("attunement", "In Your Element", "Strengthen one element at the Attunement Altar.", "forge_attunement", "forge:Attunement", 1, Gold(8)),
 			Step("level_5", "Star Pupil", "Raise one gem to level 5.", "level", "top_level", 5, Gold(8)),
 			Step("daily", "See You Tomorrow", "Claim your daily gem. There's a new one every day.", "daily", "daily", 1, Gold(6)),
+			Step("mulligan", "Take Your Pick", "Choose one of three gems. Early on you get one every few rounds, later one a stage.", "gem", "gems:Mulligan", 1, Gold(5)).When(() => Game.Mulligan != null && (Game.Run?.BestRound ?? 0) >= Balance.EarlyPicks[0]),
+			Step("store", "The Spare Room", "Put a gem back into storage. It keeps its level and its runes.", "storage", "stored", 1, Dust(3)),
+			Step("sanctum", "Heart of the Matter", "Make your Core tougher at the Core Sanctum.", "forge_sanctum", "forge:Sanctum", 1, Gold(10)),
+			Step("machine", "A Part to Play", "A machine has arrived at the Machine Hall. Choose the part that suits how you play.", "forge_works", "fitted", 1, Dust(6)).When(() => Game.Works != null && Game.Works.Machines[0].IsOpen),
+			Step("treasury", "Compound Interest", "Invest in the Treasury. Gold makes gold.", "forge_treasury", "forge:Treasury", 1, Prisms(1)),
+			Step("quest", "Odd Jobs", "Finish a daily quest and collect the reward.", "quest", "goals:day", 1, Dust(6)),
 			Step("stage_1", "Stage One", "Clear all twenty rounds of the first stage.", "stage", "best_stage", 1, Prisms(1)),
-			Step("mulligan", "Take Your Pick", "Choose one of the gems offered after a stage.", "gem", "gems:Mulligan", 1, Gold(5)).When(() => Game.Mulligan != null),
 			Step("elite", "The Big One at the End", "The last wave of every round brings an elite. Bring one down.", "elite", "kills:Elite", 1, Gem(1)).When(() => Game.Run == null || QuestTable.ElitesAbout),
 
 			// The first day
-			Step("store", "The Spare Room", "Put a gem back into storage. It keeps its level and its runes.", "storage", "stored", 1, Dust(3)),
-			Step("quest", "Odd Jobs", "Finish a daily quest and collect the reward.", "quest", "goals:day", 1, Dust(6)),
 			Step("round_20", "Further Along", "Clear twenty-five rounds.", "round", "best_round", 25, Gem(2)),
-			Step("sanctum", "Heart of the Matter", "Make your Core tougher at the Core Sanctum.", "forge_sanctum", "forge:Sanctum", 1, Gold(10)),
-			Step("treasury", "Compound Interest", "Invest in the Treasury. Gold makes gold.", "forge_treasury", "forge:Treasury", 1, Prisms(1)),
 			Step("fuse_3", "Getting the Hang of It", "Fuse three times in all.", "fuse", "fused", 3, Gem(2)),
 			Step("architect", "Room to Grow", "Build something at the Architect's Table. It takes Prisms, so choose well.", "forge_architect", "forge:Architect", 1, Gem(2)),
 			Step("speed", "Quick March", "Clear a round at double speed.", "speed", "fast_rounds", 1, Gold(10)).When(() => Game.Run == null || Game.Run.MaxSpeed >= 2),

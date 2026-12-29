@@ -115,7 +115,7 @@ class Beginner
 			case "fuse": case "fuse_3": return Game.Fusion.Available().Count > 0 && Tap("Fuse", Ui.Hud.Root);
 			case "mulligan": return Game.Mulligan.PendingPicks > 0 && Tap("Pick a gem");
 			case "daily": case "quest": case "achievements": return !visited.Contains("goal " + step) && visited.Add("goal " + step) && Tap("Goals", Ui.Hud.Root);
-			case "foundry": case "attunement": case "sanctum": case "treasury": case "architect": case "cutter": case "rune": case "research":
+			case "foundry": case "attunement": case "sanctum": case "treasury": case "architect": case "cutter": case "rune": case "research": case "machine":
 				return !visited.Contains("forge " + step) && visited.Add("forge " + step) && Tap("Forges", Ui.Hud.Root);
 			case "store": return OpenGem(Game.Inventory.OnBoard.FirstOrDefault());
 			case "speed": return Game.Run.Speed < 2 && Ui.Hud.Target("speed") is Button s && UiSim.CanClick(s) && Click(s, "speed");
@@ -194,8 +194,9 @@ class Beginner
 			case GemSheet when step == "store" && Game.Inventory.OnBoard.Count() > 1 && Tap("Store", root): return true;
 			case FuseSheet when Tap("Fuse", UiSim.Everything(root).FirstOrDefault(e => e.ClassListContains("sheet__body"))): return true;
 			case GoalsSheet when Tap("Take", root) || Tap("Take all 2", root) || Tap("Take all 3", root): return true;
+			case WorksSheet when step == "machine" && global::Play.Buttons(root).FirstOrDefault(b => b.ClassListContains("row") && Fittings.All.Any(f => UiSim.Texts(b).Contains(f.Name))) is Button part: return Click(part, "part " + UiSim.Texts(part));
 			case ForgesSheet:
-				string wanted = step switch { "attunement" => "Attunement Altar", "sanctum" => "Core Sanctum", "treasury" => "Treasury", "architect" => "Architect's Table", "cutter" => "Gem Cutter", "rune" => "Runeforge", "research" => "Research Lab", "foundry" => "Foundry", _ => null };
+				string wanted = step switch { "attunement" => "Attunement Altar", "sanctum" => "Core Sanctum", "treasury" => "Treasury", "architect" => "Architect's Table", "cutter" => "Gem Cutter", "rune" => "Runeforge", "research" => "Research Lab", "machine" => "Machine Hall", "foundry" => "Foundry", _ => null };
 				if (wanted != null && Tap(wanted, root)) { onSheet = 0; return true; }
 				Button worth = global::Play.Buttons(root).FirstOrDefault(b => b.ClassListContains("tile") && b.Q(null, "badge") is VisualElement n && UiSim.Shown(n));
 				if (worth == null) return Leave();

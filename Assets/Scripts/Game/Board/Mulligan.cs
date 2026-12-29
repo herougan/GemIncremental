@@ -10,7 +10,7 @@ namespace GemTD
 	/// or a night away loses nothing, and what a pick offers is settled and saved when it comes up, so
 	/// closing the game isn't a free reroll.
 	///
-	/// A first clear always earns one, from the better end of what the player can use. A repeat clear earns
+	/// A first clear always earns one, as do a few rounds along the first two stages (Balance.EarlyPicks), from the better end of what the player can use. A repeat clear earns
 	/// one only near the furthest stage and only every so many real hours, a few steps down. Without those
 	/// two limits the best way to play would be to sit on the easiest stage for its gems.
 	/// </summary>
@@ -26,6 +26,8 @@ namespace GemTD
 			public int RerollsUsed;
 			/// <summary>Stages whose first clear has paid out. They're only ever reached in order, so a count is enough.</summary>
 			public int StagesPaid;
+			/// <summary>The furthest of Balance.EarlyPicks that has paid out.</summary>
+			public int EarlyPaid;
 			/// <summary>Repeat picks saved up count from here, in UTC ticks.</summary>
 			public long RepeatsSince;
 			public int Seed;
@@ -49,8 +51,26 @@ namespace GemTD
 		/// <summary>Whether the pick on offer is a first clear's, for the UI to make more of.</summary>
 		public bool IsFirstClear => PendingPicks > 0 && saved.Waiting[0];
 
-		public void Attach() => GameEvents.StageCleared += OnStageCleared;
-		public void Detach() => GameEvents.StageCleared -= OnStageCleared;
+		public void Attach() => Listen(true);
+		public void Detach() => Listen(false);
+
+		void Listen(bool on)
+		{
+			GameEvents.StageCleared -= OnStageCleared;
+			GameEvents.RoundCleared -= OnRoundCleared;
+			if (!on) return;
+			GameEvents.StageCleared += OnStageCleared;
+			GameEvents.RoundCleared += OnRoundCleared;
+		}
+
+		void OnRoundCleared(int g)
+		{
+			int round = g + 1;
+			// Whoever has the stage's own pick already was there before these picks were.
+			if (round <= saved.EarlyPaid || saved.StagesPaid > g / Balance.RoundsPerStage || Array.IndexOf(Balance.EarlyPicks, round) < 0) return;
+			saved.EarlyPaid = round;
+			Queue(true);
+		}
 
 		void OnStageCleared(int globalStage)
 		{
@@ -58,6 +78,11 @@ namespace GemTD
 			if (first) saved.StagesPaid = globalStage + 1;
 			else if (globalStage < saved.StagesPaid - Balance.RepeatPickStages || !SpendRepeat()) return;
 
+			Queue(first);
+		}
+
+		void Queue(bool first)
+		{
 			saved.Waiting.Add(first);
 			if (PendingPicks == 1) Deal();
 			Changed?.Invoke();

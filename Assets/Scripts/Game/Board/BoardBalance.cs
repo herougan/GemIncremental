@@ -84,6 +84,8 @@ namespace GemTD
 
 		public const int MulliganChoices = 3;
 		public const int MulliganRerolls = 1;
+		/// <summary>The first stages are long for someone new, so clearing these rounds for the first time earns a pick as well.</summary>
+		public static readonly int[] EarlyPicks = { 5, 10, 15, 30 };
 		/// <summary>Repeat clears earn a pick only this often in real time, and unused ones pile up only this high: that is what stops an easy stage being a gem mine.</summary>
 		public static double RepeatPickHours = 12;
 		public const int RepeatPickBank = 2;
