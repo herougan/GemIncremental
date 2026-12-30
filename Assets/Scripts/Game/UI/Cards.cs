@@ -303,8 +303,7 @@ namespace GemTD.UI
 			if (open > 0) yield return To("slot", $"{Fmt.Count(open, "slot is", "slots are")} empty", () => new GemsSheet());
 			if (FlyersGotBy()) yield return Ui.Row(Ui.Block("range"), "Too few gems reach the flyers", "Tap to move some under their road", Ui.Icon("arrow_right"), () =>
 			{
-				bool moved = Game.Board.GuardSky();
-				ui.Toast("range", moved ? "Your gems now cover the flyers' road" : "No free plot reaches the flyers' road");
+				bool moved = ui.CoverSky();
 				Close();
 				if (moved) Defeated();
 			}, "mt8");

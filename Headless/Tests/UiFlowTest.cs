@@ -211,6 +211,11 @@ static class UiFlowTest
 		UiSim.Click(Buttons(ui.Rest.Root).Where(b => b.ClassListContains("strip__item")).ElementAt(4)); T("the row leads to another forge", ui.Sheet is ForgeSheet && ui.Visible == ui.Sheet && Has("Treasury", ui.Sheet.Root), UiSim.Texts(ui.Sheet.Root));
 		ui.Open(new GemSheet(Own("opal"))); T("a gem's sheet takes the panel", UiSim.Everything(ui.App).Count(e => e.ClassListContains("sheet") && UiSim.Shown(e)) == 1 && Has("Opal", ui.Sheet.Root)); ui.Close(); UiSim.Pass(ui.App, 300); T("and gives it back", ui.Rest is ForgeSheet && Has("Treasury", ui.Rest.Root) && UiSim.Shown(ui.Rest.Root));
 		T("the overview has the purse, what's coming, today and the machines", Has("Coming up", ui.Side.Root) && Has("Two Become One", ui.Side.Root) && Has("14.2K", ui.Side.Root) && UiSim.Everything(ui.Side.Root).Count(e => e.ClassListContains("foe")) == 5, UiSim.Texts(ui.Side.Root));
+		int was = Fake.Run.GlobalRound; Fake.Board.SkyGap = 1;
+		Fake.Run.GlobalRound = Enumerable.Range(0, 400).First(g => WaveComposer.LeadOf(g, 1).Flying); UiSim.Pass(ui.App, 1100);
+		T("flyers on the way that few gems reach are pointed out", Has("Few gems reach the flyers", ui.Side.Root));
+		Tap("Few gems reach the flyers", ui.Side.Root); UiSim.Pass(ui.App, 1100); T("and one tap covers their road", Fake.Board.SkyGap == 0 && !Has("Few gems reach the flyers", ui.Side.Root));
+		Fake.Run.GlobalRound = was; UiSim.Pass(ui.App, 1100);
 		Side.Dealt = () => new[] { (Own("opal"), (ddouble)3e9), (Own("garnet"), (ddouble)1e9), (null, (ddouble)5e9) }; UiSim.Pass(ui.App, 1100); T("and who does the damage", Has("75%", ui.Side.Root) && Has("25%", ui.Side.Root), UiSim.Texts(ui.Side.Root)); Side.Dealt = () => Array.Empty<(GemInstance, ddouble)>();
 		Tap("Two Become One", ui.Side.Root); T("a finished goal is taken there", Fake.Log.Any(l => l.StartsWith("claim d")), string.Join(", ", Fake.Log));
 		Hover(InTray("jade")); T("the mouse on a gem says what it is", ui.Tips.Showing && Has("Jade, level 21", ui.Tips.Box), UiSim.Texts(ui.Tips.Box)); UiSim.Send(InTray("jade"), new PointerLeaveEvent()); T("until it leaves", !ui.Tips.Showing);

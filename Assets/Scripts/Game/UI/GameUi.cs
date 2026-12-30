@@ -519,6 +519,14 @@ namespace GemTD.UI
 
 		readonly Queue<(string Icon, string Text)> waiting = new();
 
+		/// <summary>Moves gems under the flyers' road and says how it went.</summary>
+		public bool CoverSky()
+		{
+			bool moved = Game.Board != null && Game.Board.GuardSky();
+			Toast("range", moved ? "Your gems now cover the flyers' road" : "No free plot reaches the flyers' road", true);
+			return moved;
+		}
+
 		/// <summary>News waits its turn; an answer to what the player just did (now) takes the oldest one's place.</summary>
 		public void Toast(string icon, string text, bool now = false)
 		{

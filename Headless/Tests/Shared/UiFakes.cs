@@ -144,6 +144,8 @@ namespace UiFakes
 
 	public class Board : IBoard
 	{
+		public int SkyGap { get; set; }
+		public bool GuardSky() { bool gap = SkyGap > 0; SkyGap = 0; return gap; }
 		public static readonly string[] Rows = { "wwwwwwwwwwww", "wbbbbbbbbbSw", "wbbfffffffff", "wbffffbbbbfw", "wbfbbbbbbbfw", "wbffbbfffffw", "wbbfbbfbbbbw", "wbffffffbbbw", "wbfbbbbfffbw", "wbffbbbbbfbw", "wbbfffbbffbw", "wwbbbffffbbw", "wbbbbbbbffbw", "wbffffffffbw", "wbCbbbbbbbbw", "wwwwwwwwwwww" };
 		public Board()
 		{

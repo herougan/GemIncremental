@@ -56,6 +56,7 @@ namespace GemTD.UI
 		public void Second()
 		{
 			if (!ui.Desk) return;
+			Next();
 			Hall();
 			Work();
 		}
@@ -63,6 +64,7 @@ namespace GemTD.UI
 		#region Who comes
 
 		int shownWave = -1;
+		bool warned;
 
 		void Next()
 		{
@@ -70,8 +72,10 @@ namespace GemTD.UI
 			coming.parent.Show(run != null && EnemyLibrary.All.Count > 0);
 			if (run == null || EnemyLibrary.All.Count == 0) return;
 			int now = run.GlobalRound * Balance.WavesPerRound + Math.Clamp(run.WaveInRound, 0, Balance.WavesPerRound - 1);
-			if (now == shownWave) return;
+			bool unwatched = (Game.Board?.SkyGap ?? 0) > 0 && Enumerable.Range(now, Coming).Any(wave => WaveComposer.LeadOf(wave / Balance.WavesPerRound, wave % Balance.WavesPerRound).Flying);
+			if (now == shownWave && unwatched == warned) return;
 			shownWave = now;
+			warned = unwatched;
 			coming.Clear();
 			VisualElement line = Ui.Box("line");
 			for (int i = 0; i < Coming; i++)
@@ -87,6 +91,9 @@ namespace GemTD.UI
 				line.Add(Ui.Box(i == 0 ? "foe foe--now" : last ? "foe foe--last" : "foe", face, Ui.Text(when, "foe__when")).Tip(() => (foe.Name, About(foe, round, turn))));
 			}
 			coming.Add(line);
+			// Losing ten stages is a hard way to find out that nobody can shoot at them.
+			if (unwatched) coming.Add(Ui.Tap("part__line part__line--ready", () => { ui.CoverSky(); Next(); }, Ui.Box("line", Ui.Text("Few gems reach the flyers", "part__name"), Ui.Text("Move some", "part__value")))
+				.Tip(() => ("Flyers", "They go straight through the air, not along the path. This moves a few gems under their road.")));
 		}
 
 		static string About(EnemyDef foe, int round, int turn)
