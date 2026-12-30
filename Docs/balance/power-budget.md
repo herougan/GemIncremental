@@ -31,9 +31,9 @@ Furthest round, one simulated run each. Target is `Balance.TargetRound`.
 | Target | 130 | 430 | 1270 | 2500 | 3700 | 4289 | 4500 | day 353 |
 | Average, 2 x 20 min | 148 | 429 | 1382 | 2399 | 3532 | 4471 | 4890 | day 334 |
 | Light, 2 x 5 min on 85% of days | 80 | 248 | 856 | 1881 | 2721 | 3439 | 3699 | not in the first year |
-| Dedicated, 2 x 90 min | 192 | 564 | 1611 | 3077 | over 4538 | | | about day 253 |
+| Dedicated, 2 x 90 min | 187 | 640 | 1861 | 3400 | over 4709 | | | about day 236 |
 
-The light and dedicated rows were measured before machines took parts (29 Dec) and haven't been run again; the dedicated one was also picked up at day 50 from an older save. The average row is new. The average run is within the 10% tolerance from day 14 on; day 7 is 14% ahead.
+All three were run from the first day with the machine parts in (30 Dec); the dedicated one was stopped at day 250. The average run is within the 10% tolerance from day 14 on; day 7 is 14% ahead.
 
 ## Why it's shaped like this
 - **Gold alone must not carry the late game.** A doubling of Gold buys well under a doubling of power. Above one, power pays for itself and the year collapses into weeks.
