@@ -65,6 +65,10 @@ static class Play
 	/// <summary>A device nobody has played on yet.</summary>
 	public static void NewDevice(int seed = 1)
 	{
+		// The menu leads to other modes, and a scene is loaded on the way: here that's closing the app and opening it.
+		GameMode.Reload = () => { };
+		GameMode.Go(Mode.Main);
+		GameMode.Reload = () => { Close(save: false); Open(); };
 		Close(save: false);
 		Folder = Path.Combine(Path.GetTempPath(), $"gemtd-play-{Environment.ProcessId}-{Guid.NewGuid():N}");
 		Directory.CreateDirectory(Folder);

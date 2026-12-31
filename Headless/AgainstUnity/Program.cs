@@ -11,6 +11,8 @@ CSharpCompilation Make(string name,IEnumerable<string> files,LanguageVersion lan
 IEnumerable<string> Cs(string dir)=>Directory.Exists(dir)?Directory.GetFiles(dir,"*.cs",SearchOption.AllDirectories):new string[0];
 var engineFiles=Cs(unity+"/Runtime").Concat(Cs(unity+"/Modules").Where(f=>!System.Text.RegularExpressions.Regex.IsMatch(f,"/Modules/[^/]*Editor[^/]*/|/Editor/|/Tests/")));
 var engine=Make("UnityEngine",engineFiles,LanguageVersion.Preview,bcl,defs);
+// The published source leaves this one out, and [RuntimeInitializeOnLoadMethod] is built on it.
+if(engine.GetTypeByMetadataName("UnityEngine.Scripting.PreserveAttribute")==null) engine=engine.AddSyntaxTrees(CSharpSyntaxTree.ParseText("namespace UnityEngine.Scripting { public class PreserveAttribute : System.Attribute { } }",new CSharpParseOptions(LanguageVersion.Preview,DocumentationMode.None,SourceCodeKind.Regular,defs)));
 var refs=bcl.Append(engine.ToMetadataReference()).ToList();
 if(editor){ var ed=Make("UnityEditor",Cs(unity+"/Editor/Mono").Concat(Cs(unity+"/Modules").Where(f=>System.Text.RegularExpressions.Regex.IsMatch(f,"/Modules/[^/]*Editor[^/]*/|/Editor/"))),LanguageVersion.Preview,refs,defs); refs.Add(ed.ToMetadataReference()); }
 string packages=source+"/graphics/Packages/com.unity.render-pipelines.";
