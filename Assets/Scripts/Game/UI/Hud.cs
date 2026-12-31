@@ -85,7 +85,7 @@ namespace GemTD.UI
 			Tray = Ui.Box("tray", rocks, wells, trayNote, Ui.Box("tray__count", placed, Ui.Text("placed", "tray__count-t")));
 
 			main = Ui.Box("hud__main", top, Open, Tray);
-			bar = Ui.Box("bar");
+			bar = Ui.Box(Game.Arena != null ? "bar bar--duel" : "bar");
 			AddItem(bar, "gems", "Gems", "gem", () => new GemsSheet(), () => true);
 			if (Game.Arena != null) AddItem(bar, "warband", "Warband", "skull", () => new WarbandSheet(), () => true);
 			else AddItem(bar, "fuse", "Fuse", "fuse", () => new FuseSheet(), () => Best > 0 || (Game.Inventory != null && Game.Inventory.All.Count >= 2));
@@ -243,8 +243,13 @@ namespace GemTD.UI
 
 		void Money()
 		{
-			purse.Show(Game.Arena == null);
-			if (Game.Arena != null) return; // there's nothing to buy
+			if (Game.Arena != null)
+			{
+				// There's nothing to buy. Upright it keeps its place, so the plaque stays clear of the menu button.
+				purse.Show(!ui.Desk);
+				purse.visible = false;
+				return;
+			}
 			int shown = 0;
 			foreach (Coin coin in coins)
 			{
@@ -290,7 +295,7 @@ namespace GemTD.UI
 			if (Game.Arena != null) Duelling(Game.Arena);
 			(string label, string icon, string paint) = run.Phase switch
 			{
-				RunPhase.Idle when Game.Arena != null => Game.Arena.Step == ArenaStep.Over ? ("Go on", "push", "") : ("Find a rival", "trophy", ""),
+				RunPhase.Idle when Game.Arena != null => Game.Arena.Step == ArenaStep.Over ? ("Go on", "push", "") : (ui.Desk ? "Find a rival" : "Fight", "trophy", ""),
 				RunPhase.Defeated => ("Try again", "retry", "big--retry"),
 				RunPhase.Idle => ("Start", "play", ""),
 				_ => run.Frozen ? ("Resume", "play", "") : ("Freeze", "freeze", "big--freeze"),
@@ -324,6 +329,8 @@ namespace GemTD.UI
 			stage.Say(arena.Step == ArenaStep.Camp ? "Home" : away ? "Attack" : "Defence");
 			rounds.Set(arena.Fighting ? arena.WaveInRound : 0, arena.Fighting && arena.WavesSent > 0 ? 0.5f : 0);
 			farm.Show(arena.Fighting && !arena.Skipping);
+			// At home there's nothing under way to show.
+			core.visible = coreFill.parent.visible = rounds.visible = arena.Step != ArenaStep.Camp;
 		}
 
 		static string Status(IRunLoop run)

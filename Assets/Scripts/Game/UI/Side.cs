@@ -72,7 +72,8 @@ namespace GemTD.UI
 		public void Second()
 		{
 			if (!ui.Desk) return;
-			Work();
+			if (Duel.AtHome) work.parent.Show(false);
+			else Work();
 			if (Game.Arena != null) return;
 			Next();
 			Hall();

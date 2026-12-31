@@ -92,7 +92,7 @@ static class ArenaTest
 	{
 		Fresh();
 		T("a first defence and warband are there to start from", A.WhyNotFight == null, A.WhyNotFight);
-		T("the big button leads to the rivals", Tap("Find a rival") && App.Sheet is RivalsSheet);
+		T("the big button leads to the rivals", Tap("Fight", App.Hud.Root) && App.Sheet is RivalsSheet);
 		int rating = A.Book.Rating;
 		T("a battle begins with one tap", A.Step == ArenaStep.Camp && Hit(Buttons(App.Sheet.Root).Last(b => b.text == "Fight")) && A.Step == ArenaStep.Attack, A.Step);
 		Pass(4);
@@ -346,9 +346,8 @@ static class ArenaTest
 			foreach (EnemyDef foe in EnemyLibrary.All.Take(40)) A.Book.Pass.Enemies.Add(foe.Id);
 			A.Book.Rating = A.Book.Peak = 1236;
 			A.Book.Deal();
-			ArenaSetup plan = ArenaRivals.Make("house 7", 1236);
 			A.Book.Ground = "forest";
-			ArenaRivals.Place(A.Mine, plan.Gems.Select(g => GemLibrary.Get(g.gem)).ToList());
+			ArenaRivals.Place(A.Mine, new[] { "diamond", "black_opal", "brimstone", "benitoite", "demantoid", "imperial_topaz", "grandidierite", "opal" }.Select(GemLibrary.Get).ToList());
 			string[] band = { "dire_wolf", "gloom_bat", "slimey", "grape_cluster", "weird_shaman", "temple_guardian" };
 			for (int i = 0; i < band.Length; i++) { A.Mine.Band[i].Enemy = band[i]; A.Mine.Band[i].Charm = ""; }
 			A.Charm(0, "swift"); A.Charm(2, "splitting");
@@ -368,7 +367,7 @@ static class ArenaTest
 			App.Open(new FriendsSheet()); Shoot("arena_friends");
 			App.Open(new MenuSheet()); Shoot("arena_menu");
 			App.Close();
-			A.Fight(A.Book.House[2]);
+			if (!A.Fight(A.Book.House[2])) Console.WriteLine($"no battle: {A.WhyNotFight} {A.Book.House[2].Setup.Problem()}");
 			Pass(34);
 			Shoot("arena_fight");
 			while (A.Step == ArenaStep.Attack) Pass(1);

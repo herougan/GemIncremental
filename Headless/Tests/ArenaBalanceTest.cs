@@ -135,6 +135,25 @@ static class ArenaBalanceTest
 		}
 		if (args.Length > 0 && args[0] == "ladder") { Ladder(args.Length > 1 ? int.Parse(args[1]) : 24, true); return 0; }
 		if (args.Length > 1 && args[0] == "tune") return Tune(args[1], args.Length > 2 ? int.Parse(args[2]) : 0, args.Length > 3 ? int.Parse(args[3]) : 1);
-		return bad == 0 ? 0 : 1;
+		Check();
+		return bad;
+	}
+
+	/// <summary>Without arguments: that all of it still holds, on small samples. After changing gems or enemies, run Headless/tune_arena.py if it doesn't.</summary>
+	static void Check()
+	{
+		ArenaSetup a = ArenaRivals.Make("a", 1400), b = ArenaRivals.Make("b", 1400);
+		ArenaHalf once = ArenaRig.Half(a, b), twice = ArenaRig.Half(a, b);
+		T("the same battle twice ends the same", once.Damage == twice.Damage && once.Ground == twice.Ground);
+		T("and takes a minute or two", ArenaRig.Seconds is > 40 and < 180, $"{ArenaRig.Seconds:0} s");
+		double Through(int rating, int n) => Enumerable.Range(0, n).Average(i => ArenaRig.Half(ArenaRivals.Make($"x{i}", rating), ArenaRivals.Make($"y{i}", rating)).Damage);
+		double low = Through(950, 16), middle = Through(1250, 16), high = Through(1800, 16);
+		T("neither attack nor defence is hopeless in the middle", middle is > 30 and < 85 && low < 95, $"{low:0}, {middle:0}, {high:0} of 100");
+		double least = Ladder(14, false);
+		T("a rating means something: 400 more nearly always wins", least >= 0.6, $"{least:P0} at worst");
+
+		List<ArenaSetup> fields = Defences().Where((_, i) => i % 3 == 0).ToList();
+		List<(string id, double damage)> each = EnemyLibrary.All.Where((_, i) => i % 6 == 0).Select(e => (e.Id, fields.Average(f => ArenaRig.Half(Horde(e.Id), f).Damage))).ToList();
+		T("no enemy is a sure thing or a waste", each.All(e => e.damage is > 5 and < 90), string.Join(", ", each.OrderBy(e => e.damage).Select(e => $"{e.id} {e.damage:0}").Where((_, i) => i < 2 || i >= each.Count - 2)));
 	}
 }

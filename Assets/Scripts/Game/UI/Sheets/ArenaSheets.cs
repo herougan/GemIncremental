@@ -173,14 +173,14 @@ namespace GemTD.UI
 		{
 			ArenaBook book = Duel.Book;
 			Add(Ui.Row(Ui.Block("trophy"), $"{Duel.League(book.League)} league", book.League + 1 < Balance.LeagueFrom.Length ? $"Rating {book.Rating}. {Duel.League(book.League + 1)} begins at {Balance.LeagueFrom[book.League + 1]}" : $"Rating {book.Rating}. There's no league above this one",
-				Ui.Text(book.PaidLeft > 0 ? $"{Fmt.Count(book.PaidLeft, "win", "wins")}\nstill pay today" : "Come back\ntomorrow for pay", "small soft right")));
+				Ui.Text(book.PaidLeft > 0 ? $"{Fmt.Count(book.PaidLeft, "win", "wins")}\n{(book.PaidLeft == 1 ? "still pays" : "still pay")} today" : "Come back\ntomorrow for pay", "small soft right")));
 
 			ArenaRival today = book.Daily;
 			daily = Ui.Text(Left(), "small soft");
 			Add(Ui.Box("section", Ui.Text("Rival of the day", "h3"), Ui.Box("push"), daily));
 			Add(Line(today));
 
-			Add(Ui.Box("section", Ui.Text("Around your rating", "h3"), Ui.Box("push"), Ui.Btn("Four others", "btn--quiet", () => { if (Duel.AtHome) { book.Deal(); Rebuild(); } })));
+			Add(Ui.Box("section", Ui.Text("Around your rating", "h3"), Ui.Box("push"), Ui.Btn("Four others", "btn--quiet section__btn", () => { if (Duel.AtHome) { book.Deal(); Rebuild(); } })));
 			foreach (ArenaRival rival in book.House) Add(Line(rival));
 			Add(Ui.Text("These four are made by the game. To fight people you know, swap codes under Friends.", "small soft wrap"));
 		}
@@ -434,7 +434,7 @@ namespace GemTD.UI
 	public class BattleSheet : Sheet
 	{
 		protected override string Title => Duel.Arena.Rival?.Name ?? "Battle";
-		protected override string Note => Duel.Arena.Step == ArenaStep.Defend ? "Second half" : "First half";
+		protected override string Note => Duel.Arena.Step switch { ArenaStep.Attack => "First half", ArenaStep.Defend => "Second half", _ => "Over" };
 		public override string Tab => "rivals";
 		public override bool Stays => true;
 
