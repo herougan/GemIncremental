@@ -139,6 +139,9 @@ namespace GemTD
 
 		#region Gems
 
+		/// <summary>Says, in player words, why nothing on the board may be moved just now. Null for no reason, which is always so in the main game.</summary>
+		public Func<string> Held = () => null;
+
 		static IEnumerable<GemInstance> GemsOnBoard() => Game.Inventory?.OnBoard ?? Enumerable.Empty<GemInstance>();
 
 		public int GemSlots => Balance.StartingBoardSlots + (int)Game.NodeValue(ForgeId.Architect, "slots");
@@ -155,6 +158,7 @@ namespace GemTD
 		public string WhyNotPlace(GemInstance gem, Vector2Int tile)
 		{
 			if (gem == null) return "Pick a gem first.";
+			if (Held() is string held) return held;
 			if (Map == null || !Map.InBounds(tile)) return "That's off the map.";
 			switch (Map.GetTile(tile).Type)
 			{
@@ -168,7 +172,7 @@ namespace GemTD
 			GemInstance other = GemAt(tile);
 			if (gem.OnBoard) return other == gem ? "It's already there." : null;
 			// A swap leaves as many gems off the board as before, so it's fine even with storage overflowing.
-			return other != null || GemsOnBoard().Count() < GemSlots ? null : $"All {GemSlots} gem slots are in use. Swap one out, or open a slot at the Architect's Table.";
+			return other != null || GemsOnBoard().Count() < GemSlots ? null : $"All {GemSlots} gem slots are in use. Swap one out{(Game.Arena == null ? ", or open a slot at the Architect's Table" : "")}.";
 		}
 
 		public bool Place(GemInstance gem, Vector2Int tile)
@@ -204,6 +208,7 @@ namespace GemTD
 		{
 			if (gem == null) return "Pick a gem first.";
 			if (!gem.OnBoard) return "It's already in storage.";
+			if (Held() is string held) return held;
 			return StorageIsFull ? FullStorage : null;
 		}
 
@@ -401,6 +406,7 @@ namespace GemTD
 		string WhyNotRock(Vector2Int tile, out Ways after)
 		{
 			after = null;
+			if (Held() is string held) return held;
 			if (Map == null || !Map.InBounds(tile)) return "That's off the map.";
 			switch (Map.GetTile(tile).Type)
 			{
@@ -413,7 +419,7 @@ namespace GemTD
 			}
 			if (marks.At(tile) is Spot spot) return spot.Says;
 			if (marks.Gate is (Vector2Int, Vector2Int) gate && (gate.from == tile || gate.to == tile)) return "That's the gate. It has to stay open.";
-			if (rocks.Count >= RockLimit) return $"All {RockLimit} rocks are down. Pick one up first, or get more at the Architect's Table.";
+			if (rocks.Count >= RockLimit) return $"All {RockLimit} rocks are down. Pick one up first{(Game.Arena == null ? ", or get more at the Architect's Table" : "")}.";
 
 			Ways blocked = new Ways(marks, tile);
 			foreach (TileData source in Map.GetTilesOfType(TileType.Source))
@@ -446,7 +452,7 @@ namespace GemTD
 
 		public bool RemoveRock(Vector2Int tile)
 		{
-			if (!rocks.Remove(tile)) return false;
+			if (Held() != null || !rocks.Remove(tile)) return false;
 			Map.SetTile(tile.x, tile.y, TileType.Floor);
 			PathChanged();
 			Changed?.Invoke();

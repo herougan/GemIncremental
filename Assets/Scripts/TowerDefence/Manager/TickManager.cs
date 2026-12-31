@@ -51,6 +51,9 @@ namespace TowerDefence.Manager
 		/// <summary>Fires every fixed step, after every Entity's own Tick - for anything (MonsterController movement, tower attack timers, projectiles, wave spawning) that wants the same synced dt without going through the Entity/Tick pipeline.</summary>
 		public static event System.Action<float> OnTick = delegate { };
 
+		/// <summary>Before anything moves in a step: for whoever has to set the dice, so that a fight can be played again (see GemTD.Arena).</summary>
+		public static event System.Action BeforeStep;
+
 		void FixedUpdate()
 		{
 			// Frozen is read every step: a tick may be what froze the game.
@@ -65,6 +68,7 @@ namespace TowerDefence.Manager
 		/// </summary>
 		public static void Step(float dt)
 		{
+			BeforeStep?.Invoke();
 			foreach (IEntity entity in EntityManager.GetAllEntities())
 			{
 				if (!entity.HasLeftField) entity.Tick(dt);

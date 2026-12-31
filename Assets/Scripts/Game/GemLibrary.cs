@@ -71,6 +71,12 @@ namespace GemTD
 			return byId.TryGetValue(id, out EnemyDef def) ? def : throw new KeyNotFoundException($"No enemy '{id}'");
 		}
 
+		public static bool TryGet(string id, out EnemyDef def)
+		{
+			Build();
+			return byId.TryGetValue(id ?? "", out def);
+		}
+
 		static void Build()
 		{
 			if (all != null) return;

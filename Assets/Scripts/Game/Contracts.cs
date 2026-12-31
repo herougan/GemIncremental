@@ -598,6 +598,8 @@ namespace GemTD
 		public static ICompendium Compendium;
 		public static ISaveSystem Save;
 		public static IAudio Audio;
+		/// <summary>The battles against other players' setups, and the sign that this is that mode: null in the main game. See GameMode.</summary>
+		public static Arena Arena;
 
 		/// <summary>A node's total effect by id, or 0 if that forge or node isn't there: the safe way for one system to read another's upgrade.</summary>
 		public static double NodeValue(ForgeId forge, string nodeId)
@@ -616,7 +618,7 @@ namespace GemTD
 		{
 			Wallet = null; Inventory = null; Levels = null; Fusion = null; Board = null; Run = null; Mulligan = null;
 			Forges.Clear(); Runeforge = null; GemCutter = null; Research = null; Works = null; Champion = null; StarChart = null; Crucible = null; Dawn = null; Places = null; Teams = null; Quests = null; Achievements = null; Daily = null;
-			Offline = null; Errands = null; Compendium = null; Save = null; Audio = null;
+			Offline = null; Errands = null; Compendium = null; Save = null; Audio = null; Arena = null;
 			EnemyField.Reset();
 			Underfoot.Clear();
 			GameEvents.Clear();

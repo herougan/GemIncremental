@@ -146,12 +146,24 @@ namespace GemTD
 		static List<WaveSpawn> OrdinaryWave(int globalRound, int wave, double size, ref Dice dice)
 		{
 			EnemyDef lead = Leads(globalRound)[wave];
-			List<string> affixes = RollAffixes(lead, globalRound, ref dice);
+			return Around(lead, RollAffixes(lead, globalRound, ref dice), size, Balance.WaveMinCount);
+		}
+
+		/// <summary>A wave with this lead at the head of it, and whoever it brings along, adding up to a size in average commons. For who picks waves by hand.</summary>
+		public static List<WaveSpawn> Band(EnemyDef lead, List<string> affixes, double size)
+		{
+			List<WaveSpawn> groups = Around(lead, affixes, size, 1);
+			Settle(groups, size);
+			return groups;
+		}
+
+		static List<WaveSpawn> Around(EnemyDef lead, List<string> affixes, double size, int least)
+		{
 			double each = Trouble(lead, affixes);
 
 			if (!company.TryGetValue(lead.Id, out var with))
 			{
-				int count = Clamp((int)Math.Round(size / each), Balance.WaveMinCount, Balance.WaveMaxCount);
+				int count = Clamp((int)Math.Round(size / each), least, Balance.WaveMaxCount);
 				return Arrive(lead, count, affixes, Bunched(lead), 0f);
 			}
 
