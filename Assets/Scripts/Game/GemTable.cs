@@ -20,13 +20,20 @@ namespace GemTD
 		static partial void AddRows(List<GemDef> rows)
 		{
 			AddBasics(rows);
+			AddLateTier1(rows);
 			AddTier2(rows);
+			AddLateTier2(rows);
 			AddTier3(rows);
+			AddLateTier3(rows);
 			AddTier4(rows);
+			AddLateTier4(rows);
 			AddTrophies(rows);
 			AddTier5(rows);
+			AddLateTier5(rows);
 			AddTier6(rows);
+			AddLateTier6(rows);
 			AddTier7(rows);
+			AddLateTier7(rows);
 		}
 
 		#region Shorthand

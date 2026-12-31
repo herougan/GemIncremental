@@ -71,7 +71,8 @@ namespace GemTD.UI
 		{
 			if (Ways(def).Any()) return "Fuse it from " + string.Join(", or from ", Ways(def).Select(Parts)) + (Balance.CanFuseTier(def.Tier, Rewards.BestRound) ? "" : $", once you reach round {Balance.FusionRounds[def.Tier - 1]}");
 			if (def.Source == GemSource.Trophy) return "The trophy for clearing " + (ZoneLibrary.All.FirstOrDefault(z => z.Id == def.TrophyZone)?.Name ?? "its zone");
-			return "From the daily gem, stage picks and goals";
+			int opens = GemLibrary.OpensAt(def);
+			return (opens > Rewards.BestRound ? $"Turns up from round {opens}, in the " : "From the ") + "daily gem, stage picks and goals";
 		}
 	}
 }

@@ -122,7 +122,7 @@ namespace GemTD
 			GemDef best = null;
 			foreach (string id in DailyTable.Birthstones[calendar.Month - 1])
 			{
-				if (GemLibrary.TryGet(id, out GemDef def) && def.Tier <= usable + 1) best = def;
+				if (GemLibrary.TryGet(id, out GemDef def) && def.Tier <= usable + 1 && GemLibrary.IsOpen(def)) best = def;
 			}
 			if (best == null) return null;
 			return best.Tier >= usable - 1 || GemPicker.IsNew(best) ? best : null;
@@ -132,7 +132,7 @@ namespace GemTD
 		{
 			int best = Rewards.BestRound;
 			int usable = Math.Min(Balance.MaxTier, Balance.GiftTier(best) + step.Above);
-			List<GemDef> ladder = GemLibrary.All.Where(d => d.Source != GemSource.Trophy).ToList();
+			List<GemDef> ladder = GemLibrary.All.Where(d => d.Source != GemSource.Trophy && GemLibrary.IsOpen(d)).ToList();
 
 			List<GemDef> unseen = step.Above > 0 ? ladder.Where(d => d.Tier == usable && GemPicker.IsNew(d)).ToList() : GemPicker.Unseen(best);
 			if (step.Big && unseen.Count > 0)

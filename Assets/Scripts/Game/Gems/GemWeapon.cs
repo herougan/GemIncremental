@@ -224,6 +224,7 @@ namespace GemTD
 			ddouble raw = Tower.GetStat(StatType.Attack) * (ddouble)power;
 			if (crit) raw *= Tower.GetStat(StatType.CritDamage);
 			special?.Striking(victim);
+			ddouble before = monster.StatBlock.Health.Current;
 
 			// Same order as every other hit in the engine: the damage first, so that whatever reacts to the
 			// hit can see what it came to.
@@ -233,7 +234,11 @@ namespace GemTD
 			GameEvents.RaiseHitLanded(Gem, EnemyFactory.DefOf(monster), damage.FinalValue, crit, victim.Position);
 
 			if (damage.Evaded) return false;
-			if (monster.HasLeftField) return true;
+			if (monster.HasLeftField)
+			{
+				if (special != null && damage.FinalValue > before) special.Finished(victim, damage.FinalValue - before);
+				return true;
+			}
 			Inflict(monster, raw);
 			special?.Struck(victim, raw);
 			return true;
