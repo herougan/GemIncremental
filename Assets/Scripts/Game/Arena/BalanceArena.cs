@@ -71,7 +71,7 @@ namespace GemTD
 		/// <summary>Rounds' worth of Dust for each of them.</summary>
 		public static double ArenaWinDust = 1;
 		/// <summary>Prisms, once, for each league reached.</summary>
-		public static int ArenaLeaguePrisms = 5;
+		public static int ArenaLeaguePrisms = 2;
 		/// <summary>The main game's furthest round at which the Arena opens: by then the player has met rocks, fusing and a stage's captain.</summary>
 		public static int ArenaOpensAt = 10;
 

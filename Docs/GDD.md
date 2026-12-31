@@ -174,7 +174,7 @@ Fighting other players without anybody having to be online. Opens at round 10, f
 - **The same battle always ends the same way**, so two friends see the same result, and trying again only helps if something changed.
 - **Rivals**: four made by the game around your rating (they say so), one rival of the day for everybody, friends by code, and one out of any word you type, the same for everyone who types it. Only the four move the rating.
 - **Leagues**: eight, from Pebble at 0 to Diamond at 1720. One reached is never lost. They open grounds and charms.
-- **Pay** in the main game: the first three wins of a day bring a round's Dust each, a new league 5 Prisms. Worth a visit, never a duty.
+- **Pay** in the main game: the first three wins of a day bring a round's Dust each, a new league 2 Prisms, once. Worth a visit, never a duty.
 - Quitting half way starts the same battle again; only "Give up" loses it.
 
 ## Controls
