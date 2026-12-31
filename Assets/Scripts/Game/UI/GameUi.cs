@@ -320,6 +320,7 @@ namespace GemTD.UI
 			GameEvents.GemGained += OnGained;
 			GameEvents.FrozenChanged += OnFrozen;
 			GameEvents.StageCleared += OnStage;
+			GameEvents.RoundCleared += OnOpened;
 			GameEvents.ZoneCleared += OnZone;
 			GameEvents.Defeated += OnDefeated;
 			GameEvents.GoalDone += OnGoalDone;
@@ -364,6 +365,7 @@ namespace GemTD.UI
 			GameEvents.GemGained -= OnGained;
 			GameEvents.FrozenChanged -= OnFrozen;
 			GameEvents.StageCleared -= OnStage;
+			GameEvents.RoundCleared -= OnOpened;
 			GameEvents.ZoneCleared -= OnZone;
 			GameEvents.Defeated -= OnDefeated;
 			GameEvents.GoalDone -= OnGoalDone;
@@ -382,6 +384,15 @@ namespace GemTD.UI
 		void OnErrand(Errand errand) => Toast(errand.Def.Icon, $"Back from {errand.Def.Title}", true);
 		void OnCompendium() => Mark(Dirty.Compendium);
 		void OnForge() => Mark(Dirty.Forges);
+
+		/// <summary>The first time the best round reaches a forge. Worked out from the round alone, so there's nothing to save.</summary>
+		void OnOpened(int round)
+		{
+			IForge opened = System.Linq.Enumerable.FirstOrDefault(Game.Forges.Values, f => f.OpensAt == round + 1 && f.IsOpen && (Game.Run?.BestRound ?? 0) == round + 1);
+			if (opened == null) return;
+			Toast(Look.Icon(opened.Id), $"New: {opened.Name}. {opened.Tagline}.");
+			Mark(Dirty.Forges);
+		}
 		PlaceDef besideLast;
 
 		void OnPlaces()

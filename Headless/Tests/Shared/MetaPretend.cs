@@ -153,6 +153,7 @@ namespace MetaTests
 			});
 			Game.Board = Fake.Of<IBoard>(new() { ["RocksPlaced"] = _ => Rocks, ["RockLimit"] = _ => 3 });
 			Game.Mulligan = Fake.Of<IMulligan>(new());
+			Game.Teams = Fake.Of<ITeams>(new() { ["Best"] = a => Array.IndexOf(TeamTable.All, (TeamDef)a[0]) < TeamsMade ? 1 : 0, ["Live"] = _ => new List<Team>() });
 			Game.Levels = Fake.Of<IGemLevels>(new() { ["MaxLevel"] = _ => LevelCap, ["Cost"] = _ => (ddouble)1 });
 			Game.Fusion = Fake.Of<IFusion>(new() { ["Available"] = _ => Fusable() });
 			foreach (ForgeId id in Enum.GetValues<ForgeId>())
@@ -164,7 +165,7 @@ namespace MetaTests
 				}
 				Dictionary<string, Func<object[], object>> answers = new()
 				{
-					["Id"] = _ => id, ["Nodes"] = _ => Nodes[id], ["IsUnlocked"] = _ => true, ["Cost"] = _ => (ddouble)1, ["Affordable"] = _ => 1,
+					["Id"] = _ => id, ["IsOpen"] = _ => Best >= Balance.ForgeOpens(id), ["OpensAt"] = _ => Balance.ForgeOpens(id), ["Nodes"] = _ => Nodes[id], ["IsUnlocked"] = _ => true, ["Cost"] = _ => (ddouble)1, ["Affordable"] = _ => 1,
 					["QueueSlots"] = _ => 3, ["Running"] = _ => Projects, ["Duration"] = _ => TimeSpan.FromHours(4),
 					["Runes"] = _ => RuneBag, ["RuneCapacity"] = _ => 40, ["CraftCost"] = _ => (ddouble)1,
 				};
@@ -174,6 +175,7 @@ namespace MetaTests
 			}
 		}
 
+		public int TeamsMade;
 		#region Things a player does
 
 		public GemInstance Grant(string id, GrantReason reason, int level = 1)

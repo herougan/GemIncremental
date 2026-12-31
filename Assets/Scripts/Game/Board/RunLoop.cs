@@ -170,6 +170,13 @@ namespace GemTD
 			return true;
 		}
 
+		public void StartOver()
+		{
+			farming = false;
+			Reach = 0;
+			StartStage(0);
+		}
+
 		#endregion Player's controls
 
 		#region Rounds

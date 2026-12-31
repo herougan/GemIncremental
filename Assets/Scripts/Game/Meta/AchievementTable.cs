@@ -96,12 +96,12 @@ namespace GemTD
 			#region Gems
 
 			rows.AddRange(Family("fuse", "fused", "Fuse {0} times", "fuse",
-				(10, "Better Together", 1, 0), (25, "Mixed Feelings", 1, 0), (120, "Crucible Regular", 2, 4), (400, "Nothing Left Unmixed", 3, 6)));
+				(10, "Good Company", 1, 0), (25, "Mixed Feelings", 1, 0), (120, "Crucible Regular", 2, 4), (400, "Nothing Left Unmixed", 3, 6)));
 			string[] tiers = { "Second Nature", "Third Degree", "Four Real", "High Five", "Sixth Sense", "Seventh Heaven" };
 			int[] tierPrisms = { 1, 1, 1, 2, 3, 4 };
 			for (int i = 0; i < tiers.Length; i++) rows.Add(One($"tier.{i + 1}", "top_fused", i + 2, tiers[i], $"Fuse a gem of tier {i + 2}", "fuse", tierPrisms[i]));
 			rows.AddRange(Family("types", "discovered", "Discover {0} kinds of gem", "gem",
-				(12, "Pocketful of Pebbles", 1, 0), (20, "Shoebox Collection", 1, 2), (40, "Glass Cabinet", 1, 0), (60, "Private Museum", 2, 4), (80, "Insurance Nightmare", 2, 0), (100, "Nearly Priceless", 4, 6), (117, "The Whole Glittering Lot", 8, 0)));
+				(12, "Pocketful of Pebbles", 1, 0), (20, "Shoebox Collection", 1, 2), (40, "Glass Cabinet", 1, 0), (60, "Private Museum", 2, 4), (80, "Insurance Nightmare", 2, 0), (100, "Nearly Priceless", 4, 6), (140, "Running Out of Shelves", 1, 0), (175, "By Appointment Only", 1, 0), (215, "National Treasure", 3, 0), (256, "The Whole Glittering Lot", 8, 0)));
 			rows.AddRange(Family("level", "top_level", "Raise a gem to level {0}", "level",
 				(10, "Double Digits", 1, 0), (30, "Thirty and Thriving", 1, 0), (75, "Cut Above the Rest", 1, 0), (150, "Overqualified", 1, 0), (275, "Practically a Star", 2, 0), (425, "Brighter Than Strictly Necessary", 3, 0)));
 			rows.AddRange(Family("levels", "levels", "Raise gems by {0} levels in all", "level",
@@ -124,6 +124,10 @@ namespace GemTD
 				(ForgeId.Research, "forge_research", "the Research Lab", 10, "Hypothesis", 100, "Peer Pressure"),
 				(ForgeId.Sanctum, "forge_sanctum", "the Core Sanctum", 40, "Hard-Hearted", 400, "Heart of Stone"),
 				(ForgeId.Works, "forge_works", "the Machine Hall", 40, "Some Assembly Required", 2500, "Well Oiled"),
+				(ForgeId.Champion, "forge_champion", "the Hall of Champions", 10, "Teacher's Pet", 60, "Living Legend"),
+				(ForgeId.StarChart, "forge_starchart", "the Star Chart", 10, "Stargazer", 60, "The Sky Is Not the Limit"),
+				(ForgeId.Crucible, "forge_crucible", "the Crucible", 10, "Melting Point", 80, "Nothing Left to Lose"),
+				(ForgeId.Dawn, "forge_dawn", "the New Dawn", 5, "Rise and Shine", 40, "Early Bird"),
 			};
 			foreach (var forge in forges)
 			{
@@ -131,6 +135,8 @@ namespace GemTD
 				rows.Add(One($"{family}.1", $"forge:{forge.Id}", forge.First, forge.FirstTitle, $"Reach {forge.First} levels in all at {forge.Name}", forge.Icon, 1));
 				rows.Add(One($"{family}.2", $"forge:{forge.Id}", forge.Second, forge.SecondTitle, $"Reach {forge.Second:N0} levels in all at {forge.Name}", forge.Icon, 2));
 			}
+			rows.AddRange(Family("teams", "teams", "Make {0} different gem teams", "medley",
+				(1, "Better Together", 1, 0), (5, "Team Building", 1, 0), (11, "Everybody's Friend", 1, 0)));
 			rows.Add(One("slots.1", "board_slots", 8, "Elbow Room", "Have 8 slots on the board", "slot", 1));
 			rows.Add(One("slots.2", "board_slots", 14, "Open-Plan Living", "Have 14 slots on the board", "slot", 2));
 			rows.Add(One("runes.1", "most_socketed", 4, "Fully Accessorised", "Have runes set in 4 gems at once", "rune", 1));

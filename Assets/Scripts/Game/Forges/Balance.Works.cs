@@ -10,7 +10,7 @@ namespace GemTD
 		public static double CrushLoop = 10000, PressLoop = 3, WheelLoop = 25000, BenchLoop = 100, DialLoop = 60, OrreryLoop = 500, BellLoop = 4000, BoxLoop = 120, LoomLoop = 250;
 
 		/// <summary>The rounds at which the machines are wheeled in.</summary>
-		public static int CrushRound = 12, PressRound = 45, WheelRound = 90, BenchRound = 150, DialRound = 190, OrreryRound = 600, BellRound = 1500, BoxRound = 2200, LoomRound = 3200;
+		public static int CrushRound = 140, PressRound = 148, WheelRound = 160, BenchRound = 180, DialRound = 200, OrreryRound = 600, BellRound = 1500, BoxRound = 2200, LoomRound = 3200;
 
 		/// <summary>A ring of the Bell sends another machine round as often as so many minutes of play do. By its pace and not by its loops, or it would feed on itself.</summary>
 		public static double BellMinutes = 0.5;

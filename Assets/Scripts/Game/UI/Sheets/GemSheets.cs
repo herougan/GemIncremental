@@ -35,7 +35,7 @@ namespace GemTD.UI
 			foreach (GemInstance gem in gems.OrderByDescending(g => g.IsNew).ThenByDescending(g => g.Def.Tier).ThenByDescending(g => g.Level).ThenBy(g => g.Def.Name))
 				grid.Add(Cell(gem, () => Owner.Open(new GemSheet(gem, () => new GemsSheet()))));
 			if (grid.childCount == 0) Add(Ui.Empty("gem", filter == 1 ? "Nothing is on the field. Drag a gem up from the tray." : "Nothing in storage. Every gem is on the field."));
-			if (Game.Expedition == null && Game.Forges.ContainsKey(ForgeId.Architect)) Add(Ui.Row(Ui.Block("storage"), "Room for more", "The Architect's Table adds storage and board slots.", Ui.Btn("Go", "", () => Owner.Open(ForgesSheet.For(ForgeId.Architect))), null, "mt8"));
+			if (Game.Expedition == null && Game.Forges.TryGetValue(ForgeId.Architect, out IForge table) && table.IsOpen) Add(Ui.Row(Ui.Block("storage"), "Room for more", "The Architect's Table adds storage and board slots.", Ui.Btn("Go", "", () => Owner.Open(ForgesSheet.For(ForgeId.Architect))), null, "mt8"));
 		}
 
 		public static VisualElement Cell(GemInstance gem, Action act) => Ui.Tap("cell", act, new GemWell().Show(gem), Ui.Pips(gem.Def.Tier), Ui.Text(gem.Def.Name, "cell__name"));
@@ -145,7 +145,7 @@ namespace GemTD.UI
 		void Runes()
 		{
 			IRuneforge forge = Game.Runeforge;
-			if (forge == null) return;
+			if (forge == null || !forge.IsOpen) return;
 			int sockets = forge.SocketsOf(gem);
 			if (sockets <= 0) return;
 			List<Rune> worn = gem.Runes.Select(uid => forge.Runes.FirstOrDefault(r => r.Uid == uid)).Where(r => r != null).ToList();

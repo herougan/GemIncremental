@@ -335,7 +335,7 @@ static class Play
 	{
 		foreach (TextElement text in UiSim.Everything(App.App).OfType<TextElement>())
 		{
-			if (!string.IsNullOrEmpty(text.text) && UiSim.Shown(text) && nonsense.Any(text.text.Contains)) Fault($"the screen says '{text.text}'");
+			if (!string.IsNullOrEmpty(text.text) && UiSim.Shown(text) && nonsense.Any(text.text.Replace("Infinity Prism", "").Contains)) Fault($"the screen says '{text.text}'");
 		}
 	}
 

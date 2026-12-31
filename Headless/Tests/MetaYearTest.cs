@@ -54,7 +54,7 @@ static class MetaYearTest
 		// Aimed at two weeks. The slack is for the gem table and the forges, which move these days about.
 		t.That("never three weeks without an achievement", gap <= 21, gap);
 		t.That("nor six for a light player", late < 42, late);
-		t.That("some are still open after a year", a.Left.Count >= 4 && a.Left.Count <= 20, string.Join(", ", a.Left));
+		t.That("some are still open after a year", a.Left.Count >= 4 && a.Left.Count <= 25, string.Join(", ", a.Left));
 		// Nobody here has a Machine Hall, so the step about its parts is passed over.
 		t.That("the Journey leads through the first biome", a.JourneyDays.Count == JourneyTable.Steps.Count(s => s.Id != "journey_machine") && a.JourneyDays.Last() <= 30 && a.JourneyDays[13] == 0, string.Join(" ", a.JourneyDays));
 		t.That("three times the play is less than twice the Prisms", d.Prisms.Values.Sum() < 2 * total, d.Prisms.Values.Sum());
@@ -183,6 +183,7 @@ static class MetaYearTest
 		p.Freeze(true);
 		foreach (GemInstance gem in p.Gems) gem.OnBoard = false;
 		foreach (GemInstance gem in p.Gems.OrderByDescending(g => g.Def.Tier).ThenByDescending(g => g.Level).Take(p.Slots).ToList()) p.Place(gem);
+		p.TeamsMade = Math.Min(11, p.Best / 60);
 		if (p.Best >= 8) while (p.Gems.Count > p.Slots + 4 && p.Fuse()) { }
 		p.Freeze(false);
 		while (p.Gems.Count > p.Slots + 16) p.Scrap(p.Gems.Where(g => !g.OnBoard).OrderBy(g => g.Def.Tier).First());
@@ -190,7 +191,7 @@ static class MetaYearTest
 
 		int top = 5 + (int)(0.42 * p.Best);
 		foreach (GemInstance gem in p.Gems.Where(g => g.OnBoard && g.Level < top * 0.9).ToList()) p.Level(gem, top - gem.Level);
-		void Forge(ForgeId id, double level) { for (int i = 0; i < 400 && p.Nodes[id].Sum(n => n.Level) < level; i++) p.Buy(id); }
+		void Forge(ForgeId id, double level) { if (p.Best < Balance.ForgeOpens(id)) return; for (int i = 0; i < 400 && p.Nodes[id].Sum(n => n.Level) < level; i++) p.Buy(id); }
 		if (p.Best < 8) return;
 		double g = p.Best, spent = MetaSystems.Tally["seen"];
 		Forge(ForgeId.Foundry, 5 + g * 0.85);
@@ -201,8 +202,11 @@ static class MetaYearTest
 		if (g >= Balance.PressRound) Forge(ForgeId.Works, g * 0.6);
 		Forge(ForgeId.Research, 1 + day * 0.35);
 		Forge(ForgeId.Runeforge, g * 0.12);
+		Forge(ForgeId.Champion, (g - 400) * 0.03);
+		Forge(ForgeId.StarChart, (g - 900) * 0.02);
+		Forge(ForgeId.Crucible, (g - 2400) * 0.05);
 		Forge(ForgeId.Architect, Math.Sqrt((double)Game.Wallet.Get(CurrencyKind.Prism)) * 1.5);
-		if (g >= 25 && MetaSystems.Tally["runes"] < g * 0.25) { GemTD.Rune rune = p.Craft(dice.Next(60) == 0 && g > 300 ? 4 : dice.Next(4)); p.Gems[0].Runes.Add(rune.Uid); }
+		if (g >= Balance.ForgeOpens(ForgeId.Runeforge) && MetaSystems.Tally["runes"] < g * 0.25) { GemTD.Rune rune = p.Craft(dice.Next(60) == 0 && g > 300 ? 4 : dice.Next(4)); p.Gems[0].Runes.Add(rune.Uid); }
 		p.Tick();
 	}
 

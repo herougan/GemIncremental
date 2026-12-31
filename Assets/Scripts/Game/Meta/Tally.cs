@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TowerDefence.Stats;
 
 namespace GemTD
@@ -209,6 +210,7 @@ namespace GemTD
 		public void Look()
 		{
 			if (Game.Run != null) Best("best_round", Game.Run.BestRound);
+			if (Game.Teams != null) Best("teams", TeamTable.All.Count(t => Game.Teams.Best(t) > 0));
 			if (Game.Inventory != null)
 			{
 				Best("discovered", Game.Inventory.DiscoveredCount);

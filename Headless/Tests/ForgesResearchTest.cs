@@ -12,9 +12,9 @@ static class ForgesResearchTest
 
 	static void Queue()
 	{
-		Bench b = new Bench(best: 0); ResearchLab lab = b.Set.Research; ForgeNode node = lab.Node("executioner"), other = lab.Node("curator");
+		Bench b = new Bench(best: 45); ResearchLab lab = b.Set.Research; ForgeNode node = lab.Node("executioner"), other = lab.Node("curator");
 		int bought = 0; GameEvents.ForgeBought += (f, n) => bought++;
-		T("the first projects take minutes", lab.Nodes.Where(lab.IsUnlocked).All(n => lab.Duration(n).TotalMinutes <= 10));
+		T("the first projects take minutes", lab.Nodes.Where(n => n.UnlockRound == 0).All(n => lab.Duration(n).TotalMinutes <= 10));
 		TimeSpan first = lab.Duration(node); double price = (double)lab.Cost(node); b.Wallet.Set(CurrencyKind.Dust, 1000);
 		T("starting one pays now and gives nothing yet", lab.Start(node) && Near((double)b.Wallet.Get(CurrencyKind.Dust), 1000 - price) && node.Level == 0 && bought == 0 && lab.Running.Count == 1);
 		T("the next level of the same node is dearer and slower", (double)lab.Cost(node) > price && lab.Duration(node) > first);

@@ -125,7 +125,7 @@ namespace GemTD
 			foreach (Team team in mine)
 			{
 				if (team.Step == 0) continue;
-				double value = team.Def.Value * team.Step;
+				double value = team.Def.Worth(team.Step);
 				switch (team.Def.Element)
 				{
 					case ElementType.Nature: yield return new StatMod(1 + value, StatType.Attack, MathOperation.Multiply); break;
@@ -164,7 +164,7 @@ namespace GemTD
 		{
 			ElementType element = team.Def.Element;
 			if (element == ElementType.Gold || (element == ElementType.Water && turn % Balance.UndertowTurns != 0)) return;
-			double value = team.Def.Value * team.Step;
+			double value = team.Def.Worth(team.Step);
 
 			Tower lead = null;
 			ddouble attack = 0, most = -1;
@@ -219,8 +219,8 @@ namespace GemTD
 			double most = 0;
 			foreach (Team team in now.live)
 			{
-				if (team.Step == 0 || team.Def.Element != ElementType.Gold || team.Def.Value * team.Step <= most) continue;
-				if (EnemyFactory.UnitOf(fallen) is EnemyUnit unit && unit.Body != null && Near(team, unit.Position)) most = team.Def.Value * team.Step;
+				if (team.Step == 0 || team.Def.Element != ElementType.Gold || team.Def.Worth(team.Step) <= most) continue;
+				if (EnemyFactory.UnitOf(fallen) is EnemyUnit unit && unit.Body != null && Near(team, unit.Position)) most = team.Def.Worth(team.Step);
 			}
 			return 1 + most;
 		}

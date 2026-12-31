@@ -84,7 +84,7 @@ static class ForgesEffectsTest
 
 	static void ByType()
 	{
-		Bench b = new Bench(best: 0); var cutter = b.Set.GemCutter;
+		Bench b = new Bench(best: 104); var cutter = b.Set.GemCutter;
 		GemInstance ruby = b.Gem("ruby", 1, 1); Tower tower = b.Field(ruby), twin = b.Field(b.Gem("ruby")), other = b.Field(b.Gem("sapphire", 9, 9));
 		T("the cutter lists types on the board, not all of them", cutter.Nodes.Select(n => n.Id).Intersect(GemLibrary.All.Select(g => g.Id)).OrderBy(id => id).SequenceEqual(new[] { "ruby", "sapphire" }));
 		cutter.Buy(cutter.MasteryOf("ruby"), 9);
@@ -283,7 +283,7 @@ static class ForgesEffectsTest
 	static void Saving()
 	{
 		Bench b = new Bench(); FakeSave save = new FakeSave(); Game.Save = save; Bench.Tick(); Bench.Tick();
-		T("each forge joins the save once, under its own key", save.Parts.Count == 9 && save.Parts.Select(p => p.SaveKey).Distinct().Count() == 9);
+		T("each forge joins the save once, under its own key", save.Parts.Count == 13 && save.Parts.Select(p => p.SaveKey).Distinct().Count() == 13);
 		b.Gem("ruby"); b.Gem("opal");
 		foreach (Player.Forge forge in b.Set.All) foreach (ForgeNode node in forge.Nodes.ToList()) if (forge != b.Set.Research) forge.Buy(node, node.MaxLevel == 1 ? 1 : 2);
 		b.Set.GemCutter.Buy(b.Set.GemCutter.MasteryOf("opal"), 12); b.Set.GemCutter.Pin("opal", true);

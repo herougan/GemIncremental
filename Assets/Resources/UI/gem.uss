@@ -742,6 +742,7 @@
 .strip__item--on { background-color: var(--birch); }
 .strip__item--on:hover { background-color: var(--birch); }
 .strip__item--on .icon { -unity-background-image-tint-color: var(--ink); }
+.strip__item--later { opacity: 0.55; }
 .strip__dot { position: absolute; right: 4px; top: 3px; width: 9px; height: 9px; border-radius: 5px; background-color: var(--flag); border-width: 1px; border-color: var(--felt-deep); }
 
 .desk .stage { width: 9%; min-width: 0; margin: 0 0.5% 6px 0.5%; }
@@ -811,3 +812,8 @@
 .calm .beads__gap, .calm .coin, .calm .guide__ring { transition-duration: 0ms; }
 .calm .guide__ring--wide { scale: 1; }
 .calm .coin--bump { scale: 1; }
+
+/* The star chart: gems of one element as stars. */
+.sky { height: 210px; margin-bottom: 8px; border-radius: 14px; background-color: var(--felt-deep); border-width: 2px; border-color: var(--felt); overflow: hidden; }
+.sky__star { position: absolute; border-radius: 9px; }
+.sky__name { position: absolute; left: 12px; bottom: 8px; color: var(--on-felt); font-size: 14px; }

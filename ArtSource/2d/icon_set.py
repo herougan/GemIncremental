@@ -476,6 +476,46 @@ def _(p):
     p.half(poly([(12, 11.1), (14.6, 13.8), (13.6, 18), (10.4, 18), (9.4, 13.8)]), .3); p.fill(box(2.4, 19.8, 19.2, 1.9), .4)
 
 
+@icon('forge_champion')
+def _(p):
+    p.fill(move(CROWN, 0, -6.4, .62), .3); gem_side(p, 0, 4.6, .72)
+
+
+@icon('forge_starchart')
+def _(p):
+    pts = [(4.2, 17.6), (8.2, 10.4), (13.6, 13.2), (19.6, 5.4)]
+    p.line('M4.200 17.600L8.200 10.400L13.600 13.200L19.600 5.400', 1.3, TONE)
+    for (x, y), r in zip(pts, (3.1, 3.7, 3.3, 4.4)): p.over(spark(x, y, r, .4), .7, .1)
+    p.fill(disc(17.8, 18.4, 1.2), 0); p.fill(disc(4.6, 5, 1.), 0)
+
+
+@icon('forge_crucible')
+def _(p):
+    p.fill('M3.400 9.600H20.600L18 19.200C17.700 20.500 16.700 21.300 15.400 21.300H8.600C7.300 21.300 6.300 20.500 6 19.200Z', .4); p.half(box(2.2, 6.9, 19.6, 2.4), 0)
+    p.over(move(DROP, 0, -6.6, .46), .9, .2); p.cutline('M7.600 12.400L8.700 17.800', 1.3)
+
+
+@icon('forge_dawn')
+def _(p):
+    p.fill('M5.200 16.200A6.800 6.800 0 0 1 18.800 16.200Z', .2); p.fill(box(1.8, 18, 20.4, 2.2), .4)
+    p.line('M12 6.400V2.600M5.100 9.200L2.500 6.600M18.900 9.200L21.500 6.600', 2.3)
+
+
+@icon('valor')
+def _(p):
+    p.half('M7.600 1.800H11.200L13.600 9.200H10Z', 0); p.half('M16.400 1.800H12.800L10.400 9.200H14Z', 0); p.fill(disc(12, 15.2, 6.8)); p.cut(star(5, 12, 15.4, 4.2, 1.9))
+
+
+@icon('essence')
+def _(p): p.fill(DROP); p.cut(spark(12, 14.8, 4.3, .34))
+
+
+@icon('dawnlight')
+def _(p):
+    p.fill(disc(12, 12, 4.7))
+    for i in range(8): p.fill(poly([(12 + r * math.sin(math.radians(45 * i + a)), 12 - r * math.cos(math.radians(45 * i + a))) for r, a in ((6.4, -13), (10.6 if i % 2 == 0 else 9., 0), (6.4, 13))]), .3)
+
+
 # ------------------------------------------------------------ numbers on a gem
 
 def sword(p, dx=0, dy=0, s=1.):

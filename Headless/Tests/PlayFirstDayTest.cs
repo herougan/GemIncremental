@@ -22,7 +22,7 @@ static class PlayFirstDayTest
 		Diary = new List<string>();
 		NewDevice();
 		Beginner player = new();
-		for (int i = 0; i < (Environment.GetEnvironmentVariable("HOUR") != null ? 360 : 60); i++) { player.Play(10); Look(); Read(); }
+		for (int i = 0; i < (Environment.GetEnvironmentVariable("HOUR") != null ? 900 : 60); i++) { player.Play(10); Look(); Read(); if (Environment.GetEnvironmentVariable("HOUR") != null && i % 6 == 5) Console.Write($" {(i + 1) / 6}m:{Run.BestRound}.{Run.WaveInRound}"); }
 		if (diary) foreach (string line in Diary) Console.WriteLine(line);
 		Console.WriteLine($"  round {Run.BestRound}, {Game.Inventory.All.Count} gems, step {Game.Quests.Journey?.Title}, longest idle {player.LongestIdle:0} s");
 		T("ten minutes by the guide, nothing wrong", Faults.Count == 0, FaultList);

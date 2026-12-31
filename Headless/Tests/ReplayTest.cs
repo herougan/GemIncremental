@@ -93,6 +93,15 @@ static class ReplayTest
 		Sheet("forges", new ForgesSheet());
 		Sheet("foundry", ForgesSheet.For(ForgeId.Foundry));
 		Sheet("works", hall[MachineId.Bell].IsOpen ? WorksSheet.At(MachineId.Bell) : ForgesSheet.For(ForgeId.Works));
+		Sheet("teams", new TeamsSheet());
+		if (Game.Champion.IsOpen)
+		{
+			((ISaveable)Game.Champion).Load("{\"Nodes\":[{\"Id\":\"champ_might\",\"Level\":4},{\"Id\":\"champ_banner\",\"Level\":2}],\"Level\":19,\"Learned\":412}");
+			Game.Champion.Name(Game.Inventory.OnBoard.Where(g => g.Def.Shape != AttackShape.Support).OrderByDescending(g => g.Def.Tier).First());
+			Sheet("champion", ForgesSheet.For(ForgeId.Champion));
+		}
+		if (Game.StarChart.IsOpen) { Game.StarChart.Follow(Game.StarChart.Sky.OrderByDescending(c => c.Lit.Count).First().Element); Sheet("starchart", ForgesSheet.For(ForgeId.StarChart)); }
+		if (Game.Crucible.IsOpen) Sheet("crucible", ForgesSheet.For(ForgeId.Crucible));
 		Sheet("research", ForgesSheet.For(ForgeId.Research));
 		Sheet("goals", new GoalsSheet());
 		if (Game.Errands.IsOpen)

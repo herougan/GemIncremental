@@ -13,25 +13,25 @@ Dust is counted in **rounds' worth**: 1 is what clearing one round at the furthe
 | Kills and first clears | 168 | 0.5 | 0 | 0.00 | 11,995 | 32.9 |
 | Offline | 0 | 0.0 | 0 | 0.00 | 2,169 | 5.9 |
 | Daily gem | 108 | 0.3 | 365 | 1.00 | 988 | 2.7 |
-| Daily quests | 0 | 0.0 | 132 | 0.36 | 5,117 | 14.0 |
-| Weekly quests | 158 | 0.4 | 52 | 0.14 | 2,329 | 6.4 |
-| Errands | 24 | 0.1 | 93 | 0.25 | 7,153 | 19.6 |
-| Journey | 11 | 0.0 | 11 | 0.03 | 86 | 0.2 |
-| Achievements | 213 | 0.6 | 29 | 0.08 | 0 | 0.0 |
+| Daily quests | 0 | 0.0 | 153 | 0.42 | 5,138 | 14.1 |
+| Weekly quests | 158 | 0.4 | 52 | 0.14 | 2,328 | 6.4 |
+| Errands | 22 | 0.1 | 91 | 0.25 | 6,713 | 18.4 |
+| Journey | 11 | 0.0 | 11 | 0.03 | 84 | 0.2 |
+| Achievements | 231 | 0.6 | 29 | 0.08 | 0 | 0.0 |
 | Mulligan (the board's) | 0 | 0.0 | 587 | 1.61 | 0 | 0.0 |
-| **Total** | **682** | **1.9** | **1,269** | **3.48** | **29,836** | **81.7** |
+| **Total** | **698** | **1.9** | **1,288** | **3.53** | **29,416** | **80.6** |
 
-In plain dust that comes to 4.14M. Not counted: gems from zone trophies (11 in the year), research expeditions and the starter gems; dust from scrapping gems.
+In plain dust that comes to 4.07M. Not counted: gems from zone trophies (11 in the year), research expeditions and the starter gems; dust from scrapping gems.
 
 ## By month
 
 | Month | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Prisms | 108 | 65 | 55 | 47 | 52 | 47 | 51 | 47 | 49 | 34 | 52 | 57 |
-| Prisms so far | 108 | 173 | 228 | 275 | 327 | 374 | 425 | 472 | 521 | 555 | 607 | 664 |
-| Gems | 119 | 108 | 107 | 105 | 104 | 105 | 104 | 100 | 103 | 96 | 100 | 100 |
-| Dust, rounds' worth | 1,920 | 1,942 | 2,142 | 2,272 | 2,191 | 2,376 | 2,557 | 2,665 | 2,578 | 2,805 | 2,951 | 2,948 |
-| Achievements done | 55 | 15 | 11 | 6 | 7 | 4 | 4 | 3 | 4 | 3 | 4 | 5 |
+| Prisms | 115 | 57 | 62 | 50 | 52 | 49 | 53 | 43 | 49 | 37 | 55 | 61 |
+| Prisms so far | 115 | 172 | 234 | 284 | 336 | 385 | 438 | 481 | 530 | 567 | 622 | 683 |
+| Gems | 123 | 105 | 110 | 107 | 107 | 108 | 106 | 103 | 106 | 100 | 99 | 97 |
+| Dust, rounds' worth | 1,897 | 1,948 | 2,116 | 2,254 | 2,180 | 2,302 | 2,528 | 2,570 | 2,522 | 2,733 | 2,937 | 2,953 |
+| Achievements done | 58 | 15 | 14 | 7 | 7 | 5 | 5 | 3 | 4 | 4 | 5 | 7 |
 
 The forges' own year model (`Headless/Tests/ForgesYearTest.cs`) prices the Architect for about 14 Prisms on day 1, 40 by day 7, 90 by day 30, 235 by day 120 and 560 by day 365.
 
@@ -45,13 +45,13 @@ First day: 16 Prisms, 9 gems. End of week one: 41 Prisms, 33 gems.
 | Assumed pace against the GDD's table | 1.00x | 0.69x | 1.50x |
 | Furthest round after 365 days | 4,500 | 3,458 | 6,051 |
 | Rounds played | 13,144 | 3,459 | 60,132 |
-| Prisms | 682 | 552 | 771 |
-| Gems | 1,269 | 772 | 1,412 |
-| Dust, rounds' worth | 29,836 | 16,262 | 75,774 |
-| Daily quests finished | 975 of 1,095 | 579 of 1,095 | 1,095 of 1,095 |
-| Weekly quests finished | 81 of 156 | 38 of 156 | 115 of 156 |
-| Achievements done | 123 of 140 | 106 of 140 | 132 of 140 |
-| Longest wait for the next achievement | 21 days | 27 days | 47 days |
+| Prisms | 698 | 548 | 786 |
+| Gems | 1,288 | 754 | 1,411 |
+| Dust, rounds' worth | 29,416 | 15,700 | 74,970 |
+| Daily quests finished | 1,003 of 1,095 | 580 of 1,095 | 1,095 of 1,095 |
+| Weekly quests finished | 82 of 156 | 35 of 156 | 121 of 156 |
+| Achievements done | 135 of 154 | 115 of 154 | 143 of 154 |
+| Longest wait for the next achievement | 21 days | 27 days | 58 days |
 | Journey finished on day | not yet | not yet | not yet |
 
 ## Where the numbers live
@@ -65,4 +65,4 @@ First day: 16 Prisms, 9 gems. End of week one: 41 Prisms, 33 gems.
 | The Journey | `Game/Meta/JourneyTable.cs` |
 | Achievements | `Game/Meta/AchievementTable.cs` |
 
-Gold rewards are written in minutes of the player's own farming at 1x (daily quest 20, weekly 90, the week's gold days 10 to 20), so they stay in proportion at any point in the year. For the average player they come to 149 minutes a day, beside the 240 that a full 8 hours offline pays at 50%.
+Gold rewards are written in minutes of the player's own farming at 1x (daily quest 20, weekly 90, the week's gold days 10 to 20), so they stay in proportion at any point in the year. For the average player they come to 141 minutes a day, beside the 240 that a full 8 hours offline pays at 50%.

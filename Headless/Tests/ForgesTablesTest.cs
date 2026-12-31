@@ -11,7 +11,7 @@ static class ForgesTablesTest
 		List<(Player.Forge forge, ForgeNode node)> all = bench.Set.All.SelectMany(f => f.Nodes.Select(n => ((Player.Forge)f, n))).ToList();
 		foreach (GemDef gem in GemLibrary.All) all.Add((bench.Set.GemCutter, bench.Set.GemCutter.MasteryOf(gem.Id)));
 
-		T("nine forges are installed", Game.Forges.Count == 9 && Enum.GetValues(typeof(ForgeId)).Cast<ForgeId>().All(id => Game.Forges[id].Id == id));
+		T("every forge is installed", Game.Forges.Count == 13 && Enum.GetValues(typeof(ForgeId)).Cast<ForgeId>().All(id => Game.Forges[id].Id == id));
 		foreach (Player.Forge forge in bench.Set.All)
 			T($"{forge.Name} has 4 to 14 nodes, or 26 if it shows one machine at a time, not counting gem types", forge.Nodes.Count >= 4 && forge.Nodes.Count <= (forge is Works ? 26 : 14), forge.Nodes.Count.ToString());
 
@@ -46,7 +46,7 @@ static class ForgesTablesTest
 		foreach (var n in all.Where(n => n.forge.Id != ForgeId.Research))
 			foreach (double digits in new[] { 0, 0.5, 1, 2, 3.3, 5.9, 6.1, 9, 20, 60, 150, 400 })
 			{
-				if (n.node.Currency == CurrencyKind.Prism && digits > 6) continue; // counted by hand, never in the millions
+				if (n.node.Currency is CurrencyKind.Prism or CurrencyKind.Valor && digits > 6) continue; // counted by hand, never in the millions
 				ddouble money = new ddouble(1, digits); bench.Wallet.Set(n.node.Currency, money);
 				int count = n.forge.Affordable(n.node);
 				bool fits = count == 0 || Big.AtLeast(money, n.forge.Cost(n.node, count)), most = (n.node.MaxLevel > 0 && count == n.node.MaxLevel) || Big.Log(n.forge.Cost(n.node, count + 1)) > digits - 1e-9;
@@ -58,8 +58,9 @@ static class ForgesTablesTest
 		Bench start = new Bench(false, 0);
 		start.Gem("ruby", 1, 1);
 		double Purse(CurrencyKind kind) => kind == CurrencyKind.Gold ? Balance.StartingGold : kind == CurrencyKind.Dust ? 40 : 4;
-		foreach (Player.Forge forge in start.Set.All.Where(f => f.Id != ForgeId.Works)) // its first machine arrives a little later
-			T($"{forge.Name} has something to buy in the first session", forge.Nodes.Any(n => forge.IsUnlocked(n) && (double)forge.Cost(n) <= Purse(n.Currency)));
+		T("nothing's lit before the first rounds, and they open one at a time", !start.Set.All.Any(f => f.IsOpen) && start.Set.All.Select(f => f.OpensAt).Distinct().Count() == 13);
+		foreach (Player.Forge forge in start.Set.All.Where(f => f.OpensAt < 50)) { start.Run.Best = forge.OpensAt; // the later ones have a player with a full purse
+			T($"{forge.Name} has something to buy in the first session", forge.Nodes.Any(n => forge.IsUnlocked(n) && (double)forge.Cost(n) <= Purse(n.Currency))); }
 
 		foreach (Player.Forge forge in start.Set.All) Console.WriteLine($"  {forge.Name}: {string.Join(", ", forge.Nodes.Select(n => $"{n.Id}{(n.UnlockRound > 0 ? "@" + n.UnlockRound : "")}"))}");
 		return Bad;

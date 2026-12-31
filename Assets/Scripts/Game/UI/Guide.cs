@@ -33,6 +33,7 @@ namespace GemTD.UI
 		}
 
 		static Goal Step => Game.Quests?.Journey;
+		static bool Stalled => Game.Run != null && Game.Run.Farming;
 		static bool Done => Step != null && Step.IsDone && !Step.Claimed;
 
 		/// <summary>Which screen part a step is about, from its id. Ids are JourneyTable's; an unknown one still gets its line, without a ring.</summary>
@@ -52,6 +53,8 @@ namespace GemTD.UI
 				case "foundry": case "attunement": case "sanctum": case "treasury": case "architect": case "cutter": case "rune": case "research": case "eight": case "machine": return "forges";
 				case "speed": return "speed";
 				case "farm": return "farm";
+				// Further along is out of reach while the gems repeat the same stage, and that's easily forgotten.
+				case "round_3": case "round_20": case "round_30": case "round_50": case "stage_1": case "zone_1": return Stalled ? "farm" : null;
 				default: return null;
 			}
 		}

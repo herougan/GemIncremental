@@ -15,13 +15,16 @@ namespace UiFakes
 		public static Places Places; public static StandIn Teams;
 		public static Wallet Wallet; public static Inventory Inventory; public static Run Run; public static Board Board; public static Mulligan Mulligan; public static Quests Quests; public static Daily Daily; public static Offline Offline; public static Save Save; public static Audio Audio; public static Runeforge Runeforge; public static Lab Lab; public static Cutter Cutter;
 
+		/// <summary>The real thing, already begun, so it's open whatever the round.</summary>
+		static IForge Late(Player.Forge forge, string node) { forge.Load($"{{\"Nodes\":[{{\"Id\":\"{node}\",\"Level\":2}}]}}"); forge.Listen(true); return forge; }
+
 		/// <summary>day 1: one gem, nothing else yet. Otherwise a player three and a half weeks in.</summary>
 		public static void Everything(bool dayOne = false)
 		{
 			Tables();
 			Game.Reset(); Log.Clear(); Clock.Source = () => Now;
 			Game.Wallet = Wallet = new Wallet(); Game.Inventory = Inventory = new Inventory(); Game.Levels = new Levels(); Game.Fusion = new Fusion(); Game.Board = Board = new Board(); Game.Run = Run = new Run(); Game.Mulligan = Mulligan = new Mulligan();
-			foreach (ForgeId id in Enum.GetValues(typeof(ForgeId))) Game.Forges[id] = id switch { ForgeId.Runeforge => Runeforge = new Runeforge(), ForgeId.Research => Lab = new Lab(), ForgeId.GemCutter => Cutter = new Cutter(), _ => new Forge(id) };
+			foreach (ForgeId id in Enum.GetValues(typeof(ForgeId))) Game.Forges[id] = id switch { ForgeId.Runeforge => Runeforge = new Runeforge(), ForgeId.Research => Lab = new Lab(), ForgeId.GemCutter => Cutter = new Cutter(), ForgeId.Champion => Late(new Champion(), "champ_might"), ForgeId.StarChart => Late(new StarChart(), "star_telescope"), ForgeId.Crucible => Late(new Crucible(), "flux"), ForgeId.Dawn => Late(new Dawn(), "dawn_first"), _ => new Forge(id) };
 			Game.Runeforge = Runeforge; Game.Research = Lab; Game.GemCutter = Cutter;
 			Game.Quests = Quests = new Quests(); Game.Achievements = new Achievements(); Game.Daily = Daily = new Daily(); Game.Offline = Offline = new Offline(); if (!dayOne) { Game.Errands = new Errands(new GameCalendar(), new Tally()); Errand first = Game.Errands.Offers.FirstOrDefault(); if (first != null) Game.Errands.Send(first, Game.Errands.Best(first)); } Game.Compendium = new Compendium(); if (!dayOne) Game.Places = Places = new Places(); Game.Teams = Teams = new StandIn(); Game.Save = Save = new Save(); Game.Audio = Audio = new Audio();
 			if (dayOne)
@@ -86,7 +89,7 @@ namespace UiFakes
 
 	public class Wallet : IWallet
 	{
-		public readonly Dictionary<CurrencyKind, ddouble> Have = new() { [CurrencyKind.Gold] = 0, [CurrencyKind.Dust] = 0, [CurrencyKind.Prism] = 0, [CurrencyKind.Crystal] = 0, [CurrencyKind.Mile] = 0, [CurrencyKind.Spark] = 0, [CurrencyKind.Star] = 0 };
+		public readonly Dictionary<CurrencyKind, ddouble> Have = new() { [CurrencyKind.Gold] = 0, [CurrencyKind.Dust] = 0, [CurrencyKind.Prism] = 0, [CurrencyKind.Crystal] = 0, [CurrencyKind.Mile] = 0, [CurrencyKind.Spark] = 0, [CurrencyKind.Star] = 0, [CurrencyKind.Valor] = 5, [CurrencyKind.Essence] = 14, [CurrencyKind.Light] = 11 };
 		public event Action<CurrencyKind> Changed;
 		public ddouble Get(CurrencyKind kind) => Have[kind]; public bool CanAfford(CurrencyKind kind, ddouble amount) => Have[kind] >= amount;
 		public void Add(CurrencyKind kind, ddouble amount) { Have[kind] += amount; Changed?.Invoke(kind); }

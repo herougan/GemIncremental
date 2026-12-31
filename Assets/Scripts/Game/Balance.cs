@@ -38,14 +38,18 @@ namespace GemTD
 		public static ddouble Doublings(double rounds) => new ddouble(1, rounds / RoundsPerDoubling * Math.Log10(2));
 
 		/// <summary>Health multiplier at global round g (0-based). The polynomial leads early; past about round 60 the exponential does, and growth tends to exactly 2x per 10 rounds.</summary>
-		public static ddouble HealthScale(double g) => (ddouble)(0.15 * g + 0.01 * g * g) + Doublings(g) * FirstMonth(g);
+		public static ddouble HealthScale(double g) => (ddouble)(0.15 * g + 0.01 * g * g) + Doublings(g) * FirstMonth(g) * SecondMonth(g);
 
 		/// <summary>
 		/// Health climbs faster than its final pace for its first thousand rounds or so, by this many times in all. That's when slots,
 		/// tiers, runes and research all arrive together, and without it the player runs through three zones in a weekend.
 		/// </summary>
-		public static double EarlyRise = 95, EarlyRiseRounds = 450;
+		public static double EarlyRise = 95, EarlyRiseRounds = 600;
 		static double FirstMonth(double g) => 1 + (EarlyRise - 1) * (1 - Math.Exp(-(g / EarlyRiseRounds) * (g / EarlyRiseRounds)));
+
+		/// <summary>The same again around the second month, for what gem teams, the champion and the star chart bring. Steep, so the first month hardly feels it.</summary>
+		public static double MidRise = 100, MidRiseRounds = 1050;
+		static double SecondMonth(double g) => 1 + (MidRise - 1) * (1 - Math.Exp(-Math.Pow(g / MidRiseRounds, 6)));
 
 		/// <summary>1.1x per 10 rounds once the small linear head start has washed out.</summary>
 		public static ddouble AttackScale(double g) => (ddouble)(0.02 * g) + new ddouble(1, g / RoundsPerDoubling * Math.Log10(1.1));

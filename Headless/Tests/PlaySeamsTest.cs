@@ -183,6 +183,7 @@ static class PlaySeamsTest
 		foreach (GemTD.ResearchProject p in Game.Research.Running.ToList()) { }
 		Now += TimeSpan.FromDays(3650);
 		Pass(1);
+		foreach (string part in new[] { "stage", "BestRound" }) typeof(RunLoop).GetProperty(part)?.SetValue(Game.Run, 60); // the lab is a few stages in
 		ForgeNode node = Game.Research.Nodes.First(n => Game.Research.IsUnlocked(n));
 		T("a project started under a wrong clock", Game.Research.Start(node));
 		int level = node.Level;

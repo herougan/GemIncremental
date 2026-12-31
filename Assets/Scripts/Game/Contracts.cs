@@ -14,8 +14,8 @@ namespace GemTD
 
 	#region Money
 
-	/// <summary>The first three are money; the rest are what the machines of the Machine Hall make, and only spent there.</summary>
-	public enum CurrencyKind { Gold, Dust, Prism, Crystal, Mile, Spark, Star }
+	/// <summary>The first three are money. Crystal to Star are what the machines of the Machine Hall make, and only spent there; the last three belong to the Champion, the Crucible and the New Dawn.</summary>
+	public enum CurrencyKind { Gold, Dust, Prism, Crystal, Mile, Spark, Star, Valor, Essence, Light }
 
 	public interface IWallet
 	{
@@ -148,6 +148,60 @@ namespace GemTD
 		event Action Changed;
 	}
 
+	/// <summary>One gem that learns from whoever falls in its reach.</summary>
+	public interface IChampion : IForge
+	{
+		GemInstance Gem { get; }
+		int Level { get; }
+		double Learned { get; }
+		double NextAt { get; }
+		/// <summary>Makes this gem the champion; the level stays with the title.</summary>
+		bool Name(GemInstance gem);
+		/// <summary>Takes every talent back and returns its Valor.</summary>
+		void Forget();
+		event Action<int> Levelled;
+	}
+
+	/// <summary>All gems of one element, the found ones lit.</summary>
+	public class Constellation
+	{
+		public ElementType Element;
+		public string Name;
+		public List<GemDef> Gems;
+		public HashSet<string> Lit;
+		/// <summary>Tiers of all lit stars added up.</summary>
+		public int Light;
+	}
+
+	public interface IStarChart : IForge
+	{
+		IReadOnlyList<Constellation> Sky { get; }
+		IReadOnlyList<ElementType> Followed { get; }
+		/// <summary>How many can be followed at once.</summary>
+		int Signs { get; }
+		double Worth(ElementType element);
+		bool Follow(ElementType element);
+	}
+
+	public interface ICrucible : IForge
+	{
+		/// <summary>Null if allowed, else the reason in player words.</summary>
+		string WhyNotMelt(GemInstance gem);
+		/// <summary>The Essence this gem would leave.</summary>
+		double Leaves(GemInstance gem);
+		bool Melt(GemInstance gem);
+	}
+
+	public interface IDawn : IForge
+	{
+		int Dawns { get; }
+		int NextAt { get; }
+		bool CanRise { get; }
+		/// <summary>The Light a dawn would bring now.</summary>
+		double Brings { get; }
+		bool Rise();
+	}
+
 	/// <summary>The small places next door: see PlaceTable.</summary>
 	public interface IPlaces
 	{
@@ -217,6 +271,8 @@ namespace GemTD
 		void StartRun();
 		/// <summary>Jump to the start of any stage already reached.</summary>
 		bool GoToStage(int globalStage);
+		/// <summary>Back to the very first round, the furthest one remembered. See Dawn.</summary>
+		void StartOver() { }
 		/// <summary>What kills have been paying, averaged over the last few minutes of play and counted at 1x: speed and freezing don't change it.</summary>
 		ddouble GoldPerMinute { get; }
 		event Action Changed;
@@ -237,7 +293,7 @@ namespace GemTD
 
 	#region Forges
 
-	public enum ForgeId { Foundry, Attunement, Architect, GemCutter, Treasury, Runeforge, Research, Sanctum, Works }
+	public enum ForgeId { Foundry, Attunement, Architect, GemCutter, Treasury, Runeforge, Research, Sanctum, Works, Champion, StarChart, Crucible, Dawn }
 
 	/// <summary>One upgradable line in a forge.</summary>
 	public class ForgeNode
@@ -272,6 +328,9 @@ namespace GemTD
 		string Tagline { get; }
 		IReadOnlyList<ForgeNode> Nodes { get; }
 		bool IsUnlocked(ForgeNode node);
+		/// <summary>The round the whole system arrives at, and whether it has.</summary>
+		int OpensAt => 0;
+		bool IsOpen => true;
 		ddouble Cost(ForgeNode node, int levels = 1);
 		int Affordable(ForgeNode node);
 		bool Buy(ForgeNode node, int levels = 1);
@@ -527,6 +586,10 @@ namespace GemTD
 		public static IGemCutter GemCutter;
 		public static IResearchLab Research;
 		public static IWorks Works;
+		public static IChampion Champion;
+		public static IStarChart StarChart;
+		public static ICrucible Crucible;
+		public static IDawn Dawn;
 		public static IPlaces Places;
 		public static ITeams Teams;
 		public static IQuests Quests;
@@ -556,7 +619,7 @@ namespace GemTD
 		public static void Reset()
 		{
 			Wallet = null; Inventory = null; Levels = null; Fusion = null; Board = null; Run = null; Mulligan = null;
-			Forges.Clear(); Runeforge = null; GemCutter = null; Research = null; Works = null; Places = null; Teams = null; Quests = null; Achievements = null; Daily = null;
+			Forges.Clear(); Runeforge = null; GemCutter = null; Research = null; Works = null; Champion = null; StarChart = null; Crucible = null; Dawn = null; Places = null; Teams = null; Quests = null; Achievements = null; Daily = null;
 			Offline = null; Errands = null; Compendium = null; Save = null; Audio = null; Expedition = null;
 			EnemyField.Reset();
 			Underfoot.Clear();

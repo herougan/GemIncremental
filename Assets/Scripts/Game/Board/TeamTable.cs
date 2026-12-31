@@ -17,7 +17,9 @@ namespace GemTD
 		public bool Around;
 		public string Icon => "element_" + Element.ToString().ToLowerInvariant();
 		/// <summary>In words, at one step or the other.</summary>
-		public string Says(int step) => string.Format(Text, Element == ElementType.Water ? (Value * step).ToString("0.#") : Math.Round(Value * step * 100) + "%");
+		public string Says(int step) => string.Format(Text, Element == ElementType.Water ? Worth(step).ToString("0.#") : Math.Round(Worth(step) * 100) + "%");
+		/// <summary>Value at a step, with what the Crucible and the champion add to every team.</summary>
+		public double Worth(int step) => Value * step * (1 + Game.NodeValue(ForgeId.Crucible, "teams")) * (1 + (Game.Champion?.Gem is { OnBoard: true } ? Game.NodeValue(ForgeId.Champion, "captain") : 0));
 	}
 
 	/// <summary>Gems that touch, corners included, and share an element.</summary>
