@@ -150,12 +150,20 @@ Real-money shop, ads, accounts, multiplayer, prestige resets.
 
 A second mode, opened from the menu once round 10 of the main game is cleared. It uses the same gems, enemies, maps and fusions, and shares nothing that is owned.
 
-**A run** is three acts, each in a zone drawn at random from four, with one map to an act. An act is nine rooms: a branching route of fights, elites, shops and curious places, a chest half way, a camp before the boss. The Core has 20 health and doesn't mend by itself. When it breaks the run is over. About half an hour with the picking, some ten minutes of it fighting at 1x.
+**A run** is three acts, each in a zone drawn from four, with one map to an act. An act is nine rooms: a branching route of fights, elites, shops and curious places, a chest half way, a camp before the boss. The Core has 20 health and hardly mends. When it breaks the run is over. About half an hour with the picking, some eleven minutes of it fighting at 1x. After a win the road goes on, act after act and steeper each time, for the score; the win is safe by then.
 
-**What makes runs differ:** the satchel (three gems and a relic), the zones, the gem picked after each fight (one of three), and 40 relics, most of which reward a way of building: gems side by side or alone, one element or many, twins, tier 1 only, rocks, the last tiles before the Core.
+**A word is a run.** Type one and the route, fights, shops and what the rooms hold are the same for everyone who types it. Winning earns the word. An earned word can be worn (one at first, five at the most), and what it gives can be read off it: the first letter says which element, the length says crits, attack, speed or reach, and the heat it was won at says bronze, silver or gold. There's a word of the day, with echoes for playing it. A result can be copied to send to someone.
 
-**What lasts:** echoes, earned by every room whether the run is won or not. The Hall sells eight upgrades for them. Winning opens the next of ten heats, each tougher and better paid.
+**What makes runs differ:** the traveller (eight, each with three gems, a relic and a trait), the zones, the gem picked after each fight, gem teams, and
+- 83 relics, most of which reward a way of building: gems side by side or alone, one element or many, twins, tier 1 only, rocks, an empty slot, a hurt Core. A rare one is certain within three offers, and the card says so.
+- Cuts: a big lasting change to one gem, which a fusion passes on. After every boss, or at a camp.
+- Flasks: one use each, whenever the player likes. The only thing done in a fight rather than built before it.
+- Omens: something odd about a fight, shown on the route. Most make it harder and pay for it.
+- Dares: something to manage in a fight for a little more dust. Failing one costs nothing.
+- 19 curious places, each a small bargain with a way past that costs nothing.
 
-**Kept apart on purpose:** nothing flows to the main game. If it did, a year's pacing would hang on how often someone plays this. The main game counts the time as time away and pays its idle earnings.
+**What lasts:** echoes, earned by every room whether the run is won or not. The Hall sells twelve upgrades for them. Winning opens the next of fifteen heats, each tougher and better paid. 28 feats pay echoes once, and bring in three of the travellers and some of the relics. A log keeps the last thirty runs.
 
-**Difficulty**, held by `ExpeditionBalanceTest`: a sensible bot wins about a third of its first runs and four in five with everything in the Hall; one that picks at random wins about one in ten.
+**Kept apart on purpose:** nothing flows to the main game, words included. If it did, a year's pacing would hang on how often someone plays this. The main game counts the time as time away and pays its idle earnings.
+
+**Difficulty**, held by `ExpeditionBalanceTest`: a sensible bot wins about one in five of its first runs, over four in five with everything in the Hall, and half of those at heat 5; one that picks at random hardly ever wins.

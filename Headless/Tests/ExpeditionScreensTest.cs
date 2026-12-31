@@ -203,7 +203,7 @@ static class ExpeditionScreensTest
 			ExpeditionBot bot = new() { Dice = new System.Random(2) };
 			HashSet<string> done = new();
 			void Once(string name, Action open = null) { if (!done.Add(name)) return; open?.Invoke(); Shoot(name); }
-			for (int i = 0; i < 300 && E.Step != ExpeditionStep.Over && done.Count < 12; i++)
+			for (int i = 0; i < 300 && E.Step != ExpeditionStep.Over && done.Count < 11; i++)
 			{
 				if (E.RelicOffer.Count > 0) Once("exp_relic");
 				else if (E.CutOffer.Count > 0) Once("exp_cut");
