@@ -34,11 +34,13 @@ A **wave** is a group of enemies; 20 waves are a **round**, 20 rounds a **stage*
 
 `GameMode.Now` says which game the scene boots into; `GameMode.Go` saves one and reloads the scene as the other. `Game.Expedition` is null in the main game, and is how shared code tells the modes apart. In an expedition there are no forges, quests, achievements, offline earnings or prisms, and nothing it owns goes back to the main game, for which it's simply time away.
 
-- `Expedition` is that mode's `IRunLoop`: three acts of nine rooms (`ExpeditionRoute`, from the seed alone), fights from `ExpeditionWaves`, shops, camps, `CurioTable`, relics (`RelicTable`). All its randomness is `Dice()`, seed plus a saved count, so a restart can't change what comes. A fight that's quit halfway starts again from a snapshot.
-- `ExpeditionPerks` turns relics and Hall upgrades into StatMods, and stands in for the Architect so that slots, storage and rocks are read the usual way. A relic is a table row: a `StatType` with an optional `Per`, or a `Knob`.
-- `ExpeditionHall` is what lasts: echoes, upgrades, heat, relics seen.
+- `Expedition` is that mode's `IRunLoop`: three acts of nine rooms (`ExpeditionRoute`, from the seed alone), fights from `ExpeditionWaves`, shops, camps, `CurioTable`, relics (`RelicTable`), and after a win as many acts as the player can stand (`GoOn`). All its randomness is `Dice()`: seed, room and a saved count, so a restart can't change what comes and a room holds the same things whichever way led there. A fight that's quit halfway starts again from a snapshot.
+- A run grows from a **word** (`WordBook`): `SeedOf` the cleaned letters. Winning earns the word, and earned words can be worn; the first letter says which gems it helps, the length what they get, the heat how much. Words work inside expeditions only. Nothing that would change what a word holds (tables' order, rolls) should change lightly once the game is out.
+- Tables, each a row per thing with fixed ids: `FlaskTable` (used in a fight, by the player), `CutTable` (a lasting change to one gem; `Inherit` carries it through a fusion), `OmenTable` (what's odd about a fight, on the route; and the dares), `FeatTable` (goals over many runs; `ExpeditionHall.Count`/`Reached` feed their tallies, and `Feat` on a relic or traveller locks it behind one).
+- `ExpeditionPerks` turns relics, cuts, omens, words, travellers and Hall upgrades into StatMods, and stands in for the Architect so that slots, storage and rocks are read the usual way. An effect is a `StatType` with an optional `Per`, or a `Knob`. Whatever a `Per` reads must call `MarkEnhancementsDirty` when it changes. Gem teams work here as in the main game.
+- `ExpeditionHall` is what lasts: echoes, upgrades, heat, relics seen, feats, the log.
 - Numbers are in `BalanceExpedition.cs` and use none of the main game's round, stage or zone counts. After changing them, or gem levels, run `Headless/run.sh ExpeditionBalanceTest 40 tell`; `Name=value` tries another value without editing.
-- UI: `ExpeditionSheets.cs`, the cards at the end of `Cards.cs`, and `ExpeditionFlow`, which opens whatever the run waits for.
+- UI: `HallSheet.cs`, `ExpeditionSheets.cs`, the cards at the end of `Cards.cs`, the left column's `Side.Out`, and `ExpeditionFlow`, which opens whatever the run waits for.
 
 Whatever a rule depends on must run from `TickManager.OnTick` or `Entity.Tick`, never `Update`: freezing runs no steps, and 2x and 3x run more steps of the same size.
 

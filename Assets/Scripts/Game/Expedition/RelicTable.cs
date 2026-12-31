@@ -153,6 +153,7 @@ namespace GemTD
 			Row(RelicRarity.Rare, "tutors_cane", "Tutor's Cane", "level", "Gems you find have 3 more levels.", Run(Knob.FoundLevels, 3)),
 			Row(RelicRarity.Rare, "glass_eye", "Glass Eye", "crit_damage", "Crits do half as much again.", Gem(StatType.CritDamage, 0.50), Gem(StatType.CritChance, 0.05)),
 
+			Row(RelicRarity.Rare, "scarves", "Matching Scarves", "kinship", "Gems in a team have 30% more attack.", Gem(StatType.Attack, 0.30, gem => Game.Teams?.Of(gem).Any(t => t.Step > 0) == true ? 1 : 0)),
 			Row(RelicRarity.Rare, "alembic", "Alembic", "flask", "Flasks work half as much again.", Run(Knob.FlaskForce, 0.50)),
 			Row(RelicRarity.Rare, "dregs", "Bottle of Dregs", "royalties", "Every elite leaves a flask behind.", Run(Knob.FlaskAfterElite, 1)),
 			Row(RelicRarity.Rare, "headsmans_coin", "Headsman's Coin", "executioner", "Enemies with less than 10% of their health left fall at once. The big ones don't.", Run(Knob.Execute, 0.10)),

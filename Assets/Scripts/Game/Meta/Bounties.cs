@@ -34,7 +34,7 @@ namespace GemTD
 		{
 			if (ctx.Entity is not Monster) return;
 			ddouble reward = ctx.Entity.GetStat(StatType.Reward);
-			if (reward > 0) wallet.Add(CurrencyKind.Gold, reward * (Balance.GoldGain * Underfoot.GoldFactor(ctx.Entity)));
+			if (reward > 0) wallet.Add(CurrencyKind.Gold, reward * (Balance.GoldGain * Underfoot.GoldFactor(ctx.Entity) * Teams.GoldFactor(ctx.Entity)));
 		}
 
 		void PayDust(EnemyDef def)

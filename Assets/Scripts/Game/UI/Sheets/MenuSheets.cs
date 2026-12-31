@@ -24,6 +24,7 @@ namespace GemTD.UI
 				Add(Ui.Row(Ui.Block(open ? "expedition" : "lock"), "Expedition", open ? "A run through three acts with one Core. Your main game goes on without you" : $"Opens when you clear round {Balance.ExpeditionOpensAt}", open ? Ui.Icon("arrow_right") : null, open ? () => Owner.Leave(Mode.Expedition) : null, open ? "" : "row--asleep"));
 			}
 			if (Game.Run != null) Go("travel", "Travel", "Go back to any stage you've reached", () => new TravelSheet());
+			if (Game.Teams != null) Go("element", "Gem teams", Game.Expedition == null ? TeamsSheet.Sum() : "What gems of one element do together", () => new TeamsSheet());
 			if (PlacesSheet.AreOpen) Go("map", "Places next door", PlacesSheet.Sum(), () => new PlacesSheet());
 			if (GemLibrary.All.Count > 0) Go("collection", "Collection", $"{Game.Inventory?.DiscoveredCount ?? 0} of {GemLibrary.All.Count} gems found", () => new CollectionSheet());
 			if (EnemyLibrary.All.Count > 0) Go("bestiary", "Bestiary", BestiarySheet.Met(), () => new BestiarySheet());

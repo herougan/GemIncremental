@@ -12,7 +12,7 @@ namespace UiFakes
 		public static bool Did(string start) => Log.Any(l => l.StartsWith(start));
 		public static DateTime Now = new(2026, 12, 25, 9, 0, 0, DateTimeKind.Utc);
 
-		public static Places Places;
+		public static Places Places; public static StandIn Teams;
 		public static Wallet Wallet; public static Inventory Inventory; public static Run Run; public static Board Board; public static Mulligan Mulligan; public static Quests Quests; public static Daily Daily; public static Offline Offline; public static Save Save; public static Audio Audio; public static Runeforge Runeforge; public static Lab Lab; public static Cutter Cutter;
 
 		/// <summary>day 1: one gem, nothing else yet. Otherwise a player three and a half weeks in.</summary>
@@ -23,7 +23,7 @@ namespace UiFakes
 			Game.Wallet = Wallet = new Wallet(); Game.Inventory = Inventory = new Inventory(); Game.Levels = new Levels(); Game.Fusion = new Fusion(); Game.Board = Board = new Board(); Game.Run = Run = new Run(); Game.Mulligan = Mulligan = new Mulligan();
 			foreach (ForgeId id in Enum.GetValues(typeof(ForgeId))) Game.Forges[id] = id switch { ForgeId.Runeforge => Runeforge = new Runeforge(), ForgeId.Research => Lab = new Lab(), ForgeId.GemCutter => Cutter = new Cutter(), _ => new Forge(id) };
 			Game.Runeforge = Runeforge; Game.Research = Lab; Game.GemCutter = Cutter;
-			Game.Quests = Quests = new Quests(); Game.Achievements = new Achievements(); Game.Daily = Daily = new Daily(); Game.Offline = Offline = new Offline(); if (!dayOne) { Game.Errands = new Errands(new GameCalendar(), new Tally()); Errand first = Game.Errands.Offers.FirstOrDefault(); if (first != null) Game.Errands.Send(first, Game.Errands.Best(first)); } Game.Compendium = new Compendium(); if (!dayOne) Game.Places = Places = new Places(); Game.Save = Save = new Save(); Game.Audio = Audio = new Audio();
+			Game.Quests = Quests = new Quests(); Game.Achievements = new Achievements(); Game.Daily = Daily = new Daily(); Game.Offline = Offline = new Offline(); if (!dayOne) { Game.Errands = new Errands(new GameCalendar(), new Tally()); Errand first = Game.Errands.Offers.FirstOrDefault(); if (first != null) Game.Errands.Send(first, Game.Errands.Best(first)); } Game.Compendium = new Compendium(); if (!dayOne) Game.Places = Places = new Places(); Game.Teams = Teams = new StandIn(); Game.Save = Save = new Save(); Game.Audio = Audio = new Audio();
 			if (dayOne)
 			{
 				Wallet.Have[CurrencyKind.Gold] = 64; Inventory.Own("ruby", 1).IsNew = true; Run.GlobalRound = Run.BestRound = 0; Run.Phase = RunPhase.Idle; Run.MaxSpeed = 1; Run.WaveInRound = 0; Run.CoreHealth = Run.CoreMaxHealth = 20; Inventory.BoardSlots = 4; Mulligan.PendingPicks = 0; Offline.Pending = null; Daily.IsReady = true; Daily.Streak = 0; Runeforge.All.Clear(); Lab.Now.Clear();
@@ -283,6 +283,16 @@ namespace UiFakes
 		public void Raise() => Changed?.Invoke();
 		public void LevelUp() { Levels[Here.Id] = Level(Here) + 1; Levelled?.Invoke(Here); Changed?.Invoke(); }
 		public void Finish(PlaceGoal goal) { Finished.Add(goal.Id); GoalDone?.Invoke(Here, goal, goal.Reward()); Changed?.Invoke(); }
+	}
+	public class StandIn : ITeams
+	{
+		IEnumerable<GemInstance> Placed => Game.Inventory?.OnBoard ?? new List<GemInstance>();
+		public IReadOnlyList<Team> Live => TeamTable.Find(Placed.Select(g => (g, g.Tile)));
+		public IEnumerable<Team> Of(GemInstance gem) => Live.Where(t => t.Gems.Contains(gem));
+		public List<Team> With(GemInstance gem, Vector2Int tile) => TeamTable.Find(Placed.Where(g => g != gem && g.Tile != tile).Select(g => (g, g.Tile)).Append((gem, tile))).Where(t => t.Gems.Contains(gem)).ToList();
+		public int Best(TeamDef team) => Math.Max(team.Element == ElementType.Poison ? 1 : 0, Live.Where(t => t.Def == team).Select(t => t.Step).DefaultIfEmpty(0).Max());
+		public event Action Changed; public event Action<Team, bool> Lit;
+		public void Light(Team team) { Lit?.Invoke(team, true); Changed?.Invoke(); }
 	}
 	public class Save : ISaveSystem { public void Register(ISaveable part) { } public void SaveNow() => Fake.Log.Add("save"); public bool Load() => true; public void Wipe() => Fake.Log.Add("wipe"); public string Export() => "GEMTD1:abc"; public bool Import(string text) { bool ok = text.StartsWith("GEMTD1:"); Fake.Log.Add("import " + ok); return ok; } }
 	public class Audio : IAudio { public readonly List<string> Played = new(); public void Music(string name) { } public void Sfx(string name, float volume = 1) => Played.Add(name); public float MusicVolume { get; set; } = 0.6f; public float SfxVolume { get; set; } = 0.8f; }

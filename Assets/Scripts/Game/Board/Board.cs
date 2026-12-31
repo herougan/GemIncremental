@@ -349,6 +349,8 @@ namespace GemTD
 					double distance = Math.Sqrt(gap.x * gap.x + gap.y * gap.y);
 					if (distance <= reach) score += (1 - distance * 0.01) * (i < ground ? 1 : 2);
 				}
+				// Company of its own element is worth a little watching less: see Teams.
+				score *= 1 + Balance.KinPull * Math.Min(2, GemsOnBoard().Count(g => g != gem && TeamTable.Touch(g.Tile, plot) && (Share.IsOf(g.Def, gem.Def.Element) || Share.IsOf(g.Def, gem.Def.Secondary))));
 				score -= (plot.y * Map.Width + plot.x) * 1e-6;
 				if (score <= bestScore) continue;
 				bestScore = score;

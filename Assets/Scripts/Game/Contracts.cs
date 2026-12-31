@@ -164,6 +164,21 @@ namespace GemTD
 		event Action<PlaceDef, PlaceGoal, Reward> GoalDone;
 	}
 
+	/// <summary>Gems of one element that touch: see TeamTable.</summary>
+	public interface ITeams
+	{
+		/// <summary>On the board now, pairs that lack a third too, largest first.</summary>
+		IReadOnlyList<Team> Live { get; }
+		IEnumerable<Team> Of(GemInstance gem);
+		/// <summary>The teams this gem would be in if it went there.</summary>
+		List<Team> With(GemInstance gem, Vector2Int tile);
+		/// <summary>The furthest step it has ever been brought to: 0, 1 or 2.</summary>
+		int Best(TeamDef team);
+		event Action Changed;
+		/// <summary>One has just come together or doubled; true if never before.</summary>
+		event Action<Team, bool> Lit;
+	}
+
 	public enum RunPhase { Idle, Fighting, Between, Defeated }
 
 	public interface IRunLoop
@@ -513,6 +528,7 @@ namespace GemTD
 		public static IResearchLab Research;
 		public static IWorks Works;
 		public static IPlaces Places;
+		public static ITeams Teams;
 		public static IQuests Quests;
 		public static IAchievements Achievements;
 		public static IDailyGem Daily;
@@ -540,7 +556,7 @@ namespace GemTD
 		public static void Reset()
 		{
 			Wallet = null; Inventory = null; Levels = null; Fusion = null; Board = null; Run = null; Mulligan = null;
-			Forges.Clear(); Runeforge = null; GemCutter = null; Research = null; Works = null; Places = null; Quests = null; Achievements = null; Daily = null;
+			Forges.Clear(); Runeforge = null; GemCutter = null; Research = null; Works = null; Places = null; Teams = null; Quests = null; Achievements = null; Daily = null;
 			Offline = null; Errands = null; Compendium = null; Save = null; Audio = null; Expedition = null;
 			EnemyField.Reset();
 			Underfoot.Clear();

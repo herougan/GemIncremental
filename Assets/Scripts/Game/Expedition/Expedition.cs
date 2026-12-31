@@ -341,7 +341,9 @@ namespace GemTD
 			route = null;
 			coming.Clear();
 			Phase = RunPhase.Idle;
+			CoreHealth = CoreMaxHealth; // without the relics that made it bigger
 			board.EnterStage(Stage);
+			EntityManager.MarkEnhancementsDirty();
 			Raise();
 		}
 
@@ -1001,7 +1003,7 @@ namespace GemTD
 			kills++;
 			double mend = Perks.Sum(Knob.KillMend);
 			if (mend > 0 && run.Kills % 100 == 0) Heal(mend);
-			Game.Wallet.Add(CurrencyKind.Gold, monster.GetStat(StatType.Reward) * (ddouble)(1 + Perks.Sum(Knob.GoldGain)));
+			Game.Wallet.Add(CurrencyKind.Gold, monster.GetStat(StatType.Reward) * (ddouble)((1 + Perks.Sum(Knob.GoldGain)) * Teams.GoldFactor(monster)));
 		}
 
 		void OnReached(TriggerContext context)
@@ -1064,6 +1066,7 @@ namespace GemTD
 			GameEvents.GemFused += OnFused;
 			GameEvents.GemScrapped += OnScrapped;
 			GameEvents.GemLevelled += OnLevelled;
+			Words.Changed += EntityManager.MarkEnhancementsDirty;
 		}
 
 		public void Detach()
@@ -1075,6 +1078,7 @@ namespace GemTD
 			GameEvents.GemFused -= OnFused;
 			GameEvents.GemScrapped -= OnScrapped;
 			GameEvents.GemLevelled -= OnLevelled;
+			Words.Changed -= EntityManager.MarkEnhancementsDirty;
 			TickManager.Frozen = false;
 			TickManager.Speed = 1;
 		}

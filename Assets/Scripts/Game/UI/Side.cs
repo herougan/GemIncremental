@@ -18,11 +18,11 @@ namespace GemTD.UI
 	{
 		readonly GameUi ui;
 		public readonly VisualElement Root, Purse = Ui.Box("side__purse"), Command = Ui.Box("side__command");
-		readonly VisualElement coming, next, goals, machines, work;
+		readonly VisualElement coming, next, teams, goals, machines, work;
 		/// <summary>The rogue-lite's own: the run, what this fight dares, the flasks and the relics.</summary>
 		readonly VisualElement trek, fight, flasks, relics;
 
-		const int Coming = 5, Goals = 3, Workers = 5, Named = 3;
+		const int Coming = 5, Goals = 3, Workers = 5, Named = 3, Teamed = 4;
 
 		public Side(GameUi ui)
 		{
@@ -34,15 +34,17 @@ namespace GemTD.UI
 			relics = Part("Relics", "trophy", () => ui.Open(new RelicsSheet()));
 			coming = Part("Coming up", "bestiary", () => ui.Open(away ? new ComingSheet() : new BestiarySheet()));
 			next = Part("Next door", "map", () => ui.Open(new PlacesSheet()));
+			teams = Part("Teams", "element", () => ui.Open(new TeamsSheet()));
 			goals = Part("Today", "goals", () => ui.Open(new GoalsSheet()));
 			machines = Part("Machine Hall", "forge_works", () => ui.Open(ForgesSheet.For(ForgeId.Works)));
 			work = Part(away ? "Damage" : "Damage this stage", "dps", () => ui.Open(new GemsSheet()));
 			ScrollView body = new ScrollView(ScrollViewMode.Vertical).With("side__body");
 			body.horizontalScrollerVisibility = body.verticalScrollerVisibility = ScrollerVisibility.Hidden;
-			body.Put(trek.parent, coming.parent, fight.parent, flasks.parent, relics.parent, next.parent, goals.parent, machines.parent, work.parent);
+			body.Put(trek.parent, coming.parent, fight.parent, flasks.parent, relics.parent, next.parent, teams.parent, goals.parent, machines.parent, work.parent);
 			foreach (VisualElement part in new[] { trek, fight, flasks, relics }) part.parent.Show(false);
 			next.parent.Show(false);
 			if (away) goals.parent.Show(false);
+			teams.parent.Show(false);
 			machines.parent.Show(false);
 			work.parent.Show(false);
 			Root = Ui.Box("side", Purse, body, Command);
@@ -62,10 +64,12 @@ namespace GemTD.UI
 			if (Game.Expedition is Expedition run)
 			{
 				if ((what & (Dirty.Run | Dirty.Prefs | Dirty.Board)) != 0) Out(run);
+				if ((what & (Dirty.Board | Dirty.Gems | Dirty.Prefs)) != 0) Together();
 				return;
 			}
 			if ((what & (Dirty.Run | Dirty.Prefs)) != 0) Next();
 			if ((what & (Dirty.Places | Dirty.Board | Dirty.Prefs)) != 0) Door();
+			if ((what & (Dirty.Board | Dirty.Gems | Dirty.Prefs)) != 0) Together();
 			if ((what & (Dirty.Quests | Dirty.Prefs)) != 0) Today();
 		}
 
@@ -271,6 +275,19 @@ namespace GemTD.UI
 				}
 			}
 			foreach (Action tell in tellDoor) tell();
+		}
+
+		/// <summary>Which gems stand together: the teams that work, then the pairs that lack one.</summary>
+		void Together()
+		{
+			List<Team> live = Game.Teams == null ? new() : Game.Teams.Live.Take(Teamed).ToList();
+			teams.parent.Show(live.Count > 0);
+			teams.Clear();
+			foreach (Team team in live)
+			{
+				teams.Add(Ui.Tap("part__line", () => ui.Open(new TeamsSheet()), Ui.Box("line", Ui.Icon(team.Def.Icon, "icon--sm mr8"), Ui.Text(team.Def.Name, team.Step > 0 ? "part__name" : "part__name soft"), Ui.Text(TeamsSheet.Count(team), "part__value")))
+					.Tip(() => (team.Def.Name, TeamsSheet.About(team))));
+			}
 		}
 
 		void Today()

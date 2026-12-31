@@ -84,6 +84,7 @@ namespace GemTD
 			foreach (ISaveable part in new ISaveable[] { Board, Run, Mulligan }) Game.Save?.Register(part);
 			Board.Attach();
 			(Game.Places as Places)?.Attach(Board);
+			(Game.Teams as Teams)?.Attach(Board);
 			Run.Attach();
 			Manager<EntityWaveManager>(); // After Run has its ear to the ground: see RunLoop.OnReached.
 			Mulligan.Attach();
@@ -118,6 +119,8 @@ namespace GemTD
 			Game.Levels = new GemLevels();
 			Game.Fusion = new Fusion(inventory);
 			Game.Board = Board = new Board();
+			Teams teams = new Teams().MeetAll();
+			Game.Teams = teams;
 			Game.Run = Game.Expedition = Expedition = new Expedition(Board);
 			Game.Mulligan = Expedition.Picks;
 			GameMode.Save = Expedition.SaveNow;
@@ -126,6 +129,7 @@ namespace GemTD
 			foreach (ISaveable part in new ISaveable[] { Expedition.Hall, Expedition.Words, wallet, inventory, Board, Expedition.Picks, Expedition }) save.Register(part);
 
 			Board.Attach();
+			teams.Attach(Board);
 			Expedition.Attach();
 			Manager<EntityWaveManager>(); // After Expedition, for the same reason as after Run.
 			save.Load();
