@@ -25,6 +25,8 @@ namespace GemTD
 		public Board Board { get; private set; }
 		public RunLoop Run { get; private set; }
 		public Mulligan Mulligan { get; private set; }
+		/// <summary>Set instead of the two above when the scene boots into the battles. See GameMode.</summary>
+		public Arena Arena { get; private set; }
 
 		void Awake()
 		{
@@ -43,6 +45,7 @@ namespace GemTD
 			Instance = null;
 			Run?.Detach();
 			Mulligan?.Detach();
+			Arena?.Detach();
 			Board?.Detach();
 			BoardInput.Clear();
 			BoardCamera.Viewport = () => new Rect(0, 0, 1, 1);
@@ -61,6 +64,12 @@ namespace GemTD
 			Manager<EntityManager>();
 			Manager<TickManager>();
 			Manager<GameManager>(); // Makes Player, which owns the gold and the forges.
+
+			if (GameMode.Now == Mode.Arena)
+			{
+				BootArena();
+				return;
+			}
 
 			Call("GemTD.MetaSystems", "Install");
 			Call("GemTD.GemSystems", "Install");
@@ -93,6 +102,38 @@ namespace GemTD
 
 			// A new player places a gem and presses Start. Anyone coming back finds it running.
 			if (returning || !hasInterface) Run.StartRun();
+		}
+
+		/// <summary>The same game on other systems: no forges, money, quests or idle earnings, and a save of its own.</summary>
+		void BootArena()
+		{
+			MetaSystems.Uninstall();
+			GameManager.Instance.Player.Forges.Uninstall();
+
+			Inventory inventory = new();
+			SaveSystem save = new(System.IO.Path.Combine(Application.persistentDataPath, "arena"));
+			Game.Wallet = new Wallet();
+			Game.Save = save;
+			Game.Inventory = inventory;
+			Game.Levels = new GemLevels();
+			Game.Board = Board = new Board();
+			Game.Run = Game.Arena = Arena = new Arena(Board, inventory);
+			// Board and inventory aren't saved: the arena fills them from its setups, and half the time with somebody else's.
+			save.Register(Arena);
+
+			Board.Attach();
+			Arena.Attach();
+			Manager<EntityWaveManager>(); // After Arena, for the same reason as after Run.
+			GameMode.Save = Arena.SaveNow;
+			save.Load();
+
+			Arena.Open();
+			BoardView.Create(Board);
+			BoardCamera.Create(Board);
+			gameObject.AddComponent<ArenaRunner>();
+			Call("GemTD.AudioDirector", "Boot");
+			Call("GemTD.VisualDirector", "Boot");
+			StartInterface();
 		}
 
 		bool LoadSave()

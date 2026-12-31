@@ -52,9 +52,7 @@ namespace TowerDefence.Entity.Skills.Buffs
 		static void Tick(float dt)
 		{
 			accumulator += dt;
-			if (accumulator < TickInterval) return;
-			accumulator = 0f;
-			PropagateNow();
+			if (accumulator >= TickInterval) PropagateNow();
 		}
 
 		// Reused between ticks, so a full board of auras makes no garbage.
@@ -69,6 +67,7 @@ namespace TowerDefence.Entity.Skills.Buffs
 			// Snapshot - a Propagate call below can cause an Aura to expire/Deregister mid-loop (Grant/
 			// Leave can fire OnExpired synchronously, same reentrancy concern Entity.Tick's own loops
 			// already guard against), which would otherwise mutate sourceCounts while it's enumerated.
+			accumulator = 0f;
 			sources.Clear();
 			sources.AddRange(sourceCounts.Keys);
 			foreach (IEntity source in sources) PropagateFrom(source);

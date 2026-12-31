@@ -20,6 +20,8 @@ namespace GemTD
 		static Achievements achievements;
 		static Compendium compendium;
 		static Errands errands;
+		/// <summary>Brings home what was won in the Arena.</summary>
+		public static ArenaRewards Arena { get; private set; }
 
 		/// <summary>Fills Game's meta slots. The folder is only given by tests.</summary>
 		public static void Install(string folder = null)
@@ -38,13 +40,22 @@ namespace GemTD
 			Game.Quests = quests = new Quests(Calendar, Tally);
 			Game.Errands = errands = new Errands(Calendar, Tally);
 			bounties = new Bounties(wallet);
+			Arena = new ArenaRewards();
 
 			Tally.Listen(); // First, so whoever else hears of an event finds it already counted.
 			bounties.Listen();
 			save.Listen();
 			wallet.Earned += _ => Tally.Best("gold_earned", (double)wallet.GoldEarned);
 
-			foreach (ISaveable part in new ISaveable[] { Calendar, Tally, wallet, bounties, offline, daily, achievements, quests, errands }) save.Register(part);
+			foreach (ISaveable part in new ISaveable[] { Calendar, Tally, wallet, bounties, offline, daily, achievements, quests, errands, Arena }) save.Register(part);
+		}
+
+		/// <summary>Once per boot, when everything is loaded.</summary>
+		public static void Begin()
+		{
+			if (save == null || !save.IsReady) return;
+			Tick(0);
+			Arena.Collect();
 		}
 
 		/// <summary>For a boot into another mode, where none of this may pay, count or save.</summary>
@@ -85,7 +96,7 @@ namespace GemTD
 		readonly Stopwatch watch = Stopwatch.StartNew();
 
 		// Added once the save is loaded: today's quests and last night's earnings are there before the first frame.
-		void Awake() => MetaSystems.Tick(0);
+		void Awake() => MetaSystems.Begin();
 
 		void Update()
 		{

@@ -12,9 +12,14 @@ namespace GemTD
 	/// </summary>
 	public static partial class ArenaWeights
 	{
-		public static double Of(string enemy, string charm = "") =>
-			(enemies.TryGetValue(enemy, out double weight) ? weight : 1) * (charms.TryGetValue(charm ?? "", out double with) ? with : 1);
+		/// <summary>The ground counts too, or everybody would defend the one with the longest walk.</summary>
+		public static double Of(string enemy, string charm, string ground) => In(enemies, enemy) * In(charms, charm) * In(grounds, ground);
 
-		internal static readonly Dictionary<string, double> enemies = new(), charms = new();
+		static double In(Dictionary<string, double> table, string id) => table.TryGetValue(id ?? "", out double weight) ? weight : 1;
+
+		static ArenaWeights() => Fill();
+		static partial void Fill();
+
+		public static readonly Dictionary<string, double> enemies = new(), charms = new(), grounds = new();
 	}
 }

@@ -15,7 +15,7 @@ namespace GemTD
 		/// <summary>A wave's size in average commons.</summary>
 		public static double ArenaWaveSize = 10;
 		/// <summary>Turns the size into health, so that a sensible defence lets a bit less than half of a sensible warband through. `ArenaBalanceTest level` measures it.</summary>
-		public static double ArenaHealth = 1;
+		public static double ArenaHealth = 5;
 
 		/// <summary>
 		/// How much stronger each tier is than the last. In the main game it's PowerPerTier, but there a tier takes weeks. Here a

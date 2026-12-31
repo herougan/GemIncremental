@@ -196,12 +196,12 @@ namespace GemTD
 		public bool CharmFits => Charm == "" || EnemyAffixes.All.FirstOrDefault(a => a.Id == Charm) is EnemyAffix { Rolls: true } charm && Def != null && charm.Fits(Def);
 
 		/// <summary>Its groups, at the strength everybody's waves have. `index` is its place in the warband, which the enemies carry as their round.</summary>
-		public List<WaveSpawn> Groups(int index)
+		public List<WaveSpawn> Groups(int index, string ground)
 		{
 			List<string> affixes = new();
 			if (Charm != "") affixes.Add(Charm);
 			List<WaveSpawn> groups = WaveComposer.Band(Def, affixes, Balance.ArenaWaveSize);
-			double strength = Balance.ArenaHealth * ArenaWeights.Of(Enemy, Charm) / (double)Balance.HealthScale(index);
+			double strength = Balance.ArenaHealth * ArenaWeights.Of(Enemy, Charm, ground) / (double)Balance.HealthScale(index);
 			foreach (WaveSpawn group in groups) group.HealthFactor *= strength;
 			return groups;
 		}
