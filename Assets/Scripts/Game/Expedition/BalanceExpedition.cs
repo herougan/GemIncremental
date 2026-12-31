@@ -64,6 +64,7 @@ namespace GemTD
 			new[] { 0.78, 0.22 },
 			new[] { 0.30, 0.48, 0.20, 0.02 },
 			new[] { 0.10, 0.38, 0.36, 0.13, 0.03 },
+			new[] { 0.04, 0.20, 0.36, 0.26, 0.11, 0.03 },
 		};
 		/// <summary>Gems found later come with some levels on them, or the first ones would always be the best.</summary>
 		public static int ExpeditionGemLevel(int depth) => 1 + depth * 2 / 3;
@@ -79,12 +80,51 @@ namespace GemTD
 
 		#endregion What a run starts with and earns
 
+		#region Flasks, cuts, omens and dares
+
+		public const int FlaskPockets = 2;
+		/// <summary>Chance that an ordinary fight leaves a flask behind. An elite always does.</summary>
+		public static double FlaskChance = 0.22;
+		public const double FlaskPrice = 11;
+		/// <summary>Without a rare relic in this many offers, the next one has one. Said on the card, so bad luck has an end in sight.</summary>
+		public const int RareAtLatest = 3;
+		public const int CutChoices = 3;
+		/// <summary>Chance that a fight or an elite on the route has an omen, and at HeatOmens.</summary>
+		public static double OmenChance = 0.30, OmenChanceHot = 0.75;
+		/// <summary>How much more dust a dare pays for each act behind it.</summary>
+		public static double DarePerAct = 0.35;
+
+		#endregion Flasks, cuts, omens and dares
+
+		#region Further on
+
+		/// <summary>After the third act the road goes on for whoever wants to know how far. Every act of it is this much tougher on top of its depth, so it always ends.</summary>
+		public static double BeyondHealth = 1.45;
+		/// <summary>Share of the usual echoes earned out there.</summary>
+		public static double BeyondEchoes = 0.5;
+
+		public const int ScoreRoom = 100, ScoreElite = 150, ScoreBoss = 500, ScoreFlawless = 60, ScoreDare = 40, ScoreWin = 1000;
+		public const double ScorePerHeat = 0.10;
+
+		#endregion Further on
+
+		#region Words
+
+		/// <summary>What a worn word gives: attack first, then the other three, by grade.</summary>
+		public static readonly double[][] WordGift = { new[] { 0.05, 0.08, 0.12 }, new[] { 0.03, 0.05, 0.08 } };
+		public const int WordSilverHeat = 3, WordGoldHeat = 8;
+		public const int WordPlaces = 1, WordPlacesMost = 5, WordsPerPlace = 3, WordsRemembered = 60;
+		public const int DailyEchoes = 6, DailyEchoesPerDay = 2;
+
+		#endregion Words
+
 		#region Heat and echoes
 
-		public const int MostHeat = 10;
+		public const int MostHeat = 15;
 		public static double HeatHealth(int heat) => 1 + 0.13 * heat;
-		/// <summary>From this heat on: elites carry a modifier; shops charge more; camps mend less; ordinary waves may carry one too; the boss does.</summary>
-		public const int HeatElites = 2, HeatPrices = 3, HeatCamps = 5, HeatWaves = 7, HeatBosses = 9;
+		/// <summary>From this heat on: elites carry a modifier; shops charge more; camps mend less; ordinary waves may carry one too; the boss does; picks lose a reroll; the Core is smaller; most fights have an omen; fights leave less dust; and bring a wave more.</summary>
+		public const int HeatElites = 2, HeatPrices = 3, HeatCamps = 5, HeatWaves = 7, HeatBosses = 9, HeatRerolls = 11, HeatCore = 12, HeatOmens = 13, HeatDust = 14, HeatWaveMore = 15;
+		public const double HeatCoreLost = 4, HeatDustKept = 0.7;
 
 		public static int EchoesForRoom(int act) => 1 + act;
 		public const int EchoesForElite = 3, EchoesForBoss = 10, EchoesForWin = 30;

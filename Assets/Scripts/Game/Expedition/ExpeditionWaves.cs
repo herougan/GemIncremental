@@ -12,9 +12,9 @@ namespace GemTD
 	/// </summary>
 	public static class ExpeditionWaves
 	{
-		public static int Count(RoomKind room) => room == RoomKind.Boss ? Balance.BossWaves : room == RoomKind.Elite ? Balance.EliteWaves : Balance.FightWaves;
+		public static int Count(RoomKind room, OmenDef omen = null, int heat = 0) => (room == RoomKind.Boss ? Balance.BossWaves : room == RoomKind.Elite ? Balance.EliteWaves : Balance.FightWaves) + (omen?.Waves ?? 0) + (heat >= Balance.HeatWaveMore ? 1 : 0);
 
-		public static List<List<WaveSpawn>> Compose(int seed, string zone, int act, int row, int lane, RoomKind room, int heat)
+		public static List<List<WaveSpawn>> Compose(int seed, string zone, int act, int row, int lane, RoomKind room, int heat, OmenDef omen = null)
 		{
 			int depth = act * Balance.ExpeditionRows + row;
 			Random random = new(unchecked(seed * 31 + depth * 1009 + lane * 97 + 5));
@@ -23,7 +23,7 @@ namespace GemTD
 			if (depth == 0) size *= Balance.FirstFight;
 
 			List<List<WaveSpawn>> waves = new();
-			int count = Count(room);
+			int count = Count(room, omen, heat);
 			List<EnemyDef> leads = pool.OrderBy(_ => random.Next()).ToList();
 			for (int i = 0; i < count; i++)
 			{
@@ -32,6 +32,11 @@ namespace GemTD
 				List<WaveSpawn> wave = big ? Big(zone, room, lead, size, heat, random) : Ordinary(lead, size, heat, random);
 				double budget = size * (!big ? 1 : room == RoomKind.Boss ? Balance.BossWaveSize : Balance.EliteWaveSize);
 				Settle(wave, budget, depth, heat, big ? 1 : Balance.CommonAttack);
+				foreach (WaveSpawn group in wave)
+				{
+					group.HealthFactor *= (omen?.Health ?? 1) * Math.Pow(Balance.BeyondHealth, Math.Max(0, act - Balance.ExpeditionActs + 1));
+					group.GoldFactor *= omen?.Gold ?? 1;
+				}
 				waves.Add(wave);
 			}
 			return waves;

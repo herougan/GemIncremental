@@ -32,14 +32,26 @@ namespace GemTD
 			};
 		}
 
+		/// <summary>Everything that holds for the whole run: who set out, the relics, the words worn; then what holds for this fight, and for the next few seconds.</summary>
+		IEnumerable<RelicEffect> Effects
+		{
+			get
+			{
+				if (expedition.Running)
+				{
+					foreach (RelicEffect effect in expedition.Satchel.Effects) yield return effect;
+					foreach (string id in expedition.Relics) if (RelicLibrary.TryGet(id, out RelicDef relic)) foreach (RelicEffect effect in relic.Effects) yield return effect;
+					foreach (RelicEffect effect in expedition.Words.Effects) yield return effect;
+					if (expedition.Omen != null) foreach (RelicEffect effect in expedition.Omen.Effects) yield return effect;
+				}
+				foreach ((string _, double _, RelicEffect[] effects) in boosts) foreach (RelicEffect effect in effects) yield return effect;
+			}
+		}
+
 		public double Sum(Knob knob)
 		{
 			double total = expedition.Hall.Sum(knob);
-			foreach (string id in expedition.Relics)
-			{
-				if (!RelicLibrary.TryGet(id, out RelicDef relic)) continue;
-				foreach (RelicEffect effect in relic.Effects) if (effect.Stat == null && effect.Knob == knob) total += effect.Value;
-			}
+			foreach (RelicEffect effect in Effects) if (effect.Stat == null && effect.Knob == knob) total += effect.Value;
 			return total;
 		}
 
@@ -52,17 +64,45 @@ namespace GemTD
 				int level = row.Stat == null ? 0 : expedition.Hall.LevelOf(row);
 				if (level > 0) yield return Mod(row.Stat.Value, row.PerLevel * level);
 			}
-			foreach (string id in expedition.Relics)
+			CutDef cut = expedition.CutOf(gem);
+			foreach (RelicEffect effect in cut == null ? Effects : Effects.Concat(cut.Effects))
 			{
-				if (!RelicLibrary.TryGet(id, out RelicDef relic)) continue;
-				foreach (RelicEffect effect in relic.Effects)
-				{
-					if (effect.Stat == null) continue;
-					double value = effect.Value * (effect.Per?.Invoke(gem) ?? 1);
-					if (value != 0) yield return Mod(effect.Stat.Value, value);
-				}
+				if (effect.Stat == null) continue;
+				double value = effect.Value * (effect.Per?.Invoke(gem) ?? 1);
+				if (value != 0) yield return Mod(effect.Stat.Value, value);
 			}
 		}
+
+		#region For a few seconds
+
+		readonly List<(string name, double left, RelicEffect[] effects)> boosts = new();
+
+		/// <summary>What's running, and how long still.</summary>
+		public IEnumerable<(string Name, double Left)> Boosts => boosts.Select(b => (b.name, b.left));
+
+		/// <summary>The same one again starts over rather than piling up.</summary>
+		public void Boost(string name, double seconds, params RelicEffect[] effects)
+		{
+			boosts.RemoveAll(b => b.name == name);
+			boosts.Add((name, seconds, effects));
+			EntityManager.MarkEnhancementsDirty();
+		}
+
+		internal void Tick(double dt)
+		{
+			if (boosts.Count == 0) return;
+			for (int i = 0; i < boosts.Count; i++) boosts[i] = (boosts[i].name, boosts[i].left - dt, boosts[i].effects);
+			if (boosts.RemoveAll(b => b.left <= 0) > 0) EntityManager.MarkEnhancementsDirty();
+		}
+
+		internal void EndBoosts()
+		{
+			if (boosts.Count == 0) return;
+			boosts.Clear();
+			EntityManager.MarkEnhancementsDirty();
+		}
+
+		#endregion For a few seconds
 
 		static IStatMod Mod(StatType stat, double value) => stat == StatType.CritChance || stat == StatType.CritDamage
 			? new StatMod(value, stat, MathOperation.Add)

@@ -90,7 +90,7 @@ namespace GemTD.UI
 			Add(Ui.Section("Satchel", "What you set out with"));
 			foreach (Satchel each in ExpeditionHall.Satchels)
 			{
-				if (!open.Contains(each)) { Add(Ui.Row(Ui.Block("lock"), each.Name, "Opens with More Satchels, under Upgrades", null, null, "row--asleep")); continue; }
+				if (!open.Contains(each)) { Add(Ui.Row(Ui.Block("lock"), each.Traveller, ExpeditionHall.WaitsFor(each), null, null, "row--asleep")); continue; }
 				VisualElement gems = Ui.Box("line");
 				foreach (string id in each.Gems) gems.Add(new GemWell("well--sm").Show(GemLibrary.Get(id)));
 				VisualElement text = Ui.Box("row__text", Ui.Text(each.Name, "row__name"), Ui.Text(each.Text, "row__sub"), Ui.Text($"{RelicLibrary.Get(each.Relic).Name}: {RelicLibrary.Get(each.Relic).Text}", "row__next"), gems.With("mt4"));
@@ -104,7 +104,7 @@ namespace GemTD.UI
 			}
 			Foot.Add(Ui.Btn("Set out", "btn--go btn--wide grow", () =>
 			{
-				if (!Trek.E.SetOut(satchel, heat)) { Owner.Refuse("You can't set out now"); return; }
+				if (!Trek.E.SetOut(satchel, heat, "")) { Owner.Refuse("You can't set out now"); return; }
 				Owner.Close();
 				Owner.Splash.Zone(Trek.E.Zone, 0);
 			}));

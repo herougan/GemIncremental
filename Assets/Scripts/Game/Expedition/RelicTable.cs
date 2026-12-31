@@ -25,6 +25,26 @@ namespace GemTD
 		/// <summary>Fraction off (or, below zero, onto) every price in a shop.</summary>
 		Discount,
 		FoundLevels, CampHeal, StartGold, StartRelics, Kits,
+		/// <summary>Room for flasks, how many an elite leaves behind, and how much stronger each is.</summary>
+		FlaskSlots, FlaskAfterElite, FlaskForce,
+		CutChoices, Lexicon,
+		/// <summary>Share of the gold in hand that comes on top after a fight.</summary>
+		Interest,
+		/// <summary>Leaks in each fight that don't hurt.</summary>
+		FreeLeaks,
+		/// <summary>Fraction on top of what a kept dare pays, and of what enemies take: the big ones, the flying ones, and those that come in the last wave.</summary>
+		DareDust, BigHurt, FlyerHurt, LastWaveHurt,
+		/// <summary>Fraction off every enemy's speed.</summary>
+		Slowdown,
+		/// <summary>Attack speed for the first ten seconds of a fight.</summary>
+		OpeningSpeed,
+		/// <summary>Health the Core mends for every hundred kills.</summary>
+		KillMend,
+		/// <summary>Enemies below this share of their health fall at once. The big ones don't.</summary>
+		Execute,
+		LevelCap, SkipDust, CampTrains, TrainLevels, EchoGain,
+		/// <summary>Fraction on top of what a leak does.</summary>
+		LeakHurt,
 	}
 
 	/// <summary>One bonus: either to a stat of the gems it fits, or to a Knob.</summary>
@@ -42,6 +62,8 @@ namespace GemTD
 		public string Id, Name, Text, Icon;
 		public RelicRarity Rarity;
 		public RelicEffect[] Effects;
+		/// <summary>The feat (FeatTable) that has to be done before it turns up anywhere; null for one that's there from the start.</summary>
+		public string Feat;
 	}
 
 	/// <summary>
@@ -58,7 +80,7 @@ namespace GemTD
 		static RelicDef Row(RelicRarity rarity, string id, string name, string icon, string text, params RelicEffect[] effects) =>
 			new() { Id = id, Name = name, Icon = icon, Text = text, Rarity = rarity, Effects = effects };
 
-		static double Neighbours(GemInstance gem)
+		internal static double Neighbours(GemInstance gem)
 		{
 			if (!gem.OnBoard || Game.Inventory == null) return 0;
 			int beside = 0;
@@ -68,6 +90,14 @@ namespace GemTD
 
 		static double ElementsOnBoard(GemInstance gem) =>
 			!gem.OnBoard || Game.Inventory == null ? 0 : Game.Inventory.OnBoard.SelectMany(g => new[] { g.Def.Element, g.Def.Secondary }).Where(e => e != ElementType.None).Distinct().Count();
+
+		static RelicDef Behind(this RelicDef relic, string feat) { relic.Feat = feat; return relic; }
+
+		static Expedition Here => Game.Expedition;
+		static double CoreLost => Here == null ? 0 : Math.Clamp(1 - Here.CoreHealth / Here.CoreMaxHealth, 0, 1);
+		static double Dust => (double)(Game.Wallet?.Get(CurrencyKind.Dust) ?? 0);
+		static double Kinds => Game.Inventory == null ? 0 : Game.Inventory.OnBoard.Select(g => g.DefId).Distinct().Count();
+		static double FreeSlots => Game.Inventory == null ? 0 : Math.Max(0, Game.Inventory.BoardSlots - Game.Inventory.OnBoard.Count());
 
 		static readonly List<RelicDef> all = new()
 		{
@@ -87,6 +117,21 @@ namespace GemTD
 			Row(RelicRarity.Common, "fat_purse", "Fat Purse", "gold", "Enemies drop 25% more gold.", Run(Knob.GoldGain, 0.25)),
 			Row(RelicRarity.Common, "little_broom", "Little Broom", "dust", "Sweep up 3 more dust after every fight.", Run(Knob.DustAfterFight, 3)),
 			Row(RelicRarity.Common, "second_look", "Second Look", "reroll", "One more reroll with every pick.", Run(Knob.Rerolls, 1)),
+
+			Row(RelicRarity.Common, "flask_belt", "Flask Belt", "slot", "Room for one more flask.", Run(Knob.FlaskSlots, 1)),
+			Row(RelicRarity.Common, "tin_whistle", "Tin Whistle", "opening_blow", "Gems attack 50% faster for the first ten seconds of a fight.", Run(Knob.OpeningSpeed, 0.50)),
+			Row(RelicRarity.Common, "burrs", "Pocket Full of Burrs", "status_slow", "Enemies are 8% slower.", Run(Knob.Slowdown, 0.08)),
+			Row(RelicRarity.Common, "fly_paper", "Fly Paper", "wing", "Flyers take 45% more damage.", Run(Knob.FlyerHurt, 0.45)),
+			Row(RelicRarity.Common, "slingshot", "Slingshot", "giant_slayer", "Elites and bosses take 25% more damage.", Run(Knob.BigHurt, 0.25)),
+			Row(RelicRarity.Common, "door_mat", "Door Mat", "perfection", "The first to get through in each fight does no harm.", Run(Knob.FreeLeaks, 1)),
+			Row(RelicRarity.Common, "savings_book", "Savings Book", "book", "After a fight, 8% more on the gold you didn't spend.", Run(Knob.Interest, 0.08)),
+			Row(RelicRarity.Common, "dare_devil", "Daredevil's Scarf", "flawless", "Dares pay twice the dust.", Run(Knob.DareDust, 1)),
+			Row(RelicRarity.Common, "field_kitchen", "Field Kitchen", "farm", "Training at a camp gives 2 more levels.", Run(Knob.TrainLevels, 2)),
+			Row(RelicRarity.Common, "picky_eater", "Picky Eater's Spoon", "scrap", "Turning down a gem pays 6 more dust.", Run(Knob.SkipDust, 6)),
+			Row(RelicRarity.Common, "ladder", "Folding Ladder", "level", "Gems can go 4 levels higher.", Run(Knob.LevelCap, 4)),
+			Row(RelicRarity.Common, "odd_socks", "Odd Socks", "medley", "Every gem has 4% more attack for each kind of gem on the field.", Gem(StatType.Attack, 0.04, _ => Kinds)),
+			Row(RelicRarity.Common, "elder_twig", "Elder Twig", "ancient", "Gems of tier 3 and up have 22% more attack.", Gem(StatType.Attack, 0.22, gem => gem.Def.Tier >= 3 ? 1 : 0)),
+			Row(RelicRarity.Common, "corner_stone", "Cornerstone", "place", "Gems beside a rock reach 20% further.", Gem(StatType.Range, 0.20, Share.BesideRock)),
 
 			#endregion Common
 
@@ -108,6 +153,23 @@ namespace GemTD
 			Row(RelicRarity.Rare, "tutors_cane", "Tutor's Cane", "level", "Gems you find have 3 more levels.", Run(Knob.FoundLevels, 3)),
 			Row(RelicRarity.Rare, "glass_eye", "Glass Eye", "crit_damage", "Crits do half as much again.", Gem(StatType.CritDamage, 0.50), Gem(StatType.CritChance, 0.05)),
 
+			Row(RelicRarity.Rare, "alembic", "Alembic", "special", "Flasks work half as much again.", Run(Knob.FlaskForce, 0.50)),
+			Row(RelicRarity.Rare, "dregs", "Bottle of Dregs", "royalties", "Every elite leaves a flask behind.", Run(Knob.FlaskAfterElite, 1)),
+			Row(RelicRarity.Rare, "headsmans_coin", "Headsman's Coin", "executioner", "Enemies with less than 10% of their health left fall at once. The big ones don't.", Run(Knob.Execute, 0.10)),
+			Row(RelicRarity.Rare, "red_thread", "Red Thread", "open_wounds", "Gems have more attack the more the Core is hurt: up to 80%.", Gem(StatType.Attack, 0.80, _ => CoreLost)),
+			Row(RelicRarity.Rare, "dust_devil", "Dust Devil", "dust", "Every gem has 1% more attack for each 2 dust you hold, up to 40%.", Gem(StatType.Attack, 0.01, _ => Math.Min(40, Math.Floor(Dust / 2)))),
+			Row(RelicRarity.Rare, "empty_chair", "Empty Chair", "shelf", "Every gem has 30% more attack for each gem slot left empty.", Gem(StatType.Attack, 0.30, _ => FreeSlots)),
+			Row(RelicRarity.Rare, "leech_stone", "Leech Stone", "second_chance", "The Core mends by 1 for every hundred enemies beaten.", Run(Knob.KillMend, 1)),
+			Row(RelicRarity.Rare, "encore", "The Encore", "last_fire", "Whoever comes in the last wave takes 35% more damage.", Run(Knob.LastWaveHurt, 0.35)),
+			Row(RelicRarity.Rare, "bedroll", "Good Bedroll", "tempering", "Resting at a camp trains the gems by 2 levels as well.", Run(Knob.CampTrains, 2)),
+			Row(RelicRarity.Rare, "magpie", "Magpie's Nest", "curator", "Every gem has 3% more attack for each relic you carry.", Gem(StatType.Attack, 0.03, _ => Here?.Relics.Count ?? 0)).Behind("magpie"),
+			Row(RelicRarity.Rare, "fourth_facet", "Fourth Facet", "fine_tools", "One more cut to choose from.", Run(Knob.CutChoices, 1)).Behind("cutter"),
+			Row(RelicRarity.Rare, "still_life", "Still Life", "vigil", "Every gem reaches 10% further and has 20% more attack. One rock less.", Gem(StatType.Range, 0.10), Gem(StatType.Attack, 0.20), Run(Knob.Rocks, -1)).Behind("flawless"),
+			Row(RelicRarity.Rare, "storm_glass", "Storm Glass", "beacon", "Every gem has 12% more attack for each flask you carry.", Gem(StatType.Attack, 0.12, _ => Here?.Flasks.Count ?? 0)).Behind("chemist"),
+			Row(RelicRarity.Rare, "family_tree", "Family Tree", "lineage", "Fused gems have 25% more attack.", Gem(StatType.Attack, 0.25, gem => gem.Def.Source == GemSource.Fusion ? 1 : 0)).Behind("fuser"),
+			Row(RelicRarity.Rare, "heavy_hand", "Heavy Hand", "hit", "Every gem has 45% more attack and attacks 15% slower.", Gem(StatType.Attack, 0.45), Gem(StatType.AttackSpeed, -0.15)).Behind("elites"),
+			Row(RelicRarity.Rare, "echo_shell", "Echo Shell", "momentum", "A run with this in it earns 25% more echoes.", Run(Knob.EchoGain, 0.25)).Behind("veteran"),
+
 			#endregion Rare
 
 			#region Boss
@@ -120,6 +182,14 @@ namespace GemTD
 			Row(RelicRarity.Boss, "open_gate", "The Open Gate", "wing", "Two more gems to choose from with every pick, each with 2 more levels.", Run(Knob.Choices, 2), Run(Knob.FoundLevels, 2)),
 			Row(RelicRarity.Boss, "living_core", "Living Core", "heart", "The Core mends by 3 after every fight, and a little all the time.", Run(Knob.HealAfterFight, 3), Run(Knob.CoreRegen, 0.0008)),
 
+			Row(RelicRarity.Boss, "philosophers_flask", "Philosopher's Flask", "crystal", "Room for two more flasks, and they work twice as well.", Run(Knob.FlaskSlots, 2), Run(Knob.FlaskForce, 1.0)),
+			Row(RelicRarity.Boss, "iron_harvest", "Iron Harvest", "bounty", "Elites and bosses take 60% more damage.", Run(Knob.BigHurt, 0.60)),
+			Row(RelicRarity.Boss, "mountain_pass", "Mountain Pass", "forge_architect", "Five more rocks. Enemies are 10% slower.", Run(Knob.Rocks, 5), Run(Knob.Slowdown, 0.10)),
+			Row(RelicRarity.Boss, "eagles_nest", "Eagle's Nest", "skyward", "Every gem reaches 25% further.", Gem(StatType.Range, 0.25)),
+			Row(RelicRarity.Boss, "crown_of_ones", "Crown of Ones", "signature", "The only gem of its kind on the field has 60% more attack.", Gem(StatType.Attack, 0.60, gem => gem.OnBoard && Share.PerTwin(gem) == 0 ? 1 : 0)).Behind("words"),
+			Row(RelicRarity.Boss, "perpetual_ember", "Perpetual Ember", "zone", "Every gem has 12% more attack for each act behind you, and 12% now.", Gem(StatType.Attack, 0.12, _ => 1 + (Here?.Act ?? 0))).Behind("beyond"),
+			Row(RelicRarity.Boss, "midas_pick", "Midas Pick", "gold", "After a fight, a quarter more on the gold you didn't spend.", Run(Knob.Interest, 0.25)).Behind("heat"),
+
 			#endregion Boss
 
 			#region Cursed
@@ -128,6 +198,12 @@ namespace GemTD
 			Row(RelicRarity.Cursed, "greedy_ring", "Greedy Ring", "bounty", "Enemies drop 80% more gold. The Core has 5 less health.", Run(Knob.GoldGain, 0.8), Run(Knob.Core, -5)),
 			Row(RelicRarity.Cursed, "leaden_crown", "Leaden Crown", "shield", "The Core has 10 more health. Every gem attacks 12% slower.", Run(Knob.Core, 10), Gem(StatType.AttackSpeed, -0.12)),
 			Row(RelicRarity.Cursed, "crowded_shelf", "Crowded Shelf", "shelf", "Room for two more gems on the field. Every gem has 15% less attack.", Run(Knob.Slots, 2), Gem(StatType.Attack, -0.15)),
+
+			Row(RelicRarity.Cursed, "loud_boots", "Loud Boots", "speed", "Every gem attacks 30% faster. Enemies are 10% faster too.", Gem(StatType.AttackSpeed, 0.30), Run(Knob.Slowdown, -0.10)),
+			Row(RelicRarity.Cursed, "thin_walls", "Thin Walls", "alert", "Every gem has 40% more attack. Leaks hurt half as much again.", Gem(StatType.Attack, 0.40), Run(Knob.LeakHurt, 0.5)),
+			Row(RelicRarity.Cursed, "stuck_drawer", "Stuck Drawer", "storage", "Gems you find have 5 more levels. Room for 6 fewer in storage.", Run(Knob.FoundLevels, 5), Run(Knob.Storage, -6)),
+			Row(RelicRarity.Cursed, "blindfold", "Blindfold", "status_confuse", "Every gem has 25% more chance to crit. One gem fewer to choose from.", Gem(StatType.CritChance, 0.25), Run(Knob.Choices, -1)),
+			Row(RelicRarity.Cursed, "debt", "The Debt", "mint", "Shops take half. The Core has 7 less health.", Run(Knob.Discount, 0.5), Run(Knob.Core, -7)),
 
 			#endregion Cursed
 		};

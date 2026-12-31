@@ -120,9 +120,10 @@ namespace GemTD
 			Game.Board = Board = new Board();
 			Game.Run = Game.Expedition = Expedition = new Expedition(Board);
 			Game.Mulligan = Expedition.Picks;
+			GameMode.Save = Expedition.SaveNow;
 			save.Listen();
 			// The Hall first, since its upgrades say how much fits; the run last, since it may set the others back to before a fight.
-			foreach (ISaveable part in new ISaveable[] { Expedition.Hall, wallet, inventory, Board, Expedition.Picks, Expedition }) save.Register(part);
+			foreach (ISaveable part in new ISaveable[] { Expedition.Hall, Expedition.Words, wallet, inventory, Board, Expedition.Picks, Expedition }) save.Register(part);
 
 			Board.Attach();
 			Expedition.Attach();

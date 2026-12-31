@@ -141,7 +141,7 @@ static class ExpeditionTest
 		T("its relic and gold", E.Relics.SequenceEqual(new[] { "whetstone" }) && Game.Wallet.Get(CurrencyKind.Gold) == Balance.ExpeditionStartGold);
 		T("room for four", Game.Inventory.BoardSlots == Balance.ExpeditionSlots && Game.Board.RockLimit == Balance.ExpeditionRocks && Game.Inventory.StorageSlots == Balance.ExpeditionStorage);
 		T("a whole Core", E.CoreHealth == Balance.ExpeditionCore && E.CoreMaxHealth == Balance.ExpeditionCore);
-		T("no second run on top", !E.SetOut("ember", 0));
+		T("no second run on top", !E.SetOut("ember", 0, 6));
 		Look();
 	}
 

@@ -222,7 +222,7 @@ namespace GemTD.UI
 				if (mulligan.PendingPicks > 0 && mulligan.PendingPicks < left) Deal();
 				else Close();
 			});
-			VisualElement card = Card("Pick a gem", null, more, row, Ui.Box("actions", reroll, Ui.Box("push"), Game.Expedition is Expedition run ? Ui.Btn($"Take {ExpeditionPicks.SkipDust} dust", "btn--quiet", () => { if (run.Picks.Skip()) Deal(); }) : Ui.Btn("Decide later", "btn--quiet", Close), take));
+			VisualElement card = Card("Pick a gem", null, more, row, Ui.Box("actions", reroll, Ui.Box("push"), Game.Expedition is Expedition run ? Ui.Btn($"Take {run.Picks.SkipDust} dust", "btn--quiet", () => { if (run.Picks.Skip()) Deal(); }) : Ui.Btn("Decide later", "btn--quiet", Close), take));
 			card.AddToClassList("card--pick");
 			Deal();
 			return card;

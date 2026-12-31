@@ -12,7 +12,9 @@ namespace GemTD
 	/// </summary>
 	public class ExpeditionPicks : IMulligan, ISaveable
 	{
-		public const int SkipDust = 4;
+		const int SkipBase = 4;
+		/// <summary>What turning a pick down pays.</summary>
+		public int SkipDust => SkipBase + (int)expedition.Perks.Sum(Knob.SkipDust);
 
 		[Serializable]
 		class Saved
@@ -30,7 +32,7 @@ namespace GemTD
 		public event Action Changed;
 		public IReadOnlyList<GemDef> Choices => choices;
 		public int PendingPicks => saved.Pending;
-		public int RerollsLeft => saved.Pending == 0 ? 0 : Math.Max(0, Balance.ExpeditionRerolls + (int)expedition.Perks.Sum(Knob.Rerolls) - saved.RerollsUsed);
+		public int RerollsLeft => saved.Pending == 0 ? 0 : Math.Max(0, Balance.ExpeditionRerolls + (int)expedition.Perks.Sum(Knob.Rerolls) - (expedition.Heat >= Balance.HeatRerolls ? 1 : 0) - saved.RerollsUsed);
 
 		internal void Add(int picks)
 		{
@@ -82,7 +84,7 @@ namespace GemTD
 
 		void Offer()
 		{
-			choices = saved.Pending == 0 ? new() : Deal(Balance.ExpeditionChoices + (int)expedition.Perks.Sum(Knob.Choices), expedition.Act, expedition.Dice());
+			choices = saved.Pending == 0 ? new() : Deal(Math.Max(2, Balance.ExpeditionChoices + (int)expedition.Perks.Sum(Knob.Choices)), expedition.Act, expedition.Dice());
 			saved.Offered = choices.Select(c => c.Id).ToList();
 		}
 

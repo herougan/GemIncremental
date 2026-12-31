@@ -23,7 +23,11 @@ namespace GemTD
 		public RoomKind this[int row, int lane] => rooms[row, lane];
 		public static bool Exists(int row, int lane) => row >= 0 && row <= BossRow && lane >= 0 && lane < Balance.ExpeditionLanes && (row != BossRow || lane == BossLane);
 
-		public ExpeditionRoute(int seed, int act)
+		readonly OmenDef[,] omens = new OmenDef[Balance.ExpeditionRows, Balance.ExpeditionLanes];
+		/// <summary>What's odd about the fight there, or null.</summary>
+		public OmenDef OmenAt(int row, int lane) => omens[row, lane];
+
+		public ExpeditionRoute(int seed, int act, int heat = 0)
 		{
 			Random random = new(unchecked(seed * 486187739 + act * 7919 + 17));
 			for (int row = 0; row < Balance.ExpeditionRows; row++)
@@ -44,6 +48,17 @@ namespace GemTD
 					if (random.NextDouble() >= Balance.ExpeditionCrossing) continue;
 					if (random.Next(2) == 0) crossings[row, lane, 1] = true;
 					else crossings[row, lane + 1, 0] = true;
+				}
+			}
+			// Dealt last and from dice of their own, so heat adds omens to a word's route without changing the rest of it.
+			random = new(unchecked(seed * 16777619 + act * 104729 + 3));
+			for (int row = 1; row < BossRow; row++)
+			{
+				for (int lane = 0; lane < Balance.ExpeditionLanes; lane++)
+				{
+					double roll = random.NextDouble();
+					OmenDef omen = OmenLibrary.All[random.Next(OmenLibrary.All.Count)];
+					if (rooms[row, lane] is RoomKind.Fight or RoomKind.Elite && roll < (heat >= Balance.HeatOmens ? Balance.OmenChanceHot : Balance.OmenChance)) omens[row, lane] = omen;
 				}
 			}
 		}
