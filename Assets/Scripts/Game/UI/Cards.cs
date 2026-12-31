@@ -352,7 +352,14 @@ namespace GemTD.UI
 			}))));
 
 		/// <summary>How a battle ended. ArenaFlow takes the player home when it's put away.</summary>
-		public void Outcome(ArenaResult result, ArenaHalf mine, ArenaHalf theirs) => Add("outcome", () =>
+		public void Outcome(ArenaResult result, ArenaHalf mine, ArenaHalf theirs)
+		{
+			// Asked now: by the time another card has gone, it may be home again.
+			ArenaSetup sent = Duel.Arena.Mine.Copy(), met = Duel.Arena.Rival.Setup;
+			Add("outcome", () => OutcomeCard(result, mine, theirs, sent, met));
+		}
+
+		VisualElement OutcomeCard(ArenaResult result, ArenaHalf mine, ArenaHalf theirs, ArenaSetup sent, ArenaSetup met)
 		{
 			string title = result.Outcome > 0 ? "You won" : result.Outcome < 0 ? "You lost" : "A draw";
 			string text = result.GaveUp ? $"You gave up against {result.Name}."
@@ -367,14 +374,14 @@ namespace GemTD.UI
 					for (int i = 0; i < from.Band.Length; i++) line.Add(Duel.Face(from.Band[i], Duel.Score(half.Waves[i])));
 					return Ui.Box("duel__side", Ui.Box("line", Ui.Text(who, "strong"), Ui.Box("push"), Ui.Text(Duel.Score(damage), "card__big")), Ui.Meter(damage / Balance.ArenaCore, true), line);
 				}
-				card.Add(Ui.Box("card__felt duel", Side("Your damage", result.Mine, mine, Duel.Arena.Mine), Side($"{result.Name}'s damage", result.Theirs, theirs, Duel.Arena.Rival.Setup)));
+				card.Add(Ui.Box("card__felt duel", Side("Your damage", result.Mine, mine, sent), Side($"{result.Name}'s damage", result.Theirs, theirs, met)));
 			}
 			if (result.Kind == RivalKind.House) card.Add(Ui.Row(Ui.Block("trophy"), $"Rating {result.Rating} ({Duel.Signed(result.Change)})", result.NewLeague >= 0 ? $"Welcome to the {Duel.League(result.NewLeague)} league. New grounds or charms are open" : $"{Duel.League(Duel.Book.League)} league", null, null, "mt8"));
 			if (result.Paid || result.NewLeague >= 0) card.Add(Ui.Row(Ui.Block("gem"), "Paid in your main game", string.Join(" and ", new[] { result.Paid ? "A round's Dust" : null, result.NewLeague >= 0 ? $"{Balance.ArenaLeaguePrisms} Prisms" : null }.Where(s => s != null)), null, null, "mt8"));
 			card.Add(Ui.Btn("Go on", "btn--go btn--wide mt12", Close));
 			if (result.Outcome > 0) ui.Floaters.Confetti(new UnityEngine.Vector2(ui.Units.x / 2, ui.Units.y * 0.35f));
 			return Under(result.Outcome > 0 ? "victory" : result.Outcome < 0 ? "defeat" : "", card);
-		});
+		}
 
 		#endregion The Arena
 

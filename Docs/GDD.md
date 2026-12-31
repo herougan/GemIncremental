@@ -164,6 +164,19 @@ From round 300, gems in storage can be sent off for **hours of real time**: the 
 - Towers go on Buildable tiles. Rocks go on Floor tiles.
 - A rock is refused if any source would lose its last route, or if a living walker would be sealed in, or on an occupied tile. Placing one re-routes living walkers from where they stand. Flyers ignore rocks and walls and keep to their own roads through the air.
 
+## The Arena
+
+Fighting other players without anybody having to be online. Opens at round 10, from the menu; a mode with its own save.
+
+- **A setup** is a ground, up to 8 gems and 5 rocks on it, and a warband of six waves. Each gem and enemy once, one elite and one boss at most, each charm on one wave.
+- **A battle** has two halves: your warband walks into their defence, then theirs into yours. Every wave can take a sixth of the Core. More damage wins; if that's level, whoever got further. Nothing can be moved during it, and everything about a rival can be seen before it: the planning is the game.
+- **Even strength**: every gem is level 1, a tier is worth 8%, every enemy and charm is weighed to do the same against sensible defences. The main game gives choice (gems found, enemies met), never power. Gem teams count here too.
+- **The same battle always ends the same way**, so two friends see the same result, and trying again only helps if something changed.
+- **Rivals**: four made by the game around your rating (they say so), one rival of the day for everybody, friends by code, and one out of any word you type, the same for everyone who types it. Only the four move the rating.
+- **Leagues**: eight, from Pebble at 0 to Diamond at 1720. One reached is never lost. They open grounds and charms.
+- **Pay** in the main game: the first three wins of a day bring a round's Dust each, a new league 5 Prisms. Worth a visit, never a duty.
+- Quitting half way starts the same battle again; only "Give up" loses it.
+
 ## Controls
 Touch, mouse and keyboard, or a controller: a cursor moves over the tiles, and on sheets from button to button. A confirms, B goes back, X picks a gem up, Y lays rocks, L and R turn pages, ZL freezes, ZR changes speed. On Nintendo controllers the letters are where Nintendo puts them.
 

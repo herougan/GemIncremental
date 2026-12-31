@@ -135,7 +135,7 @@ static class ArenaBalanceTest
 		}
 		if (args.Length > 0 && args[0] == "ladder") { Ladder(args.Length > 1 ? int.Parse(args[1]) : 24, true); return 0; }
 		if (args.Length > 1 && args[0] == "tune") return Tune(args[1], args.Length > 2 ? int.Parse(args[2]) : 0, args.Length > 3 ? int.Parse(args[3]) : 1);
-		Check();
+		if (args.Length == 0) Check(); // tune_arena.py builds this with an argument that means nothing
 		return bad;
 	}
 
