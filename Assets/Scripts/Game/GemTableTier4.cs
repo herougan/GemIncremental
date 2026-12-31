@@ -67,7 +67,7 @@ namespace GemTD
 			});
 			rows.Add(new GemDef
 			{
-				Id = "muzo_emerald", Name = "Muzo Emerald", Tier = 4, Element = E.Nature, Recipe = new[] { "emerald", "jade", "bloodstone" }, Targets = Pick.strongest,
+				Id = "muzo_emerald", Name = "Muzo Emerald", Tier = 4, Element = E.Nature, Secondary = E.Poison, Recipe = new[] { "emerald", "jade", "bloodstone" }, Targets = Pick.strongest,
 				Shape = AttackShape.Bolt, Power = 0.59, AttacksPerSecond = 1.1, Range = 3.5, OnHits = { Poison(0.3, 5) },
 				Blurb = "One thorn with very heavy poison, aimed at the toughest enemy.",
 				Lore = "Six spokes, one wheel, no brakes.",

@@ -75,6 +75,7 @@ namespace GemTD
 			foreach (ISaveable part in new ISaveable[] { Board, Run, Mulligan }) Game.Save?.Register(part);
 			Board.Attach();
 			(Game.Places as Places)?.Attach(Board);
+			(Game.Teams as Teams)?.Attach(Board);
 			Run.Attach();
 			Manager<EntityWaveManager>(); // After Run has its ear to the ground: see RunLoop.OnReached.
 			Mulligan.Attach();

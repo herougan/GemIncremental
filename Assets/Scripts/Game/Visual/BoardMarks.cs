@@ -14,7 +14,7 @@ namespace GemTD
 		static readonly Color pathColour = new Color(1, 1, 1, 0.5f), detourColour = ElementStyle.Hex(0xFFB03A, 0.8f), skyColour = ElementStyle.Hex(0x9CDCFF, 0.35f);
 
 		readonly Transform parent;
-		readonly List<LineRenderer> path = new(), detour = new(), sky = new();
+		readonly List<LineRenderer> path = new(), detour = new(), sky = new(), bonds = new();
 		MeshRenderer range;
 
 		public BoardMarks(Transform parent) => this.parent = parent;
@@ -88,11 +88,41 @@ namespace GemTD
 			Hide(sky, used);
 		}
 
-		LineRenderer Next(List<LineRenderer> lines, ref int used)
+		/// <summary>A band of its colour from gem to gem of every team that works, always there: thicker when it's doubled.</summary>
+		public void ShowTeams(IBoard board, IReadOnlyList<Team> teams)
+		{
+			int used = 0;
+			foreach (Team team in teams)
+			{
+				if (team.Step == 0) continue;
+				Color colour = ElementStyle.Of(team.Def.Element).Main;
+				colour.a = 0.8f;
+				for (int i = 0; i < team.Gems.Count; i++)
+				{
+					for (int j = i + 1; j < team.Gems.Count; j++)
+					{
+						if (!TeamTable.Touch(team.Gems[i].Tile, team.Gems[j].Tile)) continue;
+						LineRenderer line = Next(bonds, ref used, FxShape.Beam);
+						if (line == null) return;
+						line.positionCount = 2;
+						line.SetPosition(0, Over(board, team.Gems[i]));
+						line.SetPosition(1, Over(board, team.Gems[j]));
+						line.widthMultiplier = team.Step == 2 ? 0.34f : 0.2f;
+						line.startColor = line.endColor = colour;
+						line.enabled = true;
+					}
+				}
+			}
+			Hide(bonds, used);
+		}
+
+		static Vector3 Over(IBoard board, GemInstance gem) => board.TileToWorld(gem.Tile) + new Vector3(0, RangeHeight, 0);
+
+		LineRenderer Next(List<LineRenderer> lines, ref int used, FxShape shape = FxShape.Chevron)
 		{
 			if (used == lines.Count)
 			{
-				LineRenderer made = Make();
+				LineRenderer made = Make(shape);
 				if (made == null) return null;
 				lines.Add(made);
 			}
@@ -138,9 +168,9 @@ namespace GemTD
 			for (int i = from; i < lines.Count; i++) lines[i].enabled = false;
 		}
 
-		LineRenderer Make()
+		LineRenderer Make(FxShape shape)
 		{
-			Material material = VisualAssets.Fx(FxShape.Chevron, 0.3f, scroll: VisualSettings.ReducedMotion ? 0 : 0.9f);
+			Material material = VisualAssets.Fx(shape, 0.3f, scroll: VisualSettings.ReducedMotion ? 0 : 0.9f);
 			if (material == null) return null;
 			GameObject holder = new GameObject("Path");
 			holder.transform.SetParent(parent, false);

@@ -238,7 +238,7 @@ namespace GemTD
 			});
 			rows.Add(new GemDef
 			{
-				Id = "epidote", Name = "Epidote", Tier = 3, Element = E.Nature, Recipe = new[] { "peridot", "peridot" },
+				Id = "epidote", Name = "Epidote", Tier = 3, Element = E.Nature, Secondary = E.Poison, Recipe = new[] { "peridot", "peridot" },
 				Shape = AttackShape.Bolt, Power = 0.69, AttacksPerSecond = 0.6, Range = 3.4, OnHits = { Poison(0.16, 5) }, Special = "patience", SpecialValue = 0.4, SpecialCount = 6,
 				Blurb = "Slow, strong poison. The longer it goes without shooting, the harder the next shot.",
 				Lore = "Rushes nothing. Least of all this.",

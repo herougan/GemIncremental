@@ -756,6 +756,8 @@
 .drag { position: absolute; left: 0; top: 0; width: 72px; height: 72px; -unity-background-scale-mode: scale-to-fit; }
 .why { position: absolute; left: 0; top: 0; max-width: 220px; padding: 6px 12px 6px 12px; border-radius: 13px; background-color: var(--stop); border-bottom-width: 3px; border-color: var(--stop-lip); color: var(--cream); font-size: 13px; white-space: normal; -unity-font-definition: resource("UI/Fonts/MPlusRounded1c-ExtraBold"); }
 
+.why--good { background-color: var(--go); border-color: var(--go-lip); }
+
 /* ---------- Unity's own controls ---------- */
 
 .unity-scroller--vertical { width: 8px; margin: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); }

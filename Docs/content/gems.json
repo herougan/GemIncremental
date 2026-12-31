@@ -22,7 +22,7 @@
   "name": "Emerald",
   "tier": 1,
   "element": "Nature",
-  "secondary": null,
+  "secondary": "Poison",
   "source": "basic",
   "look": "green step cut"
  },
@@ -67,7 +67,7 @@
   "name": "Peridot",
   "tier": 2,
   "element": "Nature",
-  "secondary": null,
+  "secondary": "Poison",
   "source": "fusion",
   "look": "lime olive cut"
  },
@@ -481,7 +481,7 @@
   "name": "Muzo Emerald",
   "tier": 4,
   "element": "Nature",
-  "secondary": null,
+  "secondary": "Poison",
   "source": "fusion",
   "look": "rich green trapiche wheel"
  },
@@ -1336,7 +1336,7 @@
   "name": "Epidote",
   "tier": 3,
   "element": "Nature",
-  "secondary": null,
+  "secondary": "Poison",
   "source": "fusion",
   "look": "bary, leaf, #7a8a1e"
  },

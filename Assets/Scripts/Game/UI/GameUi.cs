@@ -264,6 +264,7 @@ namespace GemTD.UI
 		IDailyGem daily;
 		ICompendium compendium;
 		IPlaces places;
+		ITeams teams;
 		IErrands errands;
 		readonly List<IForge> forges = new();
 
@@ -272,7 +273,7 @@ namespace GemTD.UI
 		{
 			bool same = ReferenceEquals(wallet, Game.Wallet) && ReferenceEquals(inventory, Game.Inventory) && ReferenceEquals(board, Game.Board) && ReferenceEquals(run, Game.Run)
 				&& ReferenceEquals(mulligan, Game.Mulligan) && ReferenceEquals(quests, Game.Quests) && ReferenceEquals(achievements, Game.Achievements)
-				&& ReferenceEquals(daily, Game.Daily) && ReferenceEquals(compendium, Game.Compendium) && ReferenceEquals(places, Game.Places) && ReferenceEquals(errands, Game.Errands) && forges.Count == Game.Forges.Count && forges.TrueForAll(f => Game.Forges.TryGetValue(f.Id, out IForge now) && now == f);
+				&& ReferenceEquals(daily, Game.Daily) && ReferenceEquals(compendium, Game.Compendium) && ReferenceEquals(places, Game.Places) && ReferenceEquals(teams, Game.Teams) && ReferenceEquals(errands, Game.Errands) && forges.Count == Game.Forges.Count && forges.TrueForAll(f => Game.Forges.TryGetValue(f.Id, out IForge now) && now == f);
 			if (same && bound) return;
 			Unbind();
 			bound = true;
@@ -289,6 +290,11 @@ namespace GemTD.UI
 			{
 				errands.Changed += OnErrands;
 				errands.CameBack += OnErrand;
+			}
+			if ((teams = Game.Teams) != null)
+			{
+				teams.Changed += OnBoard;
+				teams.Lit += OnTeam;
 			}
 			if ((places = Game.Places) != null)
 			{
@@ -332,6 +338,11 @@ namespace GemTD.UI
 			if (achievements != null) achievements.Changed -= OnAchievements;
 			if (daily != null) daily.Changed -= OnDaily;
 			if (compendium != null) compendium.Changed -= OnCompendium;
+			if (teams != null)
+			{
+				teams.Changed -= OnBoard;
+				teams.Lit -= OnTeam;
+			}
 			if (places != null)
 			{
 				places.Changed -= OnPlaces;
@@ -374,6 +385,11 @@ namespace GemTD.UI
 			besideLast = here;
 			// The first time only: after that it's an old acquaintance.
 			if (here != null && places.Level(here) == 0 && places.Fallen(here) == 0) Toast("map", $"There's a gate to {here.Name}. {here.Rule}");
+		}
+
+		void OnTeam(Team team, bool first)
+		{
+			if (first) Toast(team.Def.Icon, $"{team.Def.Name}{(team.Step == 2 ? " doubled" : "")}! {team.Def.Says(team.Step)}");
 		}
 
 		void OnPlaceLevel(PlaceDef place) => Toast(place.Icon, $"{place.Name} is level {places.Level(place)}. {PlacesSheet.Gift(place, places.Level(place))}");
@@ -635,6 +651,7 @@ namespace GemTD.UI
 				case KeyCode.T: Toggle("menu", () => new TravelSheet()); break;
 				case KeyCode.C: Toggle("menu", () => new CollectionSheet()); break;
 				case KeyCode.N: if (PlacesSheet.AreOpen) Toggle("menu", () => new PlacesSheet()); break;
+				case KeyCode.M: if (Game.Teams != null) Toggle("menu", () => new TeamsSheet()); break;
 				case KeyCode.B: Toggle("menu", () => new BestiarySheet()); break;
 				case KeyCode.Q: Toggle("goals", () => new GoalsSheet()); break;
 				default: return;

@@ -18,6 +18,7 @@ namespace GemTD.UI
 		{
 			void Go(string icon, string name, string sub, Func<Sheet> sheet) => Add(Ui.Row(Ui.Block(icon), name, sub, Ui.Icon("arrow_right"), () => Owner.Open(sheet())));
 			if (Game.Run != null) Go("travel", "Travel", "Go back to any stage you've reached", () => new TravelSheet());
+			if (Game.Teams != null) Go("element", "Gem teams", TeamsSheet.Sum(), () => new TeamsSheet());
 			if (PlacesSheet.AreOpen) Go("map", "Places next door", PlacesSheet.Sum(), () => new PlacesSheet());
 			if (GemLibrary.All.Count > 0) Go("collection", "Collection", $"{Game.Inventory?.DiscoveredCount ?? 0} of {GemLibrary.All.Count} gems found", () => new CollectionSheet());
 			if (EnemyLibrary.All.Count > 0) Go("bestiary", "Bestiary", BestiarySheet.Met(), () => new BestiarySheet());

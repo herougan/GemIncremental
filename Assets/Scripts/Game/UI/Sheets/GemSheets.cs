@@ -83,6 +83,7 @@ namespace GemTD.UI
 			if (Look.Aim(def) is string aim) Add(Ui.Box("line mt4", Ui.Icon("crit", "icon--sm"), Ui.Text(aim, "stat__name wrap")));
 			Runes();
 			Levels();
+			Together();
 			Uses(def);
 			if (Game.Errands?.Away.FirstOrDefault(e => Game.Errands.IsAway(gem) && e.Party.Contains(gem.Uid)) is Errand errand) Add(Ui.Row(Ui.Block(errand.Def.Icon), "Out on an errand", $"{errand.Def.Title}. Placing it brings it home early.", Ui.Btn("See", "", () => Owner.Open(new GoalsSheet(3)))));
 			Actions();
@@ -150,6 +151,20 @@ namespace GemTD.UI
 			VisualElement row = Add(Ui.Box("flow"));
 			foreach (Rune rune in worn) row.Add(Ui.Tap("row half", () => Owner.Open(new RuneforgeSheet(gem, rune)), RuneforgeSheet.Face(rune)));
 			for (int i = worn.Count; i < sockets; i++) row.Add(Ui.Tap("row half row--asleep", () => Owner.Open(new RuneforgeSheet(gem)), Ui.Block("rune"), Ui.Box("row__text", Ui.Text("Empty", "row__name"), Ui.Text("Add a rune", "row__sub"))));
+		}
+
+		/// <summary>What gems of its element do together, and how far this one is.</summary>
+		void Together()
+		{
+			if (Game.Teams == null) return;
+			List<Team> mine = Game.Teams.Of(gem).ToList();
+			Add(Ui.Section("In a team"));
+			foreach (ElementType element in new[] { gem.Def.Element, gem.Def.Secondary }.Distinct())
+			{
+				if (TeamTable.For(element) is not TeamDef team) continue;
+				Team now = mine.FirstOrDefault(t => t.Def == team);
+				Add(Ui.Row(Ui.Block(team.Icon), team.Name, team.Says(Math.Max(1, now?.Step ?? 0)), Ui.Text(now == null ? $"{Balance.TeamSize} together" : TeamsSheet.Count(now), "small strong"), () => Owner.Open(new TeamsSheet())));
+			}
 		}
 
 		void Uses(GemDef def)

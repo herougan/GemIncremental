@@ -16,6 +16,7 @@ Needs Blender as a Python module (`import bpy`, 5.x), numpy and Pillow. `--ids a
 | `gemlib.py` | Mesh toolkit: cuts made from facet planes, two-sided lenses over any outline, crystals, tubes, bevels, ornaments, painting |
 | `plinths.py` | Element palettes, rim ornaments, the seven tier bases |
 | `designs_t*.py` | One function per gem, registered with `@gem(id, ...)` (options in `registry.py`) |
+| `parts.py`, `designs_parts.py` | Gems put together from a cut and an ornament: one line of `cut:n;ornament;#colour` each |
 | `build.py` | Fits each stone to its tier, removes unseen faces, exports, renders |
 
 ## What the models promise

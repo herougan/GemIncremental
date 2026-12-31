@@ -66,6 +66,17 @@ namespace GemTD
 		public const float QuickFactor = 1.35f, QuickSeconds = 4, MendSeconds = 4;
 		public static double WardShare = 0.12, MendShare = 0.05;
 
+		/// <summary>Gems it takes to make a team, and to double it.</summary>
+		public const int TeamSize = 3, TeamDouble = 6;
+		/// <summary>How much better a plot looks to a gem that finds its own place, for each of up to two neighbours of its element.</summary>
+		public static double KinPull = 0.08;
+		/// <summary>How far around each of its gems a team works, in tiles.</summary>
+		public static float TeamReach = 2.5f;
+		/// <summary>Half seconds between two waves of an Undertow.</summary>
+		public const int UndertowTurns = 12;
+		/// <summary>Prisms for the first team of an element, and for the first time it's doubled.</summary>
+		public const int TeamPrisms = 1, TeamDoublePrisms = 2;
+
 		/// <summary>One in so many of a wave comes through the place next door, on the maps that have one.</summary>
 		public const int PlaceShare = 4;
 		/// <summary>What each place does: Gold in the garden, Dust per head at the market (in elites), how many a kill in the clockworks counts for, attack in the hothouse and reach at the observatory.</summary>
