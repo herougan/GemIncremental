@@ -14,7 +14,7 @@ from gemlib import *
 from plinths import plinth, TOP
 from registry import GEMS
 import designs_t1_t3
-for extra in ('designs_t4', 'designs_t5', 'designs_t6_t7'):
+for extra in ('designs_t4', 'designs_t5', 'designs_t6_t7', 'designs_parts'):
     if os.path.exists(os.path.join(HERE, extra + '.py')): __import__(extra)
 
 INFO = {g['id']: g for g in json.load(open(os.path.join(ROOT, 'Docs', 'content', 'gems.json')))}
@@ -49,6 +49,7 @@ def assemble(id):
     """Returns (base mesh, gem mesh around its own centre, height of that centre). Kept on disk until the code behind this gem changes."""
     fn = GEMS[id][0]; parts = open(sys.modules[fn.__module__].__file__).read().split('\n\n\n'); own = [p for p in parts if '@gem(' not in p or f"@gem('{id}'" in p]
     lib = [open(os.path.join(HERE, f)).read() for f in ('gemlib.py', 'plinths.py')] + [inspect.getsource(cull), inspect.getsource(model), repr((WIDE, HIGH, GAP, SAFE, INFO[id]))]
+    if fn.__module__ == 'designs_parts': lib.append(open(os.path.join(HERE, 'parts.py')).read())
     if 'petal' in own[0]: lib.append(inspect.getsource(sys.modules['designs_t4'].petal))
     path = os.path.join(CACHE, id + '_' + hashlib.md5('\n'.join(own + lib).encode()).hexdigest() + '.pkl')
     if os.path.exists(path): return pickle.load(open(path, 'rb'))

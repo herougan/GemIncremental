@@ -22,6 +22,8 @@ namespace GemTD
 		public bool Watched;
 		/// <summary>For one whose worth isn't a multiplier: what it does, in a few words.</summary>
 		public string Does;
+		/// <summary>For the Bell: which machine it rings for.</summary>
+		public MachineId Rings;
 	}
 
 	public static class Fittings
@@ -50,8 +52,22 @@ namespace GemTD
 
 			Watched("orrery_inner", MachineId.Orrery, "Inner Planets", $"Loops of the Crushinator and the Press count {Times(Balance.FitInner)}."),
 			Watched("orrery_outer", MachineId.Orrery, "Outer Planets", $"Loops of the Wheel, the Bench and the Dial count {Times(Balance.FitOuter)}."),
+			Rope("bell_crush", MachineId.Crushinator, "Rope to the Vat", "Slime Crushinator, which drives the Press", "For Crystals"),
+			Rope("bell_wheel", MachineId.Wheel, "Rope to the Wheel", "Wayfarer's Wheel", "For Miles"),
+			Rope("bell_bench", MachineId.Bench, "Rope to the Bench", "Apprentice's Bench", "For Sparks"),
+
+			new Fitting { Id = "box_long", Machine = MachineId.Box, Name = "Long Cylinder", Description = $"A run goes on counting for more up to {Balance.FitLongRun} rounds, not {Balance.BoxRun}.", Does = "For a gate that never opens" },
+			new Fitting { Id = "box_soft", Machine = MachineId.Box, Name = "Soft Pedal", Description = "Whoever reaches your Core halves the run and doesn't end it.", Does = "For playing near your limit" },
+			new Fitting { Id = "box_finale", Machine = MachineId.Box, Name = "Grand Finale", Description = $"A stage's last round counts {Times(Balance.FitFinale)}.", Does = "For taking captains and bosses down clean" },
+
+			new Fitting { Id = "loom_colour", Machine = MachineId.Loom, Name = "Dyed Yarn", Description = "Each different element among them spins a thread as well.", Does = "For a board of many colours" },
+			new Fitting { Id = "loom_fine", Machine = MachineId.Loom, Name = "Gold Shuttle", Description = $"Kinds of tier {Balance.FitFineTier} and up spin two threads.", Does = "For a few great gems" },
+			new Fitting { Id = "loom_dust", Machine = MachineId.Loom, Name = "Ragman's Basket", Description = "It weaves Dust and no gems.", Does = "For a full storage" },
+
 			new Fitting { Id = "orrery_kinds", Machine = MachineId.Orrery, Name = "Star Chart", Description = $"+{Percent(Balance.FitKind)} stars for each kind of gem you have discovered.", More = () => 1 + Balance.FitKind * (Game.Inventory == null ? 0 : GemLibrary.All.Count(g => Game.Inventory.HasDiscovered(g.Id))) },
 		};
+
+		static Fitting Rope(string id, MachineId to, string name, string rings, string why) => new() { Id = id, Machine = MachineId.Bell, Name = name, Rings = to, Description = $"Rings for the {rings}.", Does = why };
 
 		static Fitting Watched(string id, MachineId machine, string name, string description) => new() { Id = id, Machine = machine, Name = name, Description = description, Watched = true };
 

@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 namespace GemTD.UI
 {
 	/// <summary>Reasons to come back: today's gem and quests, the week, achievements.</summary>
-	public class GoalsSheet : Sheet
+	public partial class GoalsSheet : Sheet
 	{
 		int view;
 		readonly List<Action> clocks = new();
@@ -17,7 +17,7 @@ namespace GemTD.UI
 		public override string Tab => "goals";
 		public override bool Stays => true;
 		/// <summary>In a fight a goal moves with every hit, so progress is only written into the rows there are. A new list, or something to take, needs new ones.</summary>
-		protected override Dirty Rebuilds => Dirty.Daily | (shown == State() ? Dirty.None : Dirty.Quests | Dirty.Achievements);
+		protected override Dirty Rebuilds => Dirty.Daily | (view == 3 || shown == State() ? Dirty.None : Dirty.Quests | Dirty.Achievements);
 		int shown;
 
 		IReadOnlyList<Goal> Listed => (view == 2 ? Game.Achievements?.All : view == 0 ? Game.Quests?.Daily : Game.Quests?.Weekly) ?? Array.Empty<Goal>();
@@ -33,6 +33,7 @@ namespace GemTD.UI
 		{
 			get
 			{
+				if (view == 3) return Game.Errands == null ? null : $"{Game.Errands.Away.Count} of {Game.Errands.Slots} out";
 				if (view == 2) return Game.Achievements == null ? null : $"{Game.Achievements.All.Count(g => g.Claimed)} of {Game.Achievements.All.Count}";
 				if (Game.Quests == null) return null;
 				return "New ones in " + Fmt.Time((view == 0 ? Game.Quests.DailyResetUtc : Game.Quests.WeeklyResetUtc) - Clock.UtcNow);
@@ -43,12 +44,15 @@ namespace GemTD.UI
 		static IEnumerable<Goal> Quests => Game.Quests == null ? Enumerable.Empty<Goal>() : Game.Quests.Daily.Concat(Game.Quests.Weekly);
 
 		/// <summary>Everything that can be taken now, for the badge.</summary>
-		public static int Waiting => Quests.Count(CanTake) + (Game.Achievements?.Unclaimed ?? 0) + (Game.Daily != null && Game.Daily.IsReady ? 1 : 0);
+		public static int Waiting => Quests.Count(CanTake) + (Game.Achievements?.Unclaimed ?? 0) + (Game.Daily != null && Game.Daily.IsReady ? 1 : 0) + (Game.Errands?.Away.Count(Game.Errands.IsBack) ?? 0);
 
 		protected override void Fill()
 		{
 			clocks.Clear();
-			Tools.Add(Ui.Seg(new[] { "Today", "Week", "Achievements" }, view, i => { view = i; Rebuild(); Body.scrollOffset = default; }));
+			bool errands = Game.Errands?.IsOpen == true;
+			if (view == 3 && !errands) view = 0;
+			Tools.Add(Ui.Seg(errands ? new[] { "Today", "Week", "Awards", "Errands" } : new[] { "Today", "Week", "Awards" }, view, i => { view = i; Rebuild(); Body.scrollOffset = default; }));
+			if (view == 3) { Errands(); return; }
 			IReadOnlyList<Goal> goals = Listed;
 			shown = State();
 			Func<Goal, bool> claim = view == 2 ? g => Game.Achievements.Claim(g) : g => Game.Quests.Claim(g);

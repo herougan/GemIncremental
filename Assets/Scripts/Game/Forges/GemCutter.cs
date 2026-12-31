@@ -7,7 +7,7 @@ using UnityEngine;
 namespace GemTD
 {
 	/// <summary>
-	/// Mastery of one gem type at a time, enjoyed by every copy. There are 117 types, so the lines are made
+	/// Mastery of one gem type at a time, enjoyed by every copy. There are 256 types, so the lines are made
 	/// as they're asked for and Nodes shows only what matters now: the few general nodes, then the types on
 	/// the board or pinned. The rest is reached from the gem itself (MasteryOf) or by searching (Find).
 	///
@@ -146,7 +146,7 @@ namespace GemTD
 		#region Mastery
 
 		public override bool IsUnlocked(ForgeNode node) =>
-			IsMastery(node) ? node.Level > 0 || (Game.Inventory?.HasDiscovered(node.Id) ?? false) : base.IsUnlocked(node);
+			IsMastery(node) ? node.Level > 0 || IsOpen && (Game.Inventory?.HasDiscovered(node.Id) ?? false) : base.IsUnlocked(node);
 
 		protected override double PriceFactor(ForgeNode node) => IsMastery(node) ? 1 - Value("fine_tools") : 1;
 

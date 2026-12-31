@@ -12,7 +12,11 @@ namespace UiFakes
 		public static bool Did(string start) => Log.Any(l => l.StartsWith(start));
 		public static DateTime Now = new(2026, 12, 25, 9, 0, 0, DateTimeKind.Utc);
 
+		public static Places Places; public static StandIn Teams;
 		public static Wallet Wallet; public static Inventory Inventory; public static Run Run; public static Board Board; public static Mulligan Mulligan; public static Quests Quests; public static Daily Daily; public static Offline Offline; public static Save Save; public static Audio Audio; public static Runeforge Runeforge; public static Lab Lab; public static Cutter Cutter;
+
+		/// <summary>The real thing, already begun, so it's open whatever the round.</summary>
+		static IForge Late(Player.Forge forge, string node) { forge.Load($"{{\"Nodes\":[{{\"Id\":\"{node}\",\"Level\":2}}]}}"); forge.Listen(true); return forge; }
 
 		/// <summary>day 1: one gem, nothing else yet. Otherwise a player three and a half weeks in.</summary>
 		public static void Everything(bool dayOne = false)
@@ -20,9 +24,9 @@ namespace UiFakes
 			Tables();
 			Game.Reset(); Log.Clear(); Clock.Source = () => Now;
 			Game.Wallet = Wallet = new Wallet(); Game.Inventory = Inventory = new Inventory(); Game.Levels = new Levels(); Game.Fusion = new Fusion(); Game.Board = Board = new Board(); Game.Run = Run = new Run(); Game.Mulligan = Mulligan = new Mulligan();
-			foreach (ForgeId id in Enum.GetValues(typeof(ForgeId))) Game.Forges[id] = id switch { ForgeId.Runeforge => Runeforge = new Runeforge(), ForgeId.Research => Lab = new Lab(), ForgeId.GemCutter => Cutter = new Cutter(), _ => new Forge(id) };
+			foreach (ForgeId id in Enum.GetValues(typeof(ForgeId))) Game.Forges[id] = id switch { ForgeId.Runeforge => Runeforge = new Runeforge(), ForgeId.Research => Lab = new Lab(), ForgeId.GemCutter => Cutter = new Cutter(), ForgeId.Champion => Late(new Champion(), "champ_might"), ForgeId.StarChart => Late(new StarChart(), "star_telescope"), ForgeId.Crucible => Late(new Crucible(), "flux"), ForgeId.Dawn => Late(new Dawn(), "dawn_first"), _ => new Forge(id) };
 			Game.Runeforge = Runeforge; Game.Research = Lab; Game.GemCutter = Cutter;
-			Game.Quests = Quests = new Quests(); Game.Achievements = new Achievements(); Game.Daily = Daily = new Daily(); Game.Offline = Offline = new Offline(); Game.Compendium = new Compendium(); Game.Save = Save = new Save(); Game.Audio = Audio = new Audio();
+			Game.Quests = Quests = new Quests(); Game.Achievements = new Achievements(); Game.Daily = Daily = new Daily(); Game.Offline = Offline = new Offline(); if (!dayOne) { Game.Errands = new Errands(new GameCalendar(), new Tally()); Errand first = Game.Errands.Offers.FirstOrDefault(); if (first != null) Game.Errands.Send(first, Game.Errands.Best(first)); } Game.Compendium = new Compendium(); if (!dayOne) Game.Places = Places = new Places(); Game.Teams = Teams = new StandIn(); Game.Save = Save = new Save(); Game.Audio = Audio = new Audio();
 			if (dayOne)
 			{
 				Wallet.Have[CurrencyKind.Gold] = 64; Inventory.Own("ruby", 1).IsNew = true; Run.GlobalRound = Run.BestRound = 0; Run.Phase = RunPhase.Idle; Run.MaxSpeed = 1; Run.WaveInRound = 0; Run.CoreHealth = Run.CoreMaxHealth = 20; Inventory.BoardSlots = 4; Mulligan.PendingPicks = 0; Offline.Pending = null; Daily.IsReady = true; Daily.Streak = 0; Runeforge.All.Clear(); Lab.Now.Clear();
@@ -85,7 +89,7 @@ namespace UiFakes
 
 	public class Wallet : IWallet
 	{
-		public readonly Dictionary<CurrencyKind, ddouble> Have = new() { [CurrencyKind.Gold] = 0, [CurrencyKind.Dust] = 0, [CurrencyKind.Prism] = 0, [CurrencyKind.Crystal] = 0, [CurrencyKind.Mile] = 0, [CurrencyKind.Spark] = 0, [CurrencyKind.Star] = 0 };
+		public readonly Dictionary<CurrencyKind, ddouble> Have = new() { [CurrencyKind.Gold] = 0, [CurrencyKind.Dust] = 0, [CurrencyKind.Prism] = 0, [CurrencyKind.Crystal] = 0, [CurrencyKind.Mile] = 0, [CurrencyKind.Spark] = 0, [CurrencyKind.Star] = 0, [CurrencyKind.Valor] = 5, [CurrencyKind.Essence] = 14, [CurrencyKind.Light] = 11 };
 		public event Action<CurrencyKind> Changed;
 		public ddouble Get(CurrencyKind kind) => Have[kind]; public bool CanAfford(CurrencyKind kind, ddouble amount) => Have[kind] >= amount;
 		public void Add(CurrencyKind kind, ddouble amount) { Have[kind] += amount; Changed?.Invoke(kind); }
@@ -145,6 +149,8 @@ namespace UiFakes
 	public class Board : IBoard
 	{
 		public int SkyGap { get; set; }
+		public bool NextDoorEmpty { get; set; }
+		public GemInstance MindNextDoor() { NextDoorEmpty = false; return Game.Inventory.OnBoard.First(); }
 		public bool GuardSky() { bool gap = SkyGap > 0; SkyGap = 0; return gap; }
 		public static readonly string[] Rows = { "wwwwwwwwwwww", "wbbbbbbbbbSw", "wbbfffffffff", "wbffffbbbbfw", "wbfbbbbbbbfw", "wbffbbfffffw", "wbbfbbfbbbbw", "wbffffffbbbw", "wbfbbbbfffbw", "wbffbbbbbfbw", "wbbfffbbffbw", "wwbbbffffbbw", "wbbbbbbbffbw", "wbffffffffbw", "wbCbbbbbbbbw", "wwwwwwwwwwww" };
 		public Board()
@@ -266,6 +272,31 @@ namespace UiFakes
 	}
 	public class Offline : IOffline { public OfflineReport Pending { get; set; } = new() { Away = TimeSpan.FromMinutes(624), Counted = TimeSpan.FromHours(8), Gold = 4.12e8, Dust = 380 }; public void Collect() { if (Pending == null) return; Fake.Log.Add("collect"); Game.Wallet?.Add(CurrencyKind.Gold, Pending.Gold); Pending = null; } }
 	public class Compendium : ICompendium { public event Action Changed; int N(string id) => EnemyLibrary.All.ToList().FindIndex(e => e.Id == id); public long Kills(string id) => 21700 / (N(id) + 1); public int Level(string id) => 9 - N(id) / 4; public double DamageBonus(string id) => 0.02 * Level(id); public bool IsSeen(string id) => N(id) < 29 && N(id) % 9 != 5; public void Raise() => Changed?.Invoke(); }
+	public class Places : IPlaces
+	{
+		public PlaceDef Here { get; set; } = PlaceTable.All[0];
+		public Dictionary<string, int> Levels = new() { ["garden"] = 7, ["market"] = 2 };
+		public HashSet<string> Finished = new() { "garden_rocks", "garden_level" };
+		public int Level(PlaceDef place) => Levels.GetValueOrDefault(place.Id);
+		public double Fallen(PlaceDef place) => Level(place) == 0 ? 0 : NextAt(place) * 0.4;
+		public double NextAt(PlaceDef place) => Math.Round(250 * Math.Pow(1.4, Level(place)));
+		public double Progress(PlaceDef place, PlaceGoal goal) => IsDone(place, goal) ? goal.Target : Math.Floor(goal.Target * 0.6);
+		public bool IsDone(PlaceDef place, PlaceGoal goal) => Finished.Contains(goal.Id);
+		public event Action Changed; public event Action<PlaceDef> Levelled; public event Action<PlaceDef, PlaceGoal, Reward> GoalDone;
+		public void Raise() => Changed?.Invoke();
+		public void LevelUp() { Levels[Here.Id] = Level(Here) + 1; Levelled?.Invoke(Here); Changed?.Invoke(); }
+		public void Finish(PlaceGoal goal) { Finished.Add(goal.Id); GoalDone?.Invoke(Here, goal, goal.Reward()); Changed?.Invoke(); }
+	}
+	public class StandIn : ITeams
+	{
+		IEnumerable<GemInstance> Placed => Game.Inventory?.OnBoard ?? new List<GemInstance>();
+		public IReadOnlyList<Team> Live => TeamTable.Find(Placed.Select(g => (g, g.Tile)));
+		public IEnumerable<Team> Of(GemInstance gem) => Live.Where(t => t.Gems.Contains(gem));
+		public List<Team> With(GemInstance gem, Vector2Int tile) => TeamTable.Find(Placed.Where(g => g != gem && g.Tile != tile).Select(g => (g, g.Tile)).Append((gem, tile))).Where(t => t.Gems.Contains(gem)).ToList();
+		public int Best(TeamDef team) => Math.Max(team.Element == ElementType.Poison ? 1 : 0, Live.Where(t => t.Def == team).Select(t => t.Step).DefaultIfEmpty(0).Max());
+		public event Action Changed; public event Action<Team, bool> Lit;
+		public void Light(Team team) { Lit?.Invoke(team, true); Changed?.Invoke(); }
+	}
 	public class Save : ISaveSystem { public void Register(ISaveable part) { } public void SaveNow() => Fake.Log.Add("save"); public bool Load() => true; public void Wipe() => Fake.Log.Add("wipe"); public string Export() => "GEMTD1:abc"; public bool Import(string text) { bool ok = text.StartsWith("GEMTD1:"); Fake.Log.Add("import " + ok); return ok; } }
 	public class Audio : IAudio { public readonly List<string> Played = new(); public void Music(string name) { } public void Sfx(string name, float volume = 1) => Played.Add(name); public float MusicVolume { get; set; } = 0.6f; public float SfxVolume { get; set; } = 0.8f; }
 }

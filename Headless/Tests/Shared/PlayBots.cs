@@ -120,7 +120,7 @@ class Beginner
 			case "store": return OpenGem(Game.Inventory.OnBoard.FirstOrDefault());
 			case "speed": return Game.Run.Speed < 2 && Ui.Hud.Target("speed") is Button s && UiSim.CanClick(s) && Click(s, "speed");
 			case "farm": return !Game.Run.Farming && Ui.Hud.Target("farm") is Button f && UiSim.CanClick(f) && Click(f, "farm");
-			default: return false;
+			default: return step.StartsWith("round_") && Game.Run.Farming && Ui.Hud.Target("farm") is Button on && UiSim.CanClick(on) && Click(on, "push");
 		}
 	}
 

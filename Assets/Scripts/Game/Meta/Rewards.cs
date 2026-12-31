@@ -104,12 +104,13 @@ namespace GemTD
 		public static bool IsNew(GemDef def) => Game.Inventory == null || !Game.Inventory.HasDiscovered(def.Id);
 
 		static List<GemDef> Tier(int tier) => GemLibrary.All.Where(d => d.Source != GemSource.Trophy && d.Tier == tier).ToList();
+		static List<GemDef> Open(int tier) => Tier(tier).Where(GemLibrary.IsOpen).ToList();
 
 		/// <summary>A gem of exactly this tier: even odds of a new type while there are any, else whatever helps most.</summary>
 		public static GemDef OfTier(int tier, Random random)
 		{
-			List<GemDef> pool = Tier(tier);
-			for (int lower = tier - 1; pool.Count == 0 && lower > 0; lower--) pool = Tier(lower);
+			List<GemDef> pool = Open(tier);
+			for (int lower = tier - 1; pool.Count == 0 && lower > 0; lower--) pool = Open(lower);
 			List<GemDef> fresh = pool.Where(IsNew).ToList();
 			if (fresh.Count > 0 && random.Next(2) == 0) return random.Pick(fresh);
 			return MostUseful(pool, random);
@@ -124,7 +125,7 @@ namespace GemTD
 				List<GemDef> pool = Tier(tier);
 				for (int i = 0; i < pool.Count; i++)
 				{
-					if (bestRound >= Balance.GiftRound(tier, i, pool.Count) && IsNew(pool[i])) unseen.Add(pool[i]);
+					if (bestRound >= Math.Max(Balance.GiftRound(tier, i, pool.Count), GemLibrary.OpensAt(pool[i])) && IsNew(pool[i])) unseen.Add(pool[i]);
 				}
 			}
 			return unseen;

@@ -11,7 +11,7 @@ using Util.Maths;
 namespace Player
 {
 	/// <summary>
-	/// What all nine upgrade systems share: a table of NodeRows, buying levels, and turning what's been
+	/// What all the upgrade systems share: a table of NodeRows, buying levels, and turning what's been
 	/// bought into bonuses. A forge is mostly its table; only what a table can't say (runes, real time,
 	/// one line per gem type) is code in the subclass. Foundry sits beside this file; the others are in
 	/// Game/Forges, and ForgeSet holds one of each.
@@ -79,7 +79,19 @@ namespace Player
 		protected static int BestRound => GemTD.Game.Run?.BestRound ?? 0;
 
 		// Once bought, always open: a table edit that moves an unlock later never locks someone out.
-		public virtual bool IsUnlocked(ForgeNode node) => LevelAhead(node) > 0 || BestRound >= node.UnlockRound;
+		public virtual bool IsUnlocked(ForgeNode node) => LevelAhead(node) > 0 || (IsOpen && BestRound >= node.UnlockRound);
+
+		public int OpensAt => Balance.ForgeOpens(Id);
+		/// <summary>Same here: whoever has used it keeps it.</summary>
+		public virtual bool IsOpen
+		{
+			get
+			{
+				if (BestRound >= OpensAt) return true;
+				foreach (RowNode node in byId.Values) if (node.Level > 0) return true;
+				return false;
+			}
+		}
 
 		/// <summary>The level the next purchase starts from. Research counts what's already in its queue.</summary>
 		protected virtual int LevelAhead(ForgeNode node) => node.Level;
@@ -124,6 +136,13 @@ namespace Player
 			node.Level += levels;
 			NotifyChanged();
 			GameEvents.RaiseForgeBought(this, node);
+		}
+
+		/// <summary>A New Dawn: whatever Gold bought keeps only this share of its levels.</summary>
+		public void Fade(double keep)
+		{
+			foreach (ForgeNode node in AllNodes) if (node.Currency == CurrencyKind.Gold && node.Level > 0) node.Level = (int)(node.Level * keep);
+			NotifyChanged();
 		}
 
 		/// <summary>Bonuses may differ now: refresh the gems on the field, then the UI.</summary>

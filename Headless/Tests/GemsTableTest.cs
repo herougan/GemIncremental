@@ -61,7 +61,12 @@ static class GemsTableTest
 			grew = false;
 			foreach (GemDef def in fusions) if (!reachable.Contains(def.Id) && def.Recipe.All(reachable.Contains)) grew = reachable.Add(def.Id);
 		}
-		T("every fusion gem can be reached from the five basics", fusions.Where(g => !reachable.Contains(g.Id)).Select(g => g.Id));
+		T("every fusion gem can be reached from the basics", fusions.Where(g => !reachable.Contains(g.Id)).Select(g => g.Id));
+		var basics = gems.Where(g => g.Source == GemSource.Basic).ToList();
+		T("five basics from the start, and three more over the first months", basics.Count(g => g.UnlockRound == 0) == 5 && basics.Count == 8 && basics.All(g => g.Tier == 1));
+		T("256 gems, in seven tiers that thin out towards the top", gems.Count == 256 && gems.Max(g => g.Tier) == Balance.MaxTier);
+		T("a gem opens with the last basic in it", gems.Where(g => g.Recipe.Length > 0 && GemLibrary.OpensAt(g) != g.Recipe.Max(i => GemLibrary.OpensAt(GemLibrary.Get(i)))).Select(g => g.Id));
+		T("every tier up to 4 has plenty to make before the last basic opens", Enumerable.Range(1, 4).Where(t => gems.Count(g => g.Tier == t && GemLibrary.OpensAt(g) < 900) < gems.Count(g => g.Tier == t) * 0.6).Select(t => $"tier {t}"));
 		HashSet<string> used = new(recipes.SelectMany(r => r.Item2));
 		T("every gem below the last tier goes into something", gems.Where(g => g.Tier < Balance.MaxTier && !used.Contains(g.Id)).Select(g => g.Id));
 		T("a recipe's elements lead to its result's", recipes.Where(r => !Follows(r.g, r.Item2)).Select(r => $"{r.g.Id} ({r.g.Element}/{r.g.Secondary}) from {string.Join(" + ", r.Item2)}"));
@@ -108,8 +113,8 @@ static class GemsTableTest
 
 	static IEnumerable<string> Pairs()
 	{
-		string[] basics = { "amethyst", "emerald", "ruby", "sapphire", "topaz" };
-		return basics.SelectMany((a, i) => basics.Skip(i).Select(b => $"{a}+{b}")).OrderBy(s => s);
+		string[] basics = GemLibrary.All.Where(g => g.Source == GemSource.Basic).Select(g => g.Id).OrderBy(id => id, StringComparer.Ordinal).ToArray();
+		return basics.SelectMany((a, i) => basics.Skip(i).Select(b => string.Join("+", new[] { a, b }.OrderBy(id => id)))).OrderBy(s => s);
 	}
 
 	static bool Is(string id, params string[] recipe) => GemLibrary.Get(id).Recipe.OrderBy(i => i).SequenceEqual(recipe.OrderBy(i => i));

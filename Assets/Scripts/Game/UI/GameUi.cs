@@ -263,6 +263,9 @@ namespace GemTD.UI
 		IAchievements achievements;
 		IDailyGem daily;
 		ICompendium compendium;
+		IPlaces places;
+		ITeams teams;
+		IErrands errands;
 		readonly List<IForge> forges = new();
 
 		/// <summary>Listens to whatever systems exist now. Called again every second, because one may be added or replaced after us.</summary>
@@ -270,7 +273,7 @@ namespace GemTD.UI
 		{
 			bool same = ReferenceEquals(wallet, Game.Wallet) && ReferenceEquals(inventory, Game.Inventory) && ReferenceEquals(board, Game.Board) && ReferenceEquals(run, Game.Run)
 				&& ReferenceEquals(mulligan, Game.Mulligan) && ReferenceEquals(quests, Game.Quests) && ReferenceEquals(achievements, Game.Achievements)
-				&& ReferenceEquals(daily, Game.Daily) && ReferenceEquals(compendium, Game.Compendium) && forges.Count == Game.Forges.Count && forges.TrueForAll(f => Game.Forges.TryGetValue(f.Id, out IForge now) && now == f);
+				&& ReferenceEquals(daily, Game.Daily) && ReferenceEquals(compendium, Game.Compendium) && ReferenceEquals(places, Game.Places) && ReferenceEquals(teams, Game.Teams) && ReferenceEquals(errands, Game.Errands) && forges.Count == Game.Forges.Count && forges.TrueForAll(f => Game.Forges.TryGetValue(f.Id, out IForge now) && now == f);
 			if (same && bound) return;
 			Unbind();
 			bound = true;
@@ -283,6 +286,22 @@ namespace GemTD.UI
 			if ((achievements = Game.Achievements) != null) achievements.Changed += OnAchievements;
 			if ((daily = Game.Daily) != null) daily.Changed += OnDaily;
 			if ((compendium = Game.Compendium) != null) compendium.Changed += OnCompendium;
+			if ((errands = Game.Errands) != null)
+			{
+				errands.Changed += OnErrands;
+				errands.CameBack += OnErrand;
+			}
+			if ((teams = Game.Teams) != null)
+			{
+				teams.Changed += OnBoard;
+				teams.Lit += OnTeam;
+			}
+			if ((places = Game.Places) != null)
+			{
+				places.Changed += OnPlaces;
+				places.Levelled += OnPlaceLevel;
+				places.GoalDone += OnPlaceGoal;
+			}
 			foreach (IForge forge in Game.Forges.Values)
 			{
 				forges.Add(forge);
@@ -294,6 +313,7 @@ namespace GemTD.UI
 			GameEvents.GemGained += OnGained;
 			GameEvents.FrozenChanged += OnFrozen;
 			GameEvents.StageCleared += OnStage;
+			GameEvents.RoundCleared += OnOpened;
 			GameEvents.ZoneCleared += OnZone;
 			GameEvents.Defeated += OnDefeated;
 			GameEvents.GoalDone += OnGoalDone;
@@ -306,6 +326,11 @@ namespace GemTD.UI
 		void Unbind()
 		{
 			if (wallet != null) wallet.Changed -= OnMoney;
+			if (errands != null)
+			{
+				errands.Changed -= OnErrands;
+				errands.CameBack -= OnErrand;
+			}
 			if (inventory != null) inventory.Changed -= OnGems;
 			if (board != null) board.Changed -= OnBoard;
 			if (run != null) run.Changed -= OnRun;
@@ -314,6 +339,17 @@ namespace GemTD.UI
 			if (achievements != null) achievements.Changed -= OnAchievements;
 			if (daily != null) daily.Changed -= OnDaily;
 			if (compendium != null) compendium.Changed -= OnCompendium;
+			if (teams != null)
+			{
+				teams.Changed -= OnBoard;
+				teams.Lit -= OnTeam;
+			}
+			if (places != null)
+			{
+				places.Changed -= OnPlaces;
+				places.Levelled -= OnPlaceLevel;
+				places.GoalDone -= OnPlaceGoal;
+			}
 			foreach (IForge forge in forges) forge.Changed -= OnForge;
 			forges.Clear();
 			GameEvents.GemLevelled -= OnLevelled;
@@ -322,6 +358,7 @@ namespace GemTD.UI
 			GameEvents.GemGained -= OnGained;
 			GameEvents.FrozenChanged -= OnFrozen;
 			GameEvents.StageCleared -= OnStage;
+			GameEvents.RoundCleared -= OnOpened;
 			GameEvents.ZoneCleared -= OnZone;
 			GameEvents.Defeated -= OnDefeated;
 			GameEvents.GoalDone -= OnGoalDone;
@@ -336,8 +373,38 @@ namespace GemTD.UI
 		void OnQuests() => Mark(Dirty.Quests);
 		void OnAchievements() => Mark(Dirty.Achievements);
 		void OnDaily() => Mark(Dirty.Daily);
+		void OnErrands() => Mark(Dirty.Daily | Dirty.Quests | Dirty.Gems);
+		void OnErrand(Errand errand) => Toast(errand.Def.Icon, $"Back from {errand.Def.Title}", true);
 		void OnCompendium() => Mark(Dirty.Compendium);
 		void OnForge() => Mark(Dirty.Forges);
+
+		/// <summary>The first time the best round reaches a forge. Worked out from the round alone, so there's nothing to save.</summary>
+		void OnOpened(int round)
+		{
+			IForge opened = System.Linq.Enumerable.FirstOrDefault(Game.Forges.Values, f => f.OpensAt == round + 1 && f.IsOpen && (Game.Run?.BestRound ?? 0) == round + 1);
+			if (opened == null) return;
+			Toast(Look.Icon(opened.Id), $"New: {opened.Name}. {opened.Tagline}.");
+			Mark(Dirty.Forges);
+		}
+		PlaceDef besideLast;
+
+		void OnPlaces()
+		{
+			Mark(Dirty.Places);
+			PlaceDef here = places.Here;
+			if (here == besideLast) return;
+			besideLast = here;
+			// The first time only: after that it's an old acquaintance.
+			if (here != null && places.Level(here) == 0 && places.Fallen(here) == 0) Toast("map", $"There's a gate to {here.Name}. {here.Rule}");
+		}
+
+		void OnTeam(Team team, bool first)
+		{
+			if (first) Toast(team.Def.Icon, $"{team.Def.Name}{(team.Step == 2 ? " doubled" : "")}! {team.Def.Says(team.Step)}");
+		}
+
+		void OnPlaceLevel(PlaceDef place) => Toast(place.Icon, $"{place.Name} is level {places.Level(place)}. {PlacesSheet.Gift(place, places.Level(place))}");
+		void OnPlaceGoal(PlaceDef place, PlaceGoal goal, Reward reward) => Toast("trophy", $"{goal.Title}: {Ui.RewardText(reward)}");
 		void OnLevelled(GemInstance gem) => Mark(Dirty.Gems);
 		void OnFrozen(bool frozen) => Mark(Dirty.Run);
 		void OnStage(int stage) => Mark(Dirty.Run | Dirty.Picks);
@@ -372,6 +439,7 @@ namespace GemTD.UI
 		{
 			Mark(Dirty.Gems);
 			if (reason == GrantReason.Trophy) wonZone = true;
+			if (reason == GrantReason.Woven && gem != null) Toast("machine_loom", $"The Loom wove a gem: {gem.Def.Name}");
 			if (Game.Inventory != null && Game.Inventory.Overflow.Count > 0 && gem != null && Contains(Game.Inventory.Overflow, gem)) Toast("storage", $"Storage is full. {gem.Def.Name} waits for room");
 		}
 
@@ -527,6 +595,14 @@ namespace GemTD.UI
 			return moved;
 		}
 
+		/// <summary>Sends a gem to the place next door, where none stands, and says which.</summary>
+		public void MindNextDoor()
+		{
+			GemInstance sent = Game.Board?.MindNextDoor();
+			Toast("map", sent != null ? $"{sent.Def.Name} now stands in {Game.Places?.Here?.Name ?? "the place next door"}" : "No gem can be spared", true);
+			Mark(Dirty.Board | Dirty.Places);
+		}
+
 		/// <summary>News waits its turn; an answer to what the player just did (now) takes the oldest one's place.</summary>
 		public void Toast(string icon, string text, bool now = false)
 		{
@@ -585,6 +661,8 @@ namespace GemTD.UI
 				case KeyCode.E: Toggle("forges", ForgesSheet.Start); break;
 				case KeyCode.T: Toggle("menu", () => new TravelSheet()); break;
 				case KeyCode.C: Toggle("menu", () => new CollectionSheet()); break;
+				case KeyCode.N: if (PlacesSheet.AreOpen) Toggle("menu", () => new PlacesSheet()); break;
+				case KeyCode.M: if (Game.Teams != null) Toggle("menu", () => new TeamsSheet()); break;
 				case KeyCode.B: Toggle("menu", () => new BestiarySheet()); break;
 				case KeyCode.Q: Toggle("goals", () => new GoalsSheet()); break;
 				default: return;

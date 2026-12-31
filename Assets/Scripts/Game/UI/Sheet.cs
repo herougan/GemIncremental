@@ -8,7 +8,7 @@ namespace GemTD.UI
 	[Flags]
 	public enum Dirty
 	{
-		None = 0, Money = 1, Gems = 2, Board = 4, Run = 8, Picks = 16, Forges = 32, Quests = 64, Achievements = 128, Daily = 256, Compendium = 512, Prefs = 1024,
+		None = 0, Money = 1, Gems = 2, Board = 4, Run = 8, Picks = 16, Forges = 32, Quests = 64, Achievements = 128, Daily = 256, Compendium = 512, Prefs = 1024, Places = 2048,
 		All = ~0,
 	}
 

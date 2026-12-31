@@ -421,6 +421,49 @@ static class GemsCombatTest
 		T("twin: a second attack along with the first", Hits(With("twin", 1, 0), 2).Count == 2 && GemsRig.Seconds < 0.8);
 		T("devour: a bite of what's left, within reason", Same(Hits(With("devour", 0.01, 3), 2), 1, 3) && Near(Hits(With("devour", 0.0001, 3), 2)[1], 1, 0.01));
 
+		T("opener: harder until a fifth of its health is gone", Same(Hits(With("opener", 2, 0), 1), 2) && Same(Hits(With("opener", 2, 0), 1, 0.79), 1));
+		T("duel: more against one alone", Same(Hits(With("duel", 0.5, 0), 1), 1.5) && Same(Hits(With("duel", 0.5, 0), 1, setUp: () => GemsRig.Dummy(1, 1, 10000)), 1));
+		var rolls = Hits(With("gamble", 3, 0), 60);
+		T("gamble: anything from feeble to its best, and about the middle on average", rolls.Min() is > 0.39 and < 0.9 && rolls.Max() is > 2.4 and < 3.01 && Near(rolls.Average(), 1.7, 0.2), $"{rolls.Min():0.0} {rolls.Average():0.0} {rolls.Max():0.0}");
+		T("patience: strength builds up while it waits", Same(Hits(With("patience", 1, 3, d => d.AttacksPerSecond = 0.5), 2).Skip(1).ToList(), 3) && Same(Hits(With("patience", 1, 1, d => d.AttacksPerSecond = 0.5), 2).Skip(1).ToList(), 2));
+
+		int Shots(string special, double seconds)
+		{
+			GemsRig.Clear();
+			GemsRig.Dummy(2, 0, 1e6);
+			GemInstance gem = GemsRig.Gem(With(special, 0.1, 10, d => d.AttacksPerSecond = 1), 0, 0);
+			GemsRig.Run(seconds);
+			return (int)Math.Round(GemsRig.DealtBy(gem));
+		}
+		T("windup: faster with every shot in a row", Shots("windup", 10) >= Shots(null, 10) + 4, $"{Shots("windup", 10)} against {Shots(null, 10)}");
+
+		GemsRig.Clear();
+		Monster soft = GemsRig.Dummy(2, 0, 0.25, ahead: 1), next = GemsRig.Dummy(3, 0, 1000, ahead: 9), off = GemsRig.Dummy(2, 4, 1000, ahead: 9);
+		GemsRig.Gem(With("overkill", 2, 0), 0, 0);
+		GemsRig.Run(0.9);
+		T("overkill: what's left over jumps to the next one, twice over", soft.HasLeftField && Near(Lost(next), 1.5) && Lost(off) == 0, $"{Lost(next)}");
+
+		GemsRig.Clear();
+		Monster charged = GemsRig.Dummy(2, 0, 1000, ahead: 1), beside = GemsRig.Dummy(2.8f, 0, 1000, ahead: 9);
+		GemsRig.Gem(With("bomb", 1.5, 2, d => d.AttacksPerSecond = 1), 0, 0);
+		GemsRig.Run(2.6);
+		double early = Lost(beside);
+		GemsRig.Run(0.8);
+		T("bomb: goes off two seconds later, once, over everything near", early == 0 && Near(Lost(beside), 1.5), $"{early} {Lost(beside)}");
+
+		double Among(string special, params E[] around)
+		{
+			GemsRig.Clear();
+			GemsRig.Dummy(2, 0, 10000);
+			(float x, float z)[] beside4 = { (-1, 0), (0, 1), (0, -1), (-1, 1), (-1, -1) };
+			for (int k = 0; k < around.Length; k++) { E its = around[k]; GemsRig.Gem(Def(AttackShape.Support, d => { d.Element = its; d.Auras.Add(new GemAura { Stat = StatType.Range, Value = 0.01, Radius = 0.1 }); }), beside4[k].x, beside4[k].z); }
+			GemInstance gem = GemsRig.Gem(With(special, 0.5, 3, d => d.Element = E.Fire), 0, 0);
+			GemsRig.Run(0.9);
+			return GemsRig.DealtBy(gem);
+		}
+		T("kin: more for each touching gem of its element, up to its limit", Near(Among("kin", E.Fire, E.Fire, E.Ice), 2) && Near(Among("kin", E.Fire, E.Fire, E.Fire, E.Fire), 2.5), $"{Among("kin", E.Fire, E.Fire, E.Ice)}");
+		T("mosaic: more for each different element beside it", Near(Among("mosaic", E.Fire, E.Fire, E.Ice), 2) && Near(Among("mosaic", E.Fire, E.Dark, E.Ice, E.Water), 2.5), $"{Among("mosaic", E.Fire, E.Fire, E.Ice)}");
+
 		double Afflicted(string special, StatusType status)
 		{
 			GemsRig.Clear();

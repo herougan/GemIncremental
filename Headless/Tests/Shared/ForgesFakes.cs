@@ -6,7 +6,7 @@ namespace ForgesTests
 {
 	class FakeWallet : IWallet
 	{
-		readonly Dictionary<CurrencyKind, ddouble> have = new() { [CurrencyKind.Gold] = 0, [CurrencyKind.Dust] = 0, [CurrencyKind.Prism] = 0, [CurrencyKind.Crystal] = 0, [CurrencyKind.Mile] = 0, [CurrencyKind.Spark] = 0, [CurrencyKind.Star] = 0 };
+		readonly Dictionary<CurrencyKind, ddouble> have = new() { [CurrencyKind.Gold] = 0, [CurrencyKind.Dust] = 0, [CurrencyKind.Prism] = 0, [CurrencyKind.Crystal] = 0, [CurrencyKind.Mile] = 0, [CurrencyKind.Spark] = 0, [CurrencyKind.Star] = 0, [CurrencyKind.Valor] = 0, [CurrencyKind.Essence] = 0, [CurrencyKind.Light] = 0 };
 		public ddouble Get(CurrencyKind kind) => have[kind];
 		public void Set(CurrencyKind kind, ddouble amount) => have[kind] = amount;
 		public bool CanAfford(CurrencyKind kind, ddouble amount) => Big.AtLeast(have[kind], amount);
@@ -73,8 +73,10 @@ namespace ForgesTests
 		public readonly ForgeSet Set; public DateTime Now = new(2027, 1, 1, 12, 0, 0, DateTimeKind.Utc);
 		static readonly List<GemDef> gems = new();
 
-		public Bench(bool rich = true, int best = 5000)
+		/// <summary>The star chart gives every found gem's element something, so only its own test has it shine.</summary>
+		public Bench(bool rich = true, int best = 5000, bool stars = false)
 		{
+			Balance.StarLight = stars ? 0.03 : 0;
 			World.All.Clear(); World.Doomed.Clear();
 			Game.Reset();
 			UseRoster();

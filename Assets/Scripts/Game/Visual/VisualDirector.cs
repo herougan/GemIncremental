@@ -215,6 +215,7 @@ namespace GemTD
 			Shake.Tick(dt);
 
 			ShowPaths(run, stopped);
+			ShowTeams();
 			// Without a game in this scene, its sky and light are somebody else's.
 			if (run?.Zone != null) Follow(run.Zone.Id);
 			Mood.Tick(dt, stopped);
@@ -235,6 +236,17 @@ namespace GemTD
 				Marks.ShowSky(board.SkyRoads);
 			}
 			else Marks.HidePaths();
+		}
+
+		IReadOnlyList<Team> teams;
+
+		/// <summary>The list is a new one whenever anybody moved.</summary>
+		void ShowTeams()
+		{
+			IReadOnlyList<Team> live = board == null ? null : Game.Teams?.Live;
+			if (ReferenceEquals(live, teams)) return;
+			teams = live;
+			Marks.ShowTeams(board, live ?? System.Array.Empty<Team>());
 		}
 
 		void Follow(string id)

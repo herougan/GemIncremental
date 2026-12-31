@@ -206,6 +206,33 @@ def _(p):
     p.fill(disc(20.4, 8.2, 2)); p.half(disc(3.9, 8, 1.7))
 
 
+@icon('machine_bell')
+def _(p):
+    p.fill('M12 2.600C16.600 2.600 18.300 6 18.500 10C18.700 14 19.600 15.600 21.300 17.400H2.700C4.400 15.600 5.300 14 5.500 10C5.700 6 7.400 2.600 12 2.600Z')
+    p.half(disc(12, 20, 2.5)); p.fill(disc(12, 2.4, 1.5))
+    p.cutline(arc(12, 10.5, 3.6, 200, 60), 1.4)
+
+
+@icon('machine_box')
+def _(p):
+    # a box with its lid up, a crank, and a note coming out
+    p.fill(box(3, 14, 15.600, 8, 1.2)); p.line('M18.600 18H21.600V14.600', 1.7); p.fill(disc(21.6, 13.6, 1.5))
+    p.half(box(5.4, 16.4, 10.800, 3.200, .5), .0)
+    p.line('M9.400 10.400V3.400L16 1.900V8.900', 1.9); p.fill(disc(7.8, 10.4, 2.4)); p.fill(disc(14.4, 8.9, 2.4))
+
+
+@icon('machine_loom')
+def _(p):
+    # threads hanging from the beam, half of them cloth already, and the shuttle going across
+    p.fill(box(1.800, 1.800, 20.400, 3.200, .8))
+    for i in range(5): p.line(f'M{4.6 + 3.7 * i:.1f} 4V13', 1.300)
+    p.fill(box(3.6, 16.200, 16.800, 6, .5))
+    for x in (7.4, 12, 16.6): p.cutline(f'M{x} 16V22.400', .9)
+    p.cutline('M3 19.200H21', .9)
+    shuttle = move('M1.500 12C6 7.600 18 7.600 22.500 12C18 16.400 6 16.400 1.500 12Z', turn=-14, about=(12, 12), dy=-.6)
+    p.cut(shuttle); p.fill(move('M3 12C7 8.900 17 8.900 21 12C17 15.100 7 15.100 3 12Z', turn=-14, about=(12, 12), dy=-.6)); p.cut(move(box(9, 11.1, 6, 1.800, .9), turn=-14, about=(12, 12), dy=-.6))
+
+
 # ------------------------------------------------------------ elements
 
 @icon('element_fire')
@@ -447,6 +474,46 @@ def _(p):
     p.fill('M12 2L21.800 7.800V9.600H2.200V7.800Z'); p.cut(poly([(12, 4.3), (13.7, 6.6), (12, 8.4), (10.3, 6.6)]))
     for x in (3.6, 17.6): p.fill(box(x, 11.6, 2.8, 6.4), .2)
     p.half(poly([(12, 11.1), (14.6, 13.8), (13.6, 18), (10.4, 18), (9.4, 13.8)]), .3); p.fill(box(2.4, 19.8, 19.2, 1.9), .4)
+
+
+@icon('forge_champion')
+def _(p):
+    p.fill(move(CROWN, 0, -6.4, .62), .3); gem_side(p, 0, 4.6, .72)
+
+
+@icon('forge_starchart')
+def _(p):
+    pts = [(4.2, 17.6), (8.2, 10.4), (13.6, 13.2), (19.6, 5.4)]
+    p.line('M4.200 17.600L8.200 10.400L13.600 13.200L19.600 5.400', 1.3, TONE)
+    for (x, y), r in zip(pts, (3.1, 3.7, 3.3, 4.4)): p.over(spark(x, y, r, .4), .7, .1)
+    p.fill(disc(17.8, 18.4, 1.2), 0); p.fill(disc(4.6, 5, 1.), 0)
+
+
+@icon('forge_crucible')
+def _(p):
+    p.fill('M3.400 9.600H20.600L18 19.200C17.700 20.500 16.700 21.300 15.400 21.300H8.600C7.300 21.300 6.300 20.500 6 19.200Z', .4); p.half(box(2.2, 6.9, 19.6, 2.4), 0)
+    p.over(move(DROP, 0, -6.6, .46), .9, .2); p.cutline('M7.600 12.400L8.700 17.800', 1.3)
+
+
+@icon('forge_dawn')
+def _(p):
+    p.fill('M5.200 16.200A6.800 6.800 0 0 1 18.800 16.200Z', .2); p.fill(box(1.8, 18, 20.4, 2.2), .4)
+    p.line('M12 6.400V2.600M5.100 9.200L2.500 6.600M18.900 9.200L21.500 6.600', 2.3)
+
+
+@icon('valor')
+def _(p):
+    p.half('M7.600 1.800H11.200L13.600 9.200H10Z', 0); p.half('M16.400 1.800H12.800L10.400 9.200H14Z', 0); p.fill(disc(12, 15.2, 6.8)); p.cut(star(5, 12, 15.4, 4.2, 1.9))
+
+
+@icon('essence')
+def _(p): p.fill(DROP); p.cut(spark(12, 14.8, 4.3, .34))
+
+
+@icon('dawnlight')
+def _(p):
+    p.fill(disc(12, 12, 4.7))
+    for i in range(8): p.fill(poly([(12 + r * math.sin(math.radians(45 * i + a)), 12 - r * math.cos(math.radians(45 * i + a))) for r, a in ((6.4, -13), (10.6 if i % 2 == 0 else 9., 0), (6.4, 13))]), .3)
 
 
 # ------------------------------------------------------------ numbers on a gem

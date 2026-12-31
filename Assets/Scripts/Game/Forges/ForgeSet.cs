@@ -27,6 +27,10 @@ namespace GemTD
 		public readonly ResearchLab Research = new();
 		public readonly Sanctum Sanctum = new();
 		public readonly Works Works = new();
+		public readonly Champion Champion = new();
+		public readonly StarChart StarChart = new();
+		public readonly Crucible Crucible = new();
+		public readonly Dawn Dawn = new();
 
 		/// <summary>In the order a menu should list them.</summary>
 		public IReadOnlyList<Forge> All { get; }
@@ -35,7 +39,7 @@ namespace GemTD
 		IInventory inventory;
 		ISaveSystem save;
 
-		public ForgeSet() => All = new Forge[] { Foundry, Attunement, Architect, GemCutter, Treasury, Runeforge, Research, Sanctum, Works };
+		public ForgeSet() => All = new Forge[] { Foundry, Attunement, Architect, GemCutter, Treasury, Runeforge, Research, Sanctum, Works, Champion, StarChart, Crucible, Dawn };
 
 		public void Install()
 		{

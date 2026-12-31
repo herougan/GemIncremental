@@ -13,7 +13,7 @@ folder_, names = sys.argv[1], sys.argv[2:]
 for n in names:
     f=json.load(open(f"{folder_}/film_{n}.json")); need={}
     for p in f["pieces"]:
-        for folder in (["garden"] if p[6] else [])+[f["zone"],"common","garden"]:
+        for folder in ([f.get("place") or "garden"] if p[6] else [])+[f["zone"],"common",f.get("place") or "garden"]:
             if os.path.exists(f"{A}Env/{folder}/{p[0]}.fbx"): need[f"{folder}/{p[0]}"]=f"Env/{folder}/{p[0]}"; break
         else: print("missing",p)
     for g in f["gems"]: need["gem/"+g["id"]]="Gems/"+g["id"]

@@ -158,7 +158,7 @@ namespace GemTD
 				case Unit.Hours: return $"{value:0.#} h";
 				default:
 					double percent = value * 100;
-					return percent < 100000 ? $"{percent.ToString(percent < 10 ? "0.##" : percent < 100 ? "0.#" : "#,##0")}%" : $"{((ddouble)percent).PrettyPrint()}%";
+					return percent < 1000000 ? $"{percent.ToString(percent < 10 ? "0.##" : percent < 100 ? "0.#" : "#,##0")}%" : $"{((ddouble)percent).PrettyPrint()}%";
 			}
 		}
 	}

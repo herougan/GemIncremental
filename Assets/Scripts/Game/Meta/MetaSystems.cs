@@ -19,6 +19,7 @@ namespace GemTD
 		static Quests quests;
 		static Achievements achievements;
 		static Compendium compendium;
+		static Errands errands;
 
 		/// <summary>Fills Game's meta slots. The folder is only given by tests.</summary>
 		public static void Install(string folder = null)
@@ -35,6 +36,7 @@ namespace GemTD
 			Game.Daily = daily;
 			Game.Achievements = achievements = new Achievements(Tally);
 			Game.Quests = quests = new Quests(Calendar, Tally);
+			Game.Errands = errands = new Errands(Calendar, Tally);
 			bounties = new Bounties(wallet);
 
 			Tally.Listen(); // First, so whoever else hears of an event finds it already counted.
@@ -42,7 +44,7 @@ namespace GemTD
 			save.Listen();
 			wallet.Earned += _ => Tally.Best("gold_earned", (double)wallet.GoldEarned);
 
-			foreach (ISaveable part in new ISaveable[] { Calendar, Tally, wallet, bounties, offline, daily, achievements, quests }) save.Register(part);
+			foreach (ISaveable part in new ISaveable[] { Calendar, Tally, wallet, bounties, offline, daily, achievements, quests, errands }) save.Register(part);
 		}
 
 		/// <summary>A few times a second, frozen or not: none of this is part of the simulation.</summary>
@@ -53,6 +55,7 @@ namespace GemTD
 			Game.Works?.Minutes(seconds / 60);
 			Tally.Look();
 			quests.Tick();
+			errands.Tick();
 			achievements.Tick();
 			compendium.Tick();
 			save.Tick(seconds);

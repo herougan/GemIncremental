@@ -7,7 +7,7 @@ using Util.Maths;
 
 namespace GemTD.UI
 {
-	/// <summary>The nine forges, with what each has for the player right now.</summary>
+	/// <summary>The forges that are open, with what each has for the player right now, and the one that opens next.</summary>
 	public class ForgesSheet : Sheet
 	{
 		protected override string Title => "Forges";
@@ -20,22 +20,29 @@ namespace GemTD.UI
 			ForgeId.Research when Game.Research != null => new ResearchSheet(),
 			ForgeId.GemCutter when Game.GemCutter != null => new CutterSheet(),
 			ForgeId.Works when Game.Works != null => new WorksSheet(),
+			ForgeId.Champion when Game.Champion != null => new ChampionSheet(),
+			ForgeId.StarChart when Game.StarChart != null => new StarChartSheet(),
+			ForgeId.Crucible when Game.Crucible != null => new CrucibleSheet(),
+			ForgeId.Dawn when Game.Dawn != null => new DawnSheet(),
 			_ => new ForgeSheet(id),
 		};
 
-		public static bool AreLit => Game.Forges.Count > 0 && (Game.Run?.BestRound ?? 0) >= 1;
+		public static bool AreLit => (Game.Run?.BestRound ?? 0) >= 1 && Game.Forges.Values.Any(f => f.IsOpen);
+		static IEnumerable<IForge> Open => Game.Forges.Values.Where(f => f.IsOpen).OrderBy(f => f.OpensAt).ThenBy(f => f.Id);
+		/// <summary>The one to look forward to; null once all are open.</summary>
+		public static IForge Next => Game.Forges.Values.Where(f => !f.IsOpen).OrderBy(f => f.OpensAt).FirstOrDefault();
 
 		static ForgeId last = ForgeId.Foundry;
 		/// <summary>Where the forges begin: on a computer all of them are a click apart, so it's the one seen last.</summary>
-		public static Sheet Start() => Owner != null && Owner.Desk && Game.Forges.ContainsKey(last) ? For(last) : new ForgesSheet();
+		public static Sheet Start() => Owner != null && Owner.Desk && Game.Forges.TryGetValue(last, out IForge forge) && forge.IsOpen ? For(last) : new ForgesSheet();
 
-		/// <summary>All nine in a row, the open one lit, a dot on each that's worth a visit.</summary>
+		/// <summary>All open ones in a row, the open one lit, a dot on each that's worth a visit.</summary>
 		public static VisualElement Row(ForgeId open, List<Action> dots)
 		{
 			last = open;
 			dots.Clear();
 			VisualElement row = Ui.Box("strip");
-			foreach (IForge forge in Game.Forges.Values.OrderBy(f => f.Id))
+			foreach (IForge forge in Open)
 			{
 				VisualElement dot = Ui.Box("strip__dot");
 				row.Add(Ui.Tap(forge.Id == open ? "strip__item strip__item--on" : "strip__item", () => { if (forge.Id != open) Owner.Open(For(forge.Id)); }, Ui.Icon(Look.Icon(forge.Id), "icon--lg"), dot)
@@ -44,6 +51,8 @@ namespace GemTD.UI
 				Tell();
 				dots.Add(Tell);
 			}
+			if (Next is IForge next) row.Add(Ui.Tap("strip__item strip__item--later", () => Owner.Toast("lock", $"{next.Name} opens at {ForgeSheet.Stage(next.OpensAt)}", true), Ui.Icon("lock"))
+				.Tip(() => (next.Name, $"{next.Tagline}. Opens at {ForgeSheet.Stage(next.OpensAt)}.")));
 			return row;
 		}
 
@@ -53,17 +62,26 @@ namespace GemTD.UI
 		static int InReach(IForge forge) => forge.Nodes.Count(n => Buyable(forge, n));
 
 		/// <summary>Worth a visit: something can be bought, and for research, there's a free place to put it.</summary>
-		public static bool HasWork(IForge forge) => forge is IResearchLab lab ? lab.Running.Count < lab.QueueSlots && InReach(forge) > 0 : InReach(forge) > 0 || Unfitted(forge) != null;
+		public static bool HasWork(IForge forge) => forge.IsOpen && (forge is IResearchLab lab ? lab.Running.Count < lab.QueueSlots && InReach(forge) > 0 : InReach(forge) > 0 || Unfitted(forge) != null || Waits(forge) != null);
+
+		/// <summary>What a late forge asks for before anything can be bought in it.</summary>
+		static string Waits(IForge forge) => forge switch
+		{
+			IChampion { Gem: null } => "Name your champion",
+			IStarChart chart when chart.Followed.Count < chart.Signs => "Follow a constellation",
+			IDawn { CanRise: true } dawn => $"A dawn would bring {Fmt.Num(Math.Floor(dawn.Brings))} light",
+			_ => null,
+		};
 
 		/// <summary>A machine still waiting for its first part.</summary>
 		static Machine Unfitted(IForge forge) => (forge as IWorks)?.Machines.FirstOrDefault(m => m.IsOpen && m.Fitted == null);
 
 		protected override void Fill()
 		{
-			if (Game.Forges.Count == 0) { Add(Ui.Empty("forge", "The forges are cold. Clear a round to light them.")); return; }
+			if (!Game.Forges.Values.Any(f => f.IsOpen)) { Add(Ui.Empty("forge", "The forges are cold. Clear a round to light them.")); return; }
 			tiles.Clear();
 			VisualElement grid = Add(Ui.Box("flow"));
-			foreach (IForge forge in Game.Forges.Values.OrderBy(f => f.Id))
+			foreach (IForge forge in Open)
 			{
 				Label sub = Ui.Text("", "tile__sub"), badge = Ui.Text("", "badge");
 				grid.Add(Ui.Tap("tile", () => Owner.Open(For(forge.Id)), Ui.Block(Look.Icon(forge.Id)), Ui.Text(forge.Name, "tile__name"), sub, badge));
@@ -77,6 +95,7 @@ namespace GemTD.UI
 				Tell();
 				tiles.Add(Tell);
 			}
+			if (Next is IForge next) Add(Ui.Row(Ui.Block(Look.Icon(next.Id)), next.Name, $"{next.Tagline}. Opens at {ForgeSheet.Stage(next.OpensAt)}.", Ui.Icon("lock"), null, "row--asleep"));
 		}
 
 		// Every price of every forge, so once a second and not with every coin. The lab's line has a clock in it too.
@@ -92,6 +111,7 @@ namespace GemTD.UI
 				return "Next one done in " + Fmt.Time(lab.TimeLeft(lab.Running[0]));
 			}
 			if (Unfitted(forge) is Machine bare) return $"{bare.Name} needs a part";
+			if (Waits(forge) is string asks) return asks;
 			if (inReach > 0) return $"{Fmt.Count(inReach, "upgrade", "upgrades")} in reach";
 			// Nothing affordable: name the price to save for, so the visit still tells something.
 			ForgeNode next = forge.Nodes.Where(n => !n.IsMaxed && forge.IsUnlocked(n)).OrderBy(n => (double)MathsLib.Log10(forge.Cost(n))).FirstOrDefault();
@@ -114,7 +134,7 @@ namespace GemTD.UI
 		// On a computer the others are in the row above.
 		protected override Func<Sheet> Back => Owner.Desk ? null : () => new ForgesSheet();
 		public override bool Stays => Back == null;
-		protected override VisualElement Strip() => Game.Forges.Count > 1 ? ForgesSheet.Row(id, dots) : null;
+		protected override VisualElement Strip() => Game.Forges.Values.Count(f => f.IsOpen) > 0 ? ForgesSheet.Row(id, dots) : null;
 		readonly List<Action> dots = new();
 		public override void Second() { if (Owner.Desk) foreach (Action dot in dots) dot(); }
 
@@ -124,14 +144,14 @@ namespace GemTD.UI
 
 		protected override void Fill()
 		{
-			if (Forge == null) { Missing(); return; }
+			if (Forge == null || !Forge.IsOpen) { Missing(); return; }
 			if (id == ForgeId.Architect) Slots();
 			Tools.Add(Ui.Seg(new[] { "x1", "x10", "Max" }, step, i => { step = i; Refresh(Dirty.Money); }));
 			if (!string.IsNullOrEmpty(Forge.Tagline)) Add(Ui.Text(Forge.Tagline + ".", "row__sub mb8"));
 			Nodes(Forge.Nodes);
 		}
 
-		protected void Missing() => Add(Ui.Empty("forge", "This forge isn't open yet.", "Forges", () => Owner.Open(new ForgesSheet())));
+		protected void Missing() => Add(Ui.Empty("forge", Forge == null || Forge.OpensAt == 0 ? "This forge isn't open yet." : $"{Forge.Name} opens at {Stage(Forge.OpensAt)}.", "Forges", () => Owner.Open(new ForgesSheet())));
 
 		protected void Nodes(IEnumerable<ForgeNode> nodes)
 		{
@@ -180,7 +200,7 @@ namespace GemTD.UI
 	/// <summary>Mastery of one gem type: a bench with the chosen one, the types to choose from, then the general nodes.</summary>
 	public class CutterSheet : ForgeSheet
 	{
-		static readonly ElementType[] Elements = { ElementType.None, ElementType.Fire, ElementType.Ice, ElementType.Nature, ElementType.Electric, ElementType.Dark };
+		static readonly ElementType[] Elements = { ElementType.None, ElementType.Fire, ElementType.Ice, ElementType.Nature, ElementType.Electric, ElementType.Dark, ElementType.Light, ElementType.Earth, ElementType.Water, ElementType.Metal, ElementType.Poison, ElementType.Gold };
 		string chosen;
 		int element;
 
@@ -191,12 +211,12 @@ namespace GemTD.UI
 		protected override void Fill()
 		{
 			IGemCutter cutter = Game.GemCutter;
-			if (cutter == null) { Missing(); return; }
+			if (cutter == null || !cutter.IsOpen) { Missing(); return; }
 			IReadOnlyList<ForgeNode> types = cutter.Find(null, Elements[element]);
 			chosen ??= types.FirstOrDefault()?.Id;
 			if (chosen != null && GemLibrary.TryGet(chosen, out GemDef def)) Add(Bench(cutter, def));
 			Add(Ui.Section("Gem types you've found"));
-			Add(Ui.Seg(new[] { "All", "Fire", "Ice", "Nature", "Electric", "Dark" }, element, i => { element = i; Rebuild(); })).With("mb8");
+			Add(Ui.Box("strip mb8", Elements.Select((e, i) => (VisualElement)Ui.Tap(i == element ? "strip__item strip__item--on" : "strip__item", () => { element = i; Rebuild(); }, Ui.Icon(i == 0 ? "gem" : Look.Icon(e))).Tip(() => (i == 0 ? "All" : e.ToString(), ""))).ToArray()));
 			if (types.Count == 0) Add(Ui.Text("None of these yet.", "row__sub mb8"));
 			VisualElement grid = Add(Ui.Box("flow"));
 			foreach (ForgeNode node in types)
@@ -266,7 +286,7 @@ namespace GemTD.UI
 		protected override void Fill()
 		{
 			clocks.Clear();
-			if (Lab == null) { Missing(); return; }
+			if (Lab == null || !Lab.IsOpen) { Missing(); return; }
 			running = Lab.Running.Count;
 			foreach (ResearchProject project in Lab.Running) Add(Under(project));
 			for (int i = running; i < Lab.QueueSlots; i++) Add(Ui.Row(Ui.Block("forge_research"), i < Lab.Desks ? "A desk is free" : "Room to line one up", "Start a project below", null, null, "row--asleep"));
@@ -332,19 +352,25 @@ namespace GemTD.UI
 
 		static IWorks Hall => Game.Works;
 		static int Standing => Hall.Machines.Count(m => m.IsOpen);
+		/// <summary>With more machines than this they're picked from a grid, or the one that's open would be lost in a long list.</summary>
+		const int Listed = 4;
+
+		/// <summary>The hall with this machine opened up.</summary>
+		public static Sheet At(MachineId machine) { open = machine; return ForgesSheet.For(ForgeId.Works); }
 
 		protected override void Fill()
 		{
 			dials.Clear();
-			if (Hall == null) { Missing(); return; }
+			if (Hall == null || !Hall.IsOpen) { Missing(); return; }
 			standing = Standing;
 			if (standing == 0) { Add(Ui.Empty("forge_works", $"An empty hall, for now. The first machine arrives at {Stage(Hall.Machines[0].UnlockRound)}.")); return; }
 			if (!Hall.Machines.First(m => m.Id == open).IsOpen) open = Hall.Machines[0].Id;
 			Tools.Add(Ui.Seg(new[] { "x1", "x10", "Max" }, step, i => { step = i; Refresh(Dirty.Money); }));
 			Purse();
+			if (standing > Listed) Add(Ui.Box("hall", Hall.Machines.Where(m => m.IsOpen).Select(Choice).ToArray()));
 			foreach (Machine machine in Hall.Machines)
 			{
-				if (!machine.IsOpen) continue;
+				if (!machine.IsOpen || (standing > Listed && machine.Id != open)) continue;
 				Add(Face(machine));
 				if (machine.Id != open) continue;
 				Parts(machine);
@@ -368,6 +394,24 @@ namespace GemTD.UI
 			if (line.childCount > 0) Add(line);
 		}
 
+		/// <summary>A machine in the grid: its picture, how often it has gone round and how far round it is.</summary>
+		VisualElement Choice(Machine machine)
+		{
+			Label loops = Ui.Text("", "part__value part__value--fill");
+			VisualElement meter = Ui.Meter(0, true), bare = Ui.Box("strip__dot");
+			void Tell()
+			{
+				loops.Say(machine.Loops > 0 ? "x" + Fmt.Num(machine.Loops) : "New");
+				Ui.SetMeter(meter[0], machine.PerMinute > machine.Size() * 60 ? 1 : machine.Fraction);
+				bare.Show(machine.Fitted == null);
+			}
+			Tell();
+			dials.Add(Tell);
+			Keep(Tell);
+			return Ui.Box("hall__slot", Ui.Tap(machine.Id == open ? "hall__machine hall__machine--on" : "hall__machine", () => { if (open == machine.Id) return; open = machine.Id; Rebuild(); },
+				Ui.Box("line", Ui.Icon(machine.Icon), loops), Ui.Box("mt4", meter), bare).Tip(() => (machine.Name, "Counts " + machine.Counts + ".")));
+		}
+
 		VisualElement Face(Machine machine)
 		{
 			Label count = Ui.Text("", "row__sub"), brings = Ui.Text("", "row__next"), loops = Ui.Text("", "level");
@@ -382,6 +426,7 @@ namespace GemTD.UI
 				loops.Say(machine.Loops > 0 ? $"{Fmt.Num(machine.Loops)} {(machine.Loops == 1 ? "loop" : "loops")}" : "New");
 				if (machine.Id == MachineId.Dial && Hall is Works hall)
 					count.Say(count.text + (hall.Moonlight >= 1 ? $", x{1 + Balance.DialPlaying:0} while you play for the next {Fmt.Num(Math.Floor(hall.Moonlight))}" : ", at its own pace until it has rested"));
+				if (machine.Id == MachineId.Box && Hall is Works box) count.Say(count.text + $", {Fmt.Count(box.CleanRun, "clean round", "clean rounds")} in a row");
 				brings.Say(Brings(machine));
 			}
 			Tell();
@@ -402,7 +447,7 @@ namespace GemTD.UI
 				void Tell()
 				{
 					double times = Hall.Worth(fitting);
-					worth.Say(fitting.Does != null ? "" : double.IsNaN(times) ? "Not seen yet" : $"x{times:0.00} now");
+					worth.Say(machine.Id == MachineId.Bell && Hall is Works hall ? $"{Fmt.Num(hall.TurnsFor(fitting.Rings))} more a ring" : fitting.Does != null ? "" : double.IsNaN(times) ? "Not seen yet" : $"x{times:0.00} now");
 				}
 				Tell();
 				dials.Add(Tell);
@@ -422,6 +467,12 @@ namespace GemTD.UI
 		{
 			if (machine.Product is CurrencyKind kind) { ddouble yield = machine.Yield(); return $"Each loop: {Fmt.Num(yield)} {Look.Name(kind, yield == 1)}"; }
 			if (machine.Id == MachineId.Dial && Hall is Works hall) return $"Each loop: +{Fmt.Percent(hall.MoonGift)} attack, for good. Now x{Fmt.Num(hall.MoonPower)}";
+			if (Hall is Works late)
+			{
+				if (machine.Id == MachineId.Bell) return $"Each ring: {late[late.Rung].Name} goes round {Fmt.Num(late.RingTurns)} more";
+				if (machine.Id == MachineId.Box) return $"All machines make {Fmt.Percent(late.BoxGift)} more. {Fmt.Percent(late.BoxNext)} at {Fmt.Num(Math.Pow(2, Math.Floor(Math.Log(1 + machine.Loops, 2)) + 1) - 1)} loops";
+				if (machine.Id == MachineId.Loom) return machine.Fitted?.Id == "loom_dust" ? $"Each loop: {Rewards.DustRounds(Balance.LoomDust).Text}" : $"Each loop: {Rewards.FittingGem().Text.Replace("A tier", "a tier")}";
+			}
 			return Hall.Machines[(int)MachineId.Press].IsOpen ? "Each loop drives the Crystal Press" : $"The Crystal Press will run on its loops, from {Stage(Balance.PressRound)}";
 		}
 
@@ -458,7 +509,7 @@ namespace GemTD.UI
 
 		protected override void Fill()
 		{
-			if (Smith == null) { Missing(); return; }
+			if (Smith == null || !Smith.IsOpen) { Missing(); return; }
 			if (gem == null) Tools.Add(Ui.Seg(new[] { "Runes", "Upgrades" }, view, i => { view = i; Rebuild(); }));
 			if (view == 1) { Nodes(Smith.Nodes); return; }
 

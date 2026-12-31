@@ -9,7 +9,7 @@ using Util.Maths;
 
 namespace GemTD
 {
-	public enum MachineId { Crushinator, Press, Wheel, Bench, Dial, Orrery }
+	public enum MachineId { Crushinator, Press, Wheel, Bench, Dial, Orrery, Bell, Box, Loom }
 
 	/// <summary>One machine of the hall: it counts something, and each time the count is full it goes round once.</summary>
 	public class Machine
@@ -50,6 +50,7 @@ namespace GemTD
 	/// </summary>
 	public class Works : Player.Forge, IWorks
 	{
+		static readonly int Kinds = Enum.GetValues(typeof(MachineId)).Length;
 		readonly List<Machine> machines = new();
 		public IReadOnlyList<Machine> Machines => machines;
 		public Machine this[MachineId id] => machines[(int)id];
@@ -64,7 +65,7 @@ namespace GemTD
 				machines.Add(new Machine
 				{
 					Id = id, Name = name, Counts = counts, Description = description, Icon = "machine_" + id.ToString().ToLowerInvariant(), UnlockRound = round, Product = product,
-					Size = () => Math.Max(1, size()), Yield = () => product == null ? 0 : Balance.YieldScale(BestRound) * (ddouble)((1 + more()) * (1 + Value("star_all")) * (this[id].Fitted?.More?.Invoke() ?? 1)),
+					Size = () => Math.Max(1, size()), Yield = () => product == null ? 0 : Balance.YieldScale(BestRound) * (ddouble)((1 + more()) * (1 + Value("star_all")) * (1 + Places.Gift(PlaceTable.Clockworks)) * (1 + BoxGift) * (this[id].Fitted?.More?.Invoke() ?? 1)),
 				});
 			}
 			Add(MachineId.Crushinator, "The Slime Crushinator", "kills", "Everything you defeat goes in the vat. When it's full, it goes round.", Balance.CrushRound, null,
@@ -79,6 +80,13 @@ namespace GemTD
 				() => Balance.DialLoop / (1 + Value("dial_speed")), () => 0);
 			Add(MachineId.Orrery, "The Orrery", "loops of any machine", "Every turn of every other machine moves the planets a little.", Balance.OrreryRound, CurrencyKind.Star,
 				() => Balance.OrreryLoop / (1 + Value("orrery_size")), () => Value("star_yield"));
+			// The late ones make no money of their own. Each does something else no other does.
+			Add(MachineId.Bell, "The Echo Bell", "critical hits", $"Every critical hit makes it hum. When it rings, one other machine answers: it goes round as often as in half a minute of play.", Balance.BellRound, null,
+				() => Balance.BellLoop / (1 + Value("bell_size")), () => 0);
+			Add(MachineId.Box, "The Music Box", "notes", $"A round in which nobody reaches your Core plays a note. The next plays two, then three, up to {Balance.BoxRun}, until somebody gets through. Every time its loops double, all machines make more.", Balance.BoxRound, null,
+				() => Balance.BoxLoop / (1 + Value("box_size")), () => 0);
+			Add(MachineId.Loom, "The Loom", "threads", "In every round you clear, each kind of gem that lands a hit spins a thread. When there are enough, it weaves you a gem.", Balance.LoomRound, null,
+				() => Balance.LoomLoop / (1 + Value("loom_size")), () => 0);
 		}
 
 		#region Upgrades
@@ -193,7 +201,52 @@ namespace GemTD
 				Text = "+{0} attack", Stat = StatType.Attack,
 				Price = Price.Grow(5, 1.3), Curve = Curve.Growing(Balance.WorksStep, 10, Balance.WorksJump),
 			},
+			new NodeRow
+			{
+				Id = "bell_size", Name = "Thinner Bronze", Description = "The Bell rings after fewer critical hits.", Currency = CurrencyKind.Dust, UnlockRound = Balance.BellRound, MaxLevel = 40,
+				Text = "+{0} Bell speed",
+				Price = Price.Elites(20, 1.3), Curve = Curve.Linear(0.05),
+			},
+			new NodeRow
+			{
+				Id = "bell_ring", Name = "Heavier Clapper", Description = "Whoever answers the Bell goes round more often.", Currency = CurrencyKind.Star, UnlockRound = Balance.BellRound, MaxLevel = 40,
+				Text = "+{0} turns from every ring",
+				Price = Price.Grow(20, 1.8), Curve = Curve.Linear(0.05),
+			},
+			new NodeRow
+			{
+				Id = "box_size", Name = "Shorter Tune", Description = "The Music Box comes round after fewer notes.", Currency = CurrencyKind.Dust, UnlockRound = Balance.BoxRound, MaxLevel = 40,
+				Text = "+{0} Music Box speed",
+				Price = Price.Elites(20, 1.3), Curve = Curve.Linear(0.1),
+			},
+			new NodeRow
+			{
+				Id = "box_voice", Name = "Second Voice", Description = "Each doubling of its loops is worth more.", Currency = CurrencyKind.Star, UnlockRound = Balance.BoxRound, MaxLevel = 40,
+				Text = "+{0} from every machine per doubling",
+				Price = Price.Grow(20, 1.8), Curve = Curve.Linear(0.01),
+			},
+			new NodeRow
+			{
+				Id = "loom_size", Name = "Quick Shuttle", Description = "The Loom weaves with fewer threads.", Currency = CurrencyKind.Dust, UnlockRound = Balance.LoomRound, MaxLevel = 20,
+				Text = "+{0} Loom speed",
+				Price = Price.Elites(25, 1.5), Curve = Curve.Linear(0.05),
+			},
+			new NodeRow
+			{
+				Id = "loom_thread", Name = "Finer Thread", Description = "What it weaves may turn out a tier better.", Currency = CurrencyKind.Star, UnlockRound = Balance.LoomRound, MaxLevel = 10,
+				Text = "{0} chance of a better gem",
+				Price = Price.Grow(200, 3), Curve = Curve.Linear(0.05),
+			},
 		};
+
+		/// <summary>What the Music Box makes of every machine, and what it will at the next doubling.</summary>
+		public double BoxGift => Doublings(this[MachineId.Box].Loops) * (Balance.BoxGift + Value("box_voice"));
+		public double BoxNext => (Doublings(this[MachineId.Box].Loops) + 1) * (Balance.BoxGift + Value("box_voice"));
+		/// <summary>How often the machine it's tied to goes round when the Bell rings.</summary>
+		public double RingTurns => TurnsFor(Rung);
+		/// <summary>The same if it were tied to this machine.</summary>
+		public double TurnsFor(MachineId machine) => Math.Max(1, Math.Floor(this[machine].PerMinute / Math.Max(1e-9, this[machine].Size()) * Balance.BellMinutes * (1 + Value("bell_ring"))));
+		public MachineId Rung => this[MachineId.Bell].Fitted?.Rings ?? MachineId.Crushinator;
 
 		/// <summary>Whole doublings only: gems are brought up to date when one is reached, not with every loop.</summary>
 		static double Doublings(MachineId id) => Game.Works == null ? 0 : Doublings(Game.Works.Machines[(int)id].Loops);
@@ -215,7 +268,7 @@ namespace GemTD
 		/// <summary>Which machine an upgrade belongs to, by the front of its id.</summary>
 		public static MachineId MachineOf(ForgeNode node) => node.Id.Split('_')[0] switch
 		{
-			"crush" => MachineId.Crushinator, "press" => MachineId.Press, "wheel" => MachineId.Wheel, "bench" => MachineId.Bench, "dial" => MachineId.Dial, _ => MachineId.Orrery,
+			"crush" => MachineId.Crushinator, "press" => MachineId.Press, "wheel" => MachineId.Wheel, "bench" => MachineId.Bench, "dial" => MachineId.Dial, "bell" => MachineId.Bell, "box" => MachineId.Box, "loom" => MachineId.Loom, _ => MachineId.Orrery,
 		};
 
 		#endregion Upgrades
@@ -224,7 +277,7 @@ namespace GemTD
 
 		/// <summary>What each watched fitting would have counted lately, whether it's in or not, and what there was to count. By the same fading window as the pace.</summary>
 		readonly Dictionary<string, double> tried = new();
-		readonly double[] bare = new double[6];
+		readonly double[] bare = new double[Kinds];
 		static readonly string[] watched = Fittings.All.Where(f => f.Watched).Select(f => f.Id).ToArray();
 
 		/// <summary>How many times over a fitting makes its machine work as things are: 1 is no better than nothing. NaN if that can't be said, or not yet.</summary>
@@ -312,6 +365,12 @@ namespace GemTD
 					double turns = machine.Fitted?.Id == "dial_drive" ? loops * 2 : loops;
 					foreach (MachineId other in new[] { MachineId.Crushinator, MachineId.Wheel, MachineId.Bench }) if (this[other].IsOpen) GoRound(this[other], turns);
 					break;
+				case MachineId.Bell:
+					if (this[Rung].IsOpen) GoRound(this[Rung], loops * RingTurns);
+					break;
+				case MachineId.Loom:
+					for (int i = 0; i < Math.Min(loops, 20); i++) Weave(machine.Loops - i);
+					break;
 			}
 			if (machine.Id == MachineId.Orrery || !this[MachineId.Orrery].IsOpen) return;
 			bool inner = machine.Id is MachineId.Crushinator or MachineId.Press;
@@ -319,7 +378,7 @@ namespace GemTD
 		}
 
 		// What came in since the last look, so the pace can be measured. By machine.
-		readonly double[] recent = new double[6];
+		readonly double[] recent = new double[Kinds];
 		double recentSeconds;
 
 		double walkedBefore = MonsterController.TilesWalked, flownBefore = MonsterController.TilesFlown;
@@ -346,11 +405,67 @@ namespace GemTD
 			}
 		}
 
+		void Weave(double number)
+		{
+			string seed = "loom" + number;
+			if (this[MachineId.Loom].Fitted?.Id == "loom_dust") { Rewards.Pay(Rewards.DustRounds(Balance.LoomDust), GrantReason.Woven, seed); return; }
+			Rewards.Pay(Rewards.FittingGem(Seed.Random(seed + "fine").NextDouble() < Value("loom_thread") ? 1 : 0), GrantReason.Woven, seed);
+		}
+
+		/// <summary>Rounds in a row in which nobody reached the Core.</summary>
+		public int CleanRun { get; private set; }
+		int fought = -1;
+		bool leaked;
+		readonly HashSet<GemDef> spinning = new();
+
+		void OnRound(int round)
+		{
+			fought = round;
+			leaked = false;
+			spinning.Clear();
+		}
+
+		void OnLeak(EnemyDef enemy, Vector3 at)
+		{
+			// Several may get through in one round; that's one round spoiled.
+			if (leaked) return;
+			leaked = true;
+			CleanRun = this[MachineId.Box].Fitted?.Id == "box_soft" ? CleanRun / 2 : 0;
+		}
+
+		void OnHit(GemInstance gem, EnemyDef enemy, ddouble amount, bool crit, Vector3 at)
+		{
+			if (gem?.Def != null) spinning.Add(gem.Def);
+			if (!crit || !this[MachineId.Bell].IsOpen) return;
+			recent[(int)MachineId.Bell]++;
+			Feed(MachineId.Bell, 1);
+		}
+
+		void OnCleared(int round)
+		{
+			if (round != fought) return; // It began before the game was opened: nobody saw all of it.
+			fought = -1;
+			if (!leaked)
+			{
+				string part = this[MachineId.Box].Fitted?.Id;
+				CleanRun = Math.Min(CleanRun + 1, part == "box_long" ? Balance.FitLongRun : Balance.BoxRun);
+				Feed(MachineId.Box, CleanRun * (part == "box_finale" && round % Balance.RoundsPerStage == Balance.RoundsPerStage - 1 ? Balance.FitFinale : 1));
+			}
+			Spin(spinning);
+		}
+
+		/// <summary>The threads of one round, from the kinds that did something in it.</summary>
+		public void Spin(IReadOnlyCollection<GemDef> kinds)
+		{
+			string part = this[MachineId.Loom].Fitted?.Id;
+			Feed(MachineId.Loom, kinds.Count + (part == "loom_fine" ? kinds.Count(k => k.Tier >= Balance.FitFineTier) : part == "loom_colour" ? kinds.Select(k => k.Element).Distinct().Count() : 0));
+		}
+
 		void OnKill(EnemyDef enemy, Vector3 at)
 		{
 			double big = enemy.Role == EnemyRole.Boss ? Balance.BossCrush : enemy.Role == EnemyRole.Elite ? Balance.EliteCrush : 0;
 			(bool gate, bool core) = Fittings.Near(at);
-			Count(MachineId.Crushinator, big > 0 ? big * (1 + Value("crush_big")) : 1, true,
+			Count(MachineId.Crushinator, (big > 0 ? big * (1 + Value("crush_big")) : 1) * Places.CountsFor(at), true,
 				("crush_gate", gate ? Balance.FitGate : 1), ("crush_core", core ? Balance.FitCore : 1), ("crush_big", big > 0 ? Balance.FitBig : 1));
 		}
 
@@ -410,7 +525,7 @@ namespace GemTD
 		/// <summary>Time away: the machines go on at the pace they had, for as much of it as the farm is paid for. The Dial needs no one, so it counts every minute.</summary>
 		public void Away(double paidMinutes, double allMinutes)
 		{
-			foreach (MachineId id in new[] { MachineId.Crushinator, MachineId.Wheel }) Feed(id, this[id].PerMinute * paidMinutes);
+			foreach (MachineId id in new[] { MachineId.Crushinator, MachineId.Wheel, MachineId.Bell }) Feed(id, this[id].PerMinute * paidMinutes);
 			Refill(allMinutes);
 			if (allMinutes > 0) Hours(allMinutes, false);
 		}
@@ -419,6 +534,10 @@ namespace GemTD
 		{
 			TickManager.OnTick -= Tick;
 			GameEvents.EnemyKilled -= OnKill;
+			GameEvents.EnemyLeaked -= OnLeak;
+			GameEvents.HitLanded -= OnHit;
+			GameEvents.RoundStarted -= OnRound;
+			GameEvents.RoundCleared -= OnCleared;
 			GameEvents.GemLevelled -= OnLevelled;
 			GameEvents.GemFused -= OnFused;
 			GameEvents.GemGained -= OnGained;
@@ -429,6 +548,10 @@ namespace GemTD
 			looked = false; // Other forges may still be on their way in: the first step looks.
 			TickManager.OnTick += Tick;
 			GameEvents.EnemyKilled += OnKill;
+			GameEvents.EnemyLeaked += OnLeak;
+			GameEvents.HitLanded += OnHit;
+			GameEvents.RoundStarted += OnRound;
+			GameEvents.RoundCleared += OnCleared;
 			GameEvents.GemLevelled += OnLevelled;
 			GameEvents.GemFused += OnFused;
 			GameEvents.GemGained += OnGained;
@@ -444,11 +567,11 @@ namespace GemTD
 		[Serializable]
 		class PartState { public string Id; public double Tried; }
 		[Serializable]
-		class WorksState : ForgeState { public List<MachineState> Machines = new(); public List<PartState> Parts = new(); public double RecentSeconds, Moon, Moonlight = Balance.DialPlayDay; }
+		class WorksState : ForgeState { public List<MachineState> Machines = new(); public List<PartState> Parts = new(); public int CleanRun; public double RecentSeconds, Moon, Moonlight = Balance.DialPlayDay; }
 
 		public override string Save()
 		{
-			WorksState state = WriteLevels(new WorksState { RecentSeconds = recentSeconds, Moon = moon, Moonlight = Moonlight });
+			WorksState state = WriteLevels(new WorksState { CleanRun = CleanRun, RecentSeconds = recentSeconds, Moon = moon, Moonlight = Moonlight });
 			foreach (Machine machine in machines)
 				state.Machines.Add(new MachineState { Id = machine.Id.ToString(), Fitted = machine.Fitted?.Id, Progress = machine.Progress, Loops = machine.Loops, Recent = recent[(int)machine.Id], Bare = bare[(int)machine.Id] });
 			foreach (string part in watched) if (tried.TryGetValue(part, out double had)) state.Parts.Add(new PartState { Id = part, Tried = had });
@@ -464,6 +587,8 @@ namespace GemTD
 			tried.Clear();
 			foreach (PartState part in state.Parts ?? new()) if (part?.Id != null) tried[part.Id] = Sane(part.Tried);
 			moon = Sane(state.Moon);
+			CleanRun = Math.Clamp(state.CleanRun, 0, Balance.FitLongRun);
+			fought = -1;
 			Moonlight = Math.Min(Balance.DialPlayDay, Sane(state.Moonlight));
 			foreach (Machine machine in machines)
 			{

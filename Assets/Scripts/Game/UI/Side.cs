@@ -18,20 +18,24 @@ namespace GemTD.UI
 	{
 		readonly GameUi ui;
 		public readonly VisualElement Root, Purse = Ui.Box("side__purse"), Command = Ui.Box("side__command");
-		readonly VisualElement coming, goals, machines, work;
+		readonly VisualElement coming, next, teams, goals, machines, work;
 
-		const int Coming = 5, Goals = 3, Workers = 5;
+		const int Coming = 5, Goals = 3, Workers = 5, Named = 3, Teamed = 4;
 
 		public Side(GameUi ui)
 		{
 			this.ui = ui;
 			coming = Part("Coming up", "bestiary", () => ui.Open(new BestiarySheet()));
+			next = Part("Next door", "map", () => ui.Open(new PlacesSheet()));
+			teams = Part("Teams", "element", () => ui.Open(new TeamsSheet()));
 			goals = Part("Today", "goals", () => ui.Open(new GoalsSheet()));
 			machines = Part("Machine Hall", "forge_works", () => ui.Open(ForgesSheet.For(ForgeId.Works)));
 			work = Part("Damage this stage", "dps", () => ui.Open(new GemsSheet()));
 			ScrollView body = new ScrollView(ScrollViewMode.Vertical).With("side__body");
 			body.horizontalScrollerVisibility = body.verticalScrollerVisibility = ScrollerVisibility.Hidden;
-			body.Put(coming.parent, goals.parent, machines.parent, work.parent);
+			body.Put(coming.parent, next.parent, teams.parent, goals.parent, machines.parent, work.parent);
+			next.parent.Show(false);
+			teams.parent.Show(false);
 			machines.parent.Show(false);
 			work.parent.Show(false);
 			Root = Ui.Box("side", Purse, body, Command);
@@ -49,6 +53,8 @@ namespace GemTD.UI
 		{
 			if (!ui.Desk) return;
 			if ((what & (Dirty.Run | Dirty.Prefs)) != 0) Next();
+			if ((what & (Dirty.Places | Dirty.Board | Dirty.Prefs)) != 0) Door();
+			if ((what & (Dirty.Board | Dirty.Gems | Dirty.Prefs)) != 0) Together();
 			if ((what & (Dirty.Quests | Dirty.Prefs)) != 0) Today();
 		}
 
@@ -104,21 +110,84 @@ namespace GemTD.UI
 
 		#endregion Who comes
 
+		PlaceDef beside;
+		bool unminded;
+		readonly List<Action> tellDoor = new();
+
+		/// <summary>The place beside the map: how far its level is, and the goal there that's nearest.</summary>
+		void Door()
+		{
+			PlaceDef here = Game.Places?.Here;
+			next.parent.Show(here != null);
+			bool empty = here != null && Game.Board != null && Game.Board.NextDoorEmpty;
+			if (here != beside || empty != unminded)
+			{
+				beside = here;
+				unminded = empty;
+				next.Clear();
+				tellDoor.Clear();
+				if (here != null)
+				{
+					Label level = Ui.Text("", "part__value"), goal = Ui.Text("", "part__name soft"), far = Ui.Text("", "part__value");
+					VisualElement meter = Ui.Meter(0, true);
+					next.Add(Ui.Tap("part__line", () => ui.Open(new PlacesSheet()), Ui.Box("line", Ui.Icon(here.Icon, "icon--sm mr8"), Ui.Text(here.Name, "part__name"), level), meter, Ui.Box("line", goal, far))
+						.Tip(() => (here.Name, $"{here.Rule}\n{Fmt.Num(Game.Places.Fallen(here))} of {Fmt.Num(Game.Places.NextAt(here))} fallen here for the next level.\n{PlacesSheet.Gift(here, Game.Places.Level(here))}")));
+					tellDoor.Add(() =>
+					{
+						IPlaces places = Game.Places;
+						if (places == null) return;
+						level.Say($"Level {places.Level(here)}");
+						Ui.SetMeter(meter[0], places.Fallen(here) / places.NextAt(here));
+						PlaceGoal near = here.Goals.Where(g => !places.IsDone(here, g)).OrderByDescending(g => places.Progress(here, g) / g.Target).FirstOrDefault();
+						goal.Say(near?.Title ?? "All goals done");
+						far.Say(near == null ? "" : $"{Fmt.Num(places.Progress(here, near))} of {Fmt.Num(near.Target)}");
+					});
+					if (empty) next.Add(Ui.Tap("part__line part__line--ready", ui.MindNextDoor, Ui.Box("line", Ui.Text("No gem stands there", "part__name"), Ui.Text("Send one", "part__value")))
+						.Tip(() => ("Next door", "Nobody falls there unless a gem stands there. This moves one of your better ones; you can move it back any time.")));
+				}
+			}
+			foreach (Action tell in tellDoor) tell();
+		}
+
+		/// <summary>Which gems stand together: the teams that work, then the pairs that lack one.</summary>
+		void Together()
+		{
+			List<Team> live = Game.Teams == null ? new() : Game.Teams.Live.Take(Teamed).ToList();
+			teams.parent.Show(live.Count > 0);
+			teams.Clear();
+			foreach (Team team in live)
+			{
+				teams.Add(Ui.Tap("part__line", () => ui.Open(new TeamsSheet()), Ui.Box("line", Ui.Icon(team.Def.Icon, "icon--sm mr8"), Ui.Text(team.Def.Name, team.Step > 0 ? "part__name" : "part__name soft"), Ui.Text(TeamsSheet.Count(team), "part__value")))
+					.Tip(() => (team.Def.Name, TeamsSheet.About(team))));
+			}
+		}
+
 		void Today()
 		{
 			List<Goal> list = Game.Quests == null ? new() : Game.Quests.Daily.Where(g => !g.Claimed).OrderByDescending(g => g.IsDone).ThenByDescending(Done).Take(Goals).ToList();
 			goals.parent.Show(Game.Quests != null && Game.Quests.Daily.Count > 0 && ui.Hud.IsAwake("goals"));
 			// Only the numbers move from one hit to the next, so the buttons stay what they are under the mouse.
-			string key = string.Join(",", list.Select(g => g.Id + g.IsDone));
+			List<Errand> gone = Game.Errands == null ? new() : Game.Errands.Away.OrderBy(e => e.BackUtc).Take(Workers - 1).ToList();
+			string key = string.Join(",", list.Select(g => g.Id + g.IsDone)) + string.Join(",", gone.Select(e => $"{e.Serial}{Game.Errands.IsBack(e)}"));
 			if (key != shownGoals)
 			{
 				shownGoals = key;
 				goals.Clear();
 				tellGoals.Clear();
 				foreach (Goal goal in list) goals.Add(Line(goal));
+				foreach (Errand errand in gone) goals.Add(Line(errand));
 				if (list.Count == 0) goals.Add(Ui.Text("All done. New ones tomorrow", "part__note"));
 			}
 			foreach (Action tell in tellGoals) tell();
+		}
+
+		/// <summary>Someone out on an errand: how long still.</summary>
+		VisualElement Line(Errand errand)
+		{
+			bool back = Game.Errands.IsBack(errand);
+			Label when = Ui.Text("", "part__value");
+			tellGoals.Add(() => when.Say(back ? "Back" : Fmt.Time(Game.Errands.TimeLeft(errand))));
+			return Ui.Tap(back ? "part__line part__line--ready" : "part__line", () => ui.Open(new GoalsSheet(3)), Ui.Box("line", Ui.Icon(errand.Def.Icon, "icon--sm mr8"), Ui.Text(errand.Def.Title, "part__name"), when));
 		}
 
 		string shownGoals;
@@ -153,6 +222,7 @@ namespace GemTD.UI
 			{
 				standing = open.Count;
 				machines.Clear();
+				machines.EnableInClassList("part__lines--grid", open.Count > Named);
 				tellMachines.Clear();
 				foreach (Machine machine in open)
 				{
@@ -164,7 +234,10 @@ namespace GemTD.UI
 						Ui.SetMeter(meter[0], machine.PerMinute > machine.Size() * 60 ? 1 : machine.Fraction);
 						loops.Say(machine.Loops > 0 ? "x" + Fmt.Num(machine.Loops) : "New");
 					});
-					machines.Add(Ui.Box("part__line", Ui.Box("line", Ui.Icon(machine.Icon, "icon--sm mr8"), Ui.Text(machine.Name, "part__name"), loops), meter)
+					// By name while there's room; the more there are, the better they're known.
+					VisualElement line = open.Count <= Named ? Ui.Tap("part__line", () => ui.Open(WorksSheet.At(machine.Id)), Ui.Box("line", Ui.Icon(machine.Icon, "icon--sm mr8"), Ui.Text(machine.Name, "part__name"), loops), meter)
+						: Ui.Tap("part__line part__line--third", () => ui.Open(WorksSheet.At(machine.Id)), Ui.Box("line", Ui.Icon(machine.Icon, "icon--sm"), loops.With("part__value--fill")), meter);
+					machines.Add(line
 						.Tip(() => (machine.Name, $"{Fmt.Num(Math.Floor(machine.Progress))} of {Fmt.Num(Math.Ceiling(machine.Size()))} {machine.Counts}.\n{(machine.Fitted == null ? "It has room for a part: choose one at the Machine Hall." : $"{machine.Fitted.Name}: {machine.Fitted.Description}")}")));
 				}
 			}

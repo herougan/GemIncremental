@@ -17,7 +17,7 @@ namespace GemTD
 		readonly Currency dust = new("Dust", "D"), prisms = new("Prisms", "P");
 		/// <summary>What the machines make, from Crystal on.</summary>
 		readonly Currency[] made = Enumerable.Range((int)CurrencyKind.Crystal, Kinds - (int)CurrencyKind.Crystal).Select(k => new Currency(((CurrencyKind)k).ToString(), ((CurrencyKind)k).ToString().Substring(0, 1))).ToArray();
-		const int Kinds = (int)CurrencyKind.Star + 1;
+		const int Kinds = (int)CurrencyKind.Light + 1;
 
 		/// <summary>All the gold ever earned, for achievements and quests: spending doesn't lower it.</summary>
 		public ddouble GoldEarned { get; private set; }

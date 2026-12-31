@@ -20,13 +20,20 @@ namespace GemTD
 		static partial void AddRows(List<GemDef> rows)
 		{
 			AddBasics(rows);
+			AddLateTier1(rows);
 			AddTier2(rows);
+			AddLateTier2(rows);
 			AddTier3(rows);
+			AddLateTier3(rows);
 			AddTier4(rows);
+			AddLateTier4(rows);
 			AddTrophies(rows);
 			AddTier5(rows);
+			AddLateTier5(rows);
 			AddTier6(rows);
+			AddLateTier6(rows);
 			AddTier7(rows);
+			AddLateTier7(rows);
 		}
 
 		#region Shorthand
@@ -64,7 +71,7 @@ namespace GemTD
 			});
 			rows.Add(new GemDef
 			{
-				Id = "emerald", Name = "Emerald", Tier = 1, Element = E.Nature, Source = GemSource.Basic,
+				Id = "emerald", Name = "Emerald", Tier = 1, Element = E.Nature, Secondary = E.Poison, Source = GemSource.Basic,
 				Shape = AttackShape.Bolt, Power = 0.96, AttacksPerSecond = 1, Range = 3, OnHits = { Poison(0.1, 4) },
 				Blurb = "Poisons with every hit. The poison builds up and ignores armour.",
 				Lore = "It grows on you. Give it a minute.",
@@ -103,7 +110,7 @@ namespace GemTD
 			});
 			rows.Add(new GemDef
 			{
-				Id = "peridot", Name = "Peridot", Tier = 2, Element = E.Nature, Recipe = new[] { "emerald", "emerald" }, Targets = Pick.fresh,
+				Id = "peridot", Name = "Peridot", Tier = 2, Element = E.Nature, Secondary = E.Poison, Recipe = new[] { "emerald", "emerald" }, Targets = Pick.fresh,
 				Shape = AttackShape.Volley, Power = 0.76, AttacksPerSecond = 0.8, Range = 3, Count = 3, OnHits = { Poison(0.1, 4) },
 				Blurb = "Spits seeds at three enemies at once and poisons them all.",
 				Lore = "Do not plant.",

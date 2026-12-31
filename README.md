@@ -1,10 +1,11 @@
 # GemIncremental
 
-A tower defence idle incremental game about gems, made in Unity 6. Place gem turrets, bend the enemies' path with rocks, fuse gems into better ones, and put what you earn into eight forges. A daily player reaches the last zone after about a year.
+A tower defence idle incremental game about gems, made in Unity 6. Place gem turrets, bend the enemies' path with rocks, fuse gems into better ones, and put what you earn into thirteen forges. A daily player reaches the last zone after about a year.
 
-- 117 gems in seven tiers, built up from five basics
+- 256 gems in seven tiers, built up from five basics, then eight
 - 108 enemies in 12 zones, with a boss every ten rounds
-- 8 forges: Foundry, Attunement Altar, Architect's Table, Gem Cutter, Treasury, Runeforge, Research Lab, Core Sanctum
+- 13 forges that open one at a time, from the Foundry after two and a half minutes to the New Dawn after about a year
+- 11 gem teams: three gems of one element that touch do something new, six do it twice over
 - A new gem every day, quests, achievements, offline earnings
 - Freeze the game at any time and rearrange everything
 

@@ -213,7 +213,7 @@ namespace GemTD
 		};
 
 		static bool CanCraft(double count) =>
-			Game.Runeforge != null && Game.Runeforge.CraftCost <= Affordable(CurrencyKind.Dust) && Game.Runeforge.RuneCapacity - Game.Runeforge.Runes.Count >= count;
+			Game.Runeforge != null && Game.Runeforge.IsOpen && Game.Runeforge.CraftCost <= Affordable(CurrencyKind.Dust) && Game.Runeforge.RuneCapacity - Game.Runeforge.Runes.Count >= count;
 
 		static bool CanResearch(double count) =>
 			Game.Research != null && Game.Research.QueueSlots - Game.Research.Running.Count >= count

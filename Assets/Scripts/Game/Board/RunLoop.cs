@@ -170,6 +170,13 @@ namespace GemTD
 			return true;
 		}
 
+		public void StartOver()
+		{
+			farming = false;
+			Reach = 0;
+			StartStage(0);
+		}
+
 		#endregion Player's controls
 
 		#region Rounds
@@ -376,7 +383,7 @@ namespace GemTD
 			if (context.Entity is not Monster monster || Phase == RunPhase.Idle) return;
 			gone.Add(monster);
 			// Bounties pays it out; this only measures. Same bonus, so the rate is what lands in the wallet.
-			recentGold += monster.GetStat(StatType.Reward) * (ddouble)(Balance.GoldGain * Underfoot.GoldFactor(monster));
+			recentGold += monster.GetStat(StatType.Reward) * (ddouble)(Balance.GoldGain * Underfoot.GoldFactor(monster) * Teams.GoldFactor(monster));
 		}
 
 		void OnReached(TriggerContext context)

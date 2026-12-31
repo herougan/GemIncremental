@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TowerDefence.Map;
 using TowerDefence.Stats;
 using UnityEngine;
@@ -170,11 +171,22 @@ namespace GemTD.UI
 
 		void Explain(string reason, Vector2 at)
 		{
-			why.Show(reason != null);
-			if (reason == null) return;
-			why.Say(reason);
+			// Nothing wrong with it: then what it would make there, before it's let go.
+			string good = reason == null && over is Vector2Int tile && Dragging ? Makes(Dragged, tile) : null;
+			why.EnableInClassList("why--good", good != null);
+			why.Show(reason != null || good != null);
+			if (reason == null && good == null) return;
+			why.Say(reason ?? good);
 			float width = 220;
 			why.style.translate = new Translate(Math.Clamp(at.x - width / 2, 8, Math.Max(8, ui.Units.x - width - 8)), Math.Max(ui.Safe.Top + 8, at.y - 110));
+		}
+
+		/// <summary>The team this gem would make or join there, in a line. Null for none.</summary>
+		static string Makes(GemInstance gem, Vector2Int tile)
+		{
+			Team team = Game.Teams?.With(gem, tile).OrderByDescending(t => t.Gems.Count).FirstOrDefault();
+			if (team == null) return null;
+			return team.Step == 0 ? $"{team.Def.Name}: {TeamsSheet.Count(team)}" : $"{team.Def.Name}{(team.Step == 2 ? " doubled" : "")}. {team.Def.Says(team.Step)}";
 		}
 
 		bool OverTray(Vector2 at, bool touch)
@@ -259,7 +271,18 @@ namespace GemTD.UI
 		{
 			Overlay.Cursor = tile;
 			if (tile is not Vector2Int at) { why.Show(false); return; }
-			if (Holding != null) Overlay.Point(at, Game.Board.WhyNotPlace(Holding, at) == null);
+			if (Holding != null)
+			{
+				string reason = Game.Board.WhyNotPlace(Holding, at), good = reason == null ? Makes(Holding, at) : null;
+				Overlay.Point(at, reason == null);
+				why.EnableInClassList("why--good", good != null);
+				why.Show(good != null);
+				if (good != null && TileToPanel(at, out Vector2 there))
+				{
+					why.Say(good);
+					why.style.translate = new Translate(Math.Clamp(there.x - 110, 8, Math.Max(8, ui.Units.x - 228)), Math.Max(ui.Safe.Top + 8, there.y - 110));
+				}
+			}
 			else if (Rocks && TileToPanel(at, out Vector2 spot)) Preview(at, spot);
 		}
 
@@ -425,6 +448,8 @@ namespace GemTD.UI
 	{
 		readonly Field field;
 		readonly HashSet<Vector2Int> good = new();
+		/// <summary>Plots where the gem in hand would make a team or grow one, by its element.</summary>
+		readonly Dictionary<Vector2Int, ElementType> teamed = new();
 		GemInstance offered, about;
 		Vector2Int? point, trial;
 		bool pointGood, rocks;
@@ -459,10 +484,12 @@ namespace GemTD.UI
 		public void Again()
 		{
 			good.Clear();
+			teamed.Clear();
 			if (offered != null && Game.Board?.Map != null)
 			{
 				foreach (TileData tile in Game.Board.Map.GetTilesOfType(TileType.Buildable))
 					if (Game.Board.WhyNotPlace(offered, tile.Position) == null) good.Add(tile.Position);
+				foreach (Vector2Int tile in good) if (Game.Teams?.With(offered, tile).Where(t => t.Step > 0).OrderByDescending(t => t.Gems.Count).FirstOrDefault() is Team team) teamed[tile] = team.Def.Element;
 			}
 			MarkDirtyRepaint();
 		}
@@ -525,22 +552,44 @@ namespace GemTD.UI
 
 			if (about != null) Reach(painter, Game.Board.TileToWorld(about.Tile), RangeOf(about));
 			if (looked != null && looked != about && looked.OnBoard) Reach(painter, Game.Board.TileToWorld(looked.Tile), RangeOf(looked));
+			if (offered == null && Game.Teams != null && (looked ?? about) is GemInstance seen) foreach (Team team in Game.Teams.Of(seen)) Bonds(painter, team, seen.Tile);
 			if (offered != null)
 			{
 				foreach (Vector2Int tile in good)
 				{
 					Tile(painter, tile, 0.08f, Look.Fade(Look.Cream, 0.4f), null);
 					Dot(painter, tile);
+					if (teamed.TryGetValue(tile, out ElementType element)) Tile(painter, tile, 0.08f, Look.Fade(Look.Body(element), 0.45f), Look.Body(element));
 				}
 				if (point is Vector2Int spot)
 				{
 					Tile(painter, spot, 0.02f, Look.Fade(pointGood ? Look.Go : Look.Stop, 0.3f), pointGood ? Look.Go : Look.Stop);
 					if (!pointGood) Cross(painter, spot);
 					else Reach(painter, Game.Board.TileToWorld(spot), RangeOf(offered));
+					if (pointGood && Game.Teams != null) foreach (Team team in Game.Teams.With(offered, spot)) Bonds(painter, team, spot);
 				}
 			}
 			if (rocks) DrawRocks(painter);
 			if (cursor is Vector2Int here && offered == null) Tile(painter, here, 0.02f, Look.Fade(Look.Frost, 0.18f), Look.Frost);
+		}
+
+		/// <summary>Who's in it, joined up. The gem in hand counts as standing where it's held.</summary>
+		void Bonds(Painter2D painter, Team team, Vector2Int spot)
+		{
+			Vector2Int At(GemInstance gem) => gem == offered ? spot : gem.Tile;
+			painter.strokeColor = Look.Fade(Look.Body(team.Def.Element), team.Step > 0 ? 0.95f : 0.5f);
+			painter.lineWidth = team.Step == 2 ? 8 : 5;
+			painter.BeginPath();
+			for (int i = 0; i < team.Gems.Count; i++)
+			{
+				for (int j = i + 1; j < team.Gems.Count; j++)
+				{
+					if (!TeamTable.Touch(At(team.Gems[i]), At(team.Gems[j])) || !Corner(At(team.Gems[i]), 0, 0, out Vector2 a) || !Corner(At(team.Gems[j]), 0, 0, out Vector2 b)) continue;
+					painter.MoveTo(a);
+					painter.LineTo(b);
+				}
+			}
+			painter.Stroke();
 		}
 
 		void DrawRocks(Painter2D painter)

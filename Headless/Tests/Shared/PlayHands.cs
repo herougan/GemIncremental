@@ -25,7 +25,7 @@ class Regular
 	public double Every = 5;
 	public System.Random Dice = new(7);
 
-	public int Defeats, Fusions, Moves, Claims;
+	public int Defeats, Fusions, Moves, Claims, Errands;
 	int inARow;
 	double farmUntil;
 	readonly HashSet<object> heard = new();
@@ -90,6 +90,9 @@ class Regular
 		foreach (Goal goal in Game.Quests.Daily.Concat(Game.Quests.Weekly).Concat(Game.Achievements.All).Where(g => g.IsDone && !g.Claimed).ToList())
 			if (Game.Quests.Claim(goal) || Game.Achievements.Claim(goal)) Claims++;
 		for (int i = 0; i < 40 && Game.Quests.Journey is { IsDone: true } step; i++) Game.Quests.Claim(step);
+		foreach (Errand errand in Game.Errands.Away.Where(Game.Errands.IsBack).ToList()) if (Game.Errands.Collect(errand) != null) Errands++;
+		while (Game.Errands.IsOpen && Game.Errands.Away.Count < Game.Errands.Slots && Game.Errands.Offers.OrderByDescending(o => o.Def.Hours > 20 ? 0 : o.Def.Hours).FirstOrDefault() is Errand next)
+			if (!Game.Errands.Send(next, Game.Errands.Best(next))) break;
 		while (Game.Mulligan.PendingPicks > 0)
 		{
 			int best = Enumerable.Range(0, Game.Mulligan.Choices.Count).OrderByDescending(i => Game.Mulligan.Choices[i].Tier).ThenBy(i => Game.Inventory.HasDiscovered(Game.Mulligan.Choices[i].Id)).First();
@@ -123,6 +126,7 @@ class Regular
 		IInventory bag = Game.Inventory;
 		if (bag.OnBoard.Count() < bag.BoardSlots) ((Board)Game.Board).AutoFill();
 		GemInstance weakest = bag.OnBoard.OrderBy(Worth).FirstOrDefault(), best = bag.Stored.Concat(bag.Overflow).OrderByDescending(Worth).FirstOrDefault();
+		if (!Hoards && Game.Board.NextDoorEmpty) Game.Board.MindNextDoor();
 		if (weakest != null && best != null && Worth(best) > Worth(weakest) + 0.05) Game.Board.Place(best, weakest.Tile);
 	}
 
@@ -147,17 +151,18 @@ class Regular
 				{
 					if (node.IsMaxed || !forge.IsUnlocked(node)) continue;
 					ddouble cost = forge.Cost(node), have = Game.Wallet.Get(node.Currency);
-					if (node.Currency == CurrencyKind.Prism ? node.Id != "slots" && node.Id != "storage" && cost > have * 0.4 : cost > have * part) continue;
+					if (node.Currency == CurrencyKind.Prism ? node.Id != "slots" && node.Id != "storage" && cost > have * 0.4 : cost > have * (node.Currency is CurrencyKind.Valor or CurrencyKind.Essence or CurrencyKind.Light ? 1 : part)) continue;
 					if (forge is IResearchLab lab) { if (lab.Running.Count < lab.QueueSlots) bought |= lab.Start(node); continue; }
 					int can = forge.Affordable(node);
 					if (can <= 0) continue;
-					if (!forge.Buy(node, node.Currency == CurrencyKind.Prism ? 1 : Math.Max(1, can / 3))) global::Play.Fault($"{node.Id} is affordable and can't be bought");
+					if (!forge.Buy(node, node.Currency is CurrencyKind.Prism or CurrencyKind.Valor or CurrencyKind.Essence or CurrencyKind.Light ? 1 : Math.Max(1, can / 3))) global::Play.Fault($"{node.Id} is affordable and can't be bought");
 					bought = true;
 				}
 			}
 			if (!bought) break;
 		}
 		Refit();
+		Late();
 		IRuneforge smith = Game.Runeforge;
 		if (smith.Runes.Count < smith.RuneCapacity && smith.CraftCost <= Game.Wallet.Get(CurrencyKind.Dust) * 0.3) smith.Craft();
 		foreach (Rune rune in smith.Runes.Where(r => smith.WornBy(r) == null).OrderByDescending(r => r.Rarity).Take(3).ToList())
@@ -169,7 +174,26 @@ class Regular
 		if (smith.Runes.Count > smith.RuneCapacity - 3) foreach (Rune rune in smith.Runes.Where(r => smith.WornBy(r) == null).OrderBy(r => r.Rarity).Take(3).ToList()) smith.Melt(rune);
 	}
 
-	double refitted;
+	/// <summary>Whom they believe in, which stars they follow, and what they melt. Nobody here ever starts over by themselves.</summary>
+	void Late()
+	{
+		if (Game.Champion is { IsOpen: true } hall)
+		{
+			GemInstance best = Game.Inventory.OnBoard.Where(g => g.Def.Shape != AttackShape.Support).OrderByDescending(Worth).FirstOrDefault();
+			if (best != null && (hall.Gem is not { OnBoard: true } || Worth(best) > Worth(hall.Gem) + 0.5)) hall.Name(best);
+		}
+		if (Game.StarChart is { IsOpen: true } chart)
+		{
+			var sky = chart.Sky.GroupBy(c => c.Element).ToDictionary(g => g.Key, g => Game.Inventory.OnBoard.Where(o => o.Def.Element == g.Key || o.Def.Secondary == g.Key).Sum(Worth) * Math.Sqrt(chart.Worth(g.Key) / (chart.Followed.Contains(g.Key) ? 2 : 1)));
+			var want = sky.OrderByDescending(p => p.Value).Take(chart.Signs).Select(p => p.Key).ToList();
+			if (chart.Followed.Count < chart.Signs || global::Play.Total - followed > 7200) { followed = global::Play.Total; foreach (var element in want) chart.Follow(element); }
+		}
+		if (Game.Crucible is { IsOpen: true } pot && !Hoards)
+			foreach (GemInstance gem in Game.Inventory.Stored.Where(g => pot.WhyNotMelt(g) == null).OrderBy(Worth).Take(Math.Max(0, Game.Inventory.Stored.Count() - 12)).ToList())
+				if (!pot.Melt(gem)) global::Play.Fault("a gem that should melt and doesn't");
+	}
+
+	double refitted, followed;
 	/// <summary>Puts in whichever part does the most just now, and looks again every quarter of an hour.</summary>
 	void Refit()
 	{

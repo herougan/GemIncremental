@@ -46,6 +46,7 @@ static class MetaGoalsTest
 			case "forge": p.Buy(key == "forge" ? ForgeId.Foundry : Enum.Parse<ForgeId>(key.Split(':')[1])); break;
 			case "forges_used": foreach (ForgeId id in Enum.GetValues<ForgeId>()) p.Buy(id); break;
 			case "runes": p.Craft(); break;
+			case "teams": p.TeamsMade++; MetaSystems.Tally.Look(); break;
 			case "scrapped": if (p.Gems.All(g => g.OnBoard)) p.Grant("ruby", GrantReason.Mulligan); p.Scrap(p.Gems.First(g => !g.OnBoard)); break;
 			case "freezes": p.Freeze(true); p.Freeze(false); break;
 			case "frozen_placed": p.Freeze(true); p.Place(p.Gems[0]); p.Freeze(false); break;
@@ -91,7 +92,7 @@ static class MetaGoalsTest
 	{
 		Content.Fill();
 		t.That("about 40 in each pool", QuestTable.Daily.Length >= 40 && QuestTable.Weekly.Length >= 40, $"{QuestTable.Daily.Length} {QuestTable.Weekly.Length}");
-		t.That("about 40 steps, about 120 achievements", JourneyTable.Steps.Length >= 40 && AchievementTable.All.Count is >= 115 and <= 140, $"{JourneyTable.Steps.Length} {AchievementTable.All.Count}");
+		t.That("about 40 steps, about 150 achievements", JourneyTable.Steps.Length >= 40 && AchievementTable.All.Count is >= 115 and <= 165, $"{JourneyTable.Steps.Length} {AchievementTable.All.Count}");
 		List<string> ids = QuestTable.Daily.Concat(QuestTable.Weekly).Select(q => q.Id).Concat(JourneyTable.Steps.Select(s => s.Id)).Concat(AchievementTable.All.Select(a => a.Id)).ToList();
 		t.That("every id is its own", ids.Distinct().Count() == ids.Count);
 		List<string> titles = AchievementTable.All.Select(a => a.Title).ToList();
@@ -117,7 +118,9 @@ static class MetaGoalsTest
 			order.Add(step.Id);
 			JourneyStep row = JourneyTable.Steps.First(s => s.Id == step.Id);
 			if (Game.Quests.Claim(step) != step.Claimed) stuck = step.Id;
-			for (int i = 0; i < 400 && !step.IsDone; i++) Do(p, row.Key);
+			for (int i = 0; i < 400 && !step.IsDone && Game.Quests.Journey == step; i++) Do(p, row.Key);
+			// A forge that opens on the way comes first; the step it pushed aside is still there after it.
+			if (!step.IsDone && Game.Quests.Journey != step) { order.Remove(step.Id); continue; }
 			if (!step.IsDone || step.Rewards.Count == 0) { stuck = $"{step.Id} {step.Progress}/{step.Target}"; break; }
 			if (!step.Claimed && !Game.Quests.Claim(step)) stuck = step.Id;
 			if (Game.Quests.Claim(step)) stuck = step.Id + " paid twice";
@@ -267,7 +270,7 @@ static class MetaGoalsTest
 		int told = 0;
 		GameEvents.GoalDone += goal => { if (Game.Achievements.All.Contains(goal)) told++; };
 		for (int r = 0; r < Balance.RoundsPerLap; r++) p.Play(r, 9, r % 30 == 3 ? 1 : 0);
-		foreach (string key in new[] { "farm_rounds", "fast_rounds", "levels", "top_level", "scrapped", "rocks", "mono_rounds", "stored", "offline", "days", "most_socketed", "forges_used", "discovered", "most_placed" }) Do(p, key);
+		foreach (string key in new[] { "farm_rounds", "fast_rounds", "levels", "top_level", "scrapped", "rocks", "mono_rounds", "stored", "offline", "days", "most_socketed", "forges_used", "discovered", "most_placed", "teams" }) Do(p, key);
 		while (MetaSystems.Tally["top_fused"] < 7) Do(p, "top_fused");
 		Do(p, "frozen_fused");
 		for (int i = 0; i < 5; i++) p.Grant(GemLibrary.All.First(d => d.Tier == 1 && d.Element == GemLibrary.All[i].Element).Id, GrantReason.Other);
@@ -284,6 +287,8 @@ static class MetaGoalsTest
 		Goal week = Game.Quests.Weekly[0];
 		for (int i = 0; i < 6000 && !week.IsDone; i++) Do(p, KeyOf(week));
 		Game.Quests.Claim(week);
+		Board(p, new List<GemInstance>());
+		Errand errand = Game.Errands.Offers[0]; Game.Errands.Send(errand, Game.Errands.Best(errand)); p.Wait(errand.Def.Hours + 1); Game.Errands.Collect(errand);
 		p.Tick();
 
 		Tally tally = MetaSystems.Tally;

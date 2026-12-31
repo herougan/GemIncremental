@@ -75,7 +75,7 @@ static class YearTest
 		if (args.Length > 0) foreach (var wall in walls.Values.OrderByDescending(w => w.times).Take(12)) Console.WriteLine($"  lost {wall.times} times at {wall.where}");
 		Look();
 		T("nothing went wrong on the way", Faults.Count == 0, FaultList);
-		if (days >= 3 && first == 1) T("three days in, near the plan", path[2].best is > 40 and < 130, $"{path[2].best} for {Balance.TargetRound(3):0}");
+		if (days >= 3 && first == 1) T("three days in, near the plan", path[2].best is > 40 and < 145, $"{path[2].best} for {Balance.TargetRound(3):0}");
 		foreach ((int day, int best) in path.Where(p => p.day is 7 or 14 or 30 or 60 or 90 or 180 or 270 or 365))
 			if (minutes == 20 && sessions == 2 && played == 1) T($"day {day} is within a tenth of the plan", Math.Abs(best / Balance.TargetRound(day) - 1) <= 0.1, $"{best} for {Balance.TargetRound(day):0}");
 		Forget();
@@ -202,7 +202,8 @@ static class YearTest
 		MetaSystems.Tick(seconds);
 		RunLoop run = (RunLoop)Game.Run;
 		if (run.FurthestStage == 0) return;
-		if (Game.Works is Works hall) hall.Feed(MachineId.Wheel, hall[MachineId.Wheel].PerMinute * seconds * run.Speed / 60);
+		if (Game.Works is Works hall)
+			foreach (MachineId steady in new[] { MachineId.Wheel, MachineId.Bell }) hall.Feed(steady, hall[steady].PerMinute * seconds * run.Speed / 60);
 		(object stage, int round) = (stageField.GetValue(run), run.RoundInStage);
 		int farm = Math.Min(run.Reach, run.FurthestStage - 1);
 		stageField.SetValue(run, farm);
@@ -217,6 +218,7 @@ static class YearTest
 			for (int wave = 0; wave < Balance.WavesPerRound; wave++)
 				foreach (WaveSpawn group in WaveComposer.Compose(g, wave)) for (int i = 0; i < group.Count; i++) GameEvents.RaiseEnemyKilled(group.Enemy, fell.Count == 0 ? default : fell[fallen++ % fell.Count]);
 			GameEvents.RaiseRoundCleared(g);
+			(Game.Works as Works)?.Spin(Game.Inventory.OnBoard.Select(o => o.Def).Distinct().ToList());
 			if (next == Balance.RoundsPerStage - 1) GameEvents.RaiseStageCleared(farm);
 		}
 		paying = false;

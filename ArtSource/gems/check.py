@@ -9,8 +9,8 @@ import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 ART, ICON = f'{ROOT}/Assets/Resources/Art/Gems', f'{ROOT}/Assets/Resources/Icons/Gems'
-TRIS = {1: (300, 1000), 2: (290, 1200), 3: (300, 1300), 4: (300, 1500), 5: (300, 1600), 6: (300, 2000), 7: (300, 3000)}
-HEIGHT = {1: (.45, .75), 2: (.5, .85), 3: (.6, .98), 4: (.52, 1.08), 5: (.7, 1.2), 6: (.9, 1.28), 7: (1.15, 1.36)}
+TRIS = {1: (300, 1000), 2: (290, 1200), 3: (300, 1300), 4: (300, 1520), 5: (300, 2400), 6: (300, 2800), 7: (300, 3150)}
+HEIGHT = {1: (.45, .75), 2: (.5, .85), 3: (.6, .98), 4: (.52, 1.08), 5: (.55, 1.2), 6: (.6, 1.28), 7: (.95, 1.36)}
 
 
 def raw_nodes(path):

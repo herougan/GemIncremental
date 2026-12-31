@@ -245,7 +245,7 @@ namespace GemTD
 		{
 			if (Game.Inventory == null) return;
 			int best = GemLibrary.All.Where(gem => Game.Inventory.HasDiscovered(gem.Id)).Select(gem => gem.Tier).DefaultIfEmpty(1).Max();
-			List<GemDef> finds = GemLibrary.All.Where(gem => gem.Source != GemSource.Trophy && gem.Tier == Math.Max(1, best - 1)).ToList();
+			List<GemDef> finds = GemLibrary.All.Where(gem => gem.Source != GemSource.Trophy && gem.Tier == Math.Max(1, best - 1) && GemLibrary.IsOpen(gem)).ToList();
 			if (finds.Count > 0) Game.Inventory.Grant(finds[Random.Next(finds.Count)].Id, GrantReason.Other);
 		}
 

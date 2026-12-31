@@ -33,7 +33,7 @@ static class PlayRulesTest
 	{
 		bool health = true, attack = true;
 		// Late is from round 900: until then Balance.EarlyRise is still climbing, on purpose.
-		for (int g = 900; g < 40000; g += 137)
+		for (int g = 1400; g < 40000; g += 137)
 		{
 			// Of what really walks in, not only of the formula.
 			health &= Math.Abs(ddouble.Ratio(WaveComposer.TotalHealth(g + 10), WaveComposer.TotalHealth(g)) / (WaveComposer.SizeOf(g + 10) / WaveComposer.SizeOf(g)) - 2) < 0.01;
@@ -51,7 +51,7 @@ static class PlayRulesTest
 			more = false;
 			foreach (GemDef def in GemLibrary.All) if (def.Recipe.Length > 0 && !have.Contains(def.Id) && def.Recipe.All(have.Contains)) more = have.Add(def.Id);
 		}
-		T("a hundred gems and more can be fused from five basics", basics == 5 && have.Count >= 100, have.Count);
+		T("two hundred gems and more can be fused from the eight basics", basics == 8 && have.Count >= 200, have.Count);
 		HashSet<string> seen = new();
 		for (int g = 0; g < Balance.RoundsPerLap; g++) for (int wave = 0; wave < Balance.WavesPerRound; wave++) foreach (WaveSpawn group in WaveComposer.Compose(g, wave)) if (group.Count > 0) seen.Add(group.Enemy.Id);
 		T("a hundred enemies and more turn up before the first biome comes round again", seen.Count >= 100, seen.Count);

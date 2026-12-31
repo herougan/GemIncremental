@@ -134,7 +134,7 @@ namespace GemTD
 		{
 			int count = Balance.MulliganChoices + (int)Game.NodeValue(ForgeId.Architect, "mulligan_choices");
 			// Trophies are each zone's own prize, and never turn up here.
-			List<GemDef> pool = GemLibrary.All.Where(def => def.Source != GemSource.Trophy).ToList();
+			List<GemDef> pool = GemLibrary.All.Where(def => def.Source != GemSource.Trophy && GemLibrary.IsOpen(def)).ToList();
 			Dictionary<string, int> owned = Owned();
 			HashSet<string> wanted = Missing(owned);
 			int best = owned.Keys.Select(id => GemLibrary.TryGet(id, out GemDef def) ? def.Tier : 1).DefaultIfEmpty(1).Max();

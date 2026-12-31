@@ -18,6 +18,8 @@ import kit  # noqa: E402
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 ART = os.path.join(ROOT, 'Assets', 'Resources', 'Art')
 FLOORS, WALLS = ['floor', 'floor_2', 'floor_3'], ['wall', 'wall_2']
+# The small places next door: one floor, one wall, a gate, four props.
+PLACES = ['garden', 'market', 'hothouse', 'clockworks', 'observatory']
 PIECES = FLOORS + WALLS + ['buildable', 'rock', 'source'] + [f'prop_{i}' for i in range(1, 7)]
 COMMON = {'core': ['Gem'], 'core_cracked': ['Gem'], 'chest': ['Lid'], 'portal': ['Swirl'], 'flag': [], 'range_ring': [], 'tile_highlight': []}
 ELEMENTS = ['fire', 'ice', 'nature', 'electric', 'dark', 'water', 'light', 'earth', 'metal', 'gold', 'poison', 'none']
@@ -136,6 +138,13 @@ def main():
         extra = [f for f in os.listdir(os.path.join(ART, 'Env', z)) if f.endswith('.fbx') and f[:-4] not in PIECES]
         if extra: bad(z, f'unexpected files {extra}')
         table[z] = row
+    for place in PLACES:
+        p = lambda n: os.path.join(ART, 'Env', place, n + '.fbx')
+        row = {'floor': tile(p('floor'), kit.FLOOR_TOP, .03, 20, 400), 'wall': tile(p('wall'), kit.WALL_TOP, .1, 30, 800), 'buildable': tile(p('buildable'), kit.BUILDABLE_TOP, .11, 60, 350)}
+        row['rock'] = check(p('rock'), 60, 1000, size=(1.0, .9, 1.0))
+        for n in ('source', 'gate'): row[n] = check(p(n), 60, 1000, size=(1.8, 1.7, 1.0))
+        for i in range(1, 5): row[f'prop_{i}'] = check(p(f'prop_{i}'), 60, 1000, size=(1.35, 1.4, 1.25))
+        table[place] = row
     for n, children in COMMON.items():
         lo, hi, size = {'core': (900, 1600, (1.3, 1.4, 1.3)), 'core_cracked': (900, 1600, (1.55, 1.4, 1.3)), 'range_ring': (64, 200, (2, .1, 2)), 'tile_highlight': (8, 60, (1, .1, 1))}.get(n, (100, 900, (1.3, 1.4, 1)))
         table.setdefault('common', {})[n] = check(os.path.join(ART, 'Env', 'common', n + '.fbx'), lo, hi, children, size)

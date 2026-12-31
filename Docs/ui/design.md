@@ -18,7 +18,7 @@ Three columns, and nothing you use every minute is behind a click.
 
 - Collection and Bestiary are things to read, so they cover the middle as well (`Sheet.Broad`).
 - A mouse gets more: resting on a thing explains it (`Tips`), resting on a gem draws its range, a right click puts down what's held or closes. Nothing may be said in a tip only, since a finger can't rest.
-- Keys are printed on what they press: Space, 1 2 3, G F E Q, and T C B for travel, collection, bestiary.
+- Keys are printed on what they press: Space, 1 2 3, G F E Q, and T C B N for travel, collection, bestiary, next door.
 - **The big button** is the screen's one primary action and never moves: *Start*, then *Freeze*, then *Resume*, or *Try again* after a defeat.
 
 ### Folding up

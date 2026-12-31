@@ -115,6 +115,34 @@ static class ForgesWorksTest
 		T("a second belt turns the others twice", At(MachineId.Wheel).Loops == wheel + 2);
 		hall.Load(null);
 
+		// The late ones.
+		Best(Balance.LoomRound);
+		hall.Feed(MachineId.Wheel, At(MachineId.Wheel).Size() * 10000); wheel = At(MachineId.Wheel).Loops; crush = At(MachineId.Crushinator).Loops;
+		Fit("bell_wheel"); At(MachineId.Wheel).PerMinute = At(MachineId.Wheel).Size() * 400; double due = hall.RingTurns;
+		void Hit(GemInstance by, bool crit) => GameEvents.RaiseHitLanded(by, plain, 1, crit, default);
+		Hit(gem, false); T("the Bell hears critical hits only", At(MachineId.Bell).Progress == 0); Hit(gem, true); T("one each", At(MachineId.Bell).Progress == 1);
+		hall.Feed(MachineId.Bell, At(MachineId.Bell).Size() - 1);
+		T("it rings for the machine it's tied to, by its pace", due == 200 && At(MachineId.Wheel).Loops == wheel + due && At(MachineId.Crushinator).Loops == crush, $"{due}, {At(MachineId.Wheel).Loops - wheel}");
+		double onebyone = At(MachineId.Wheel).Loops, start = onebyone; for (int i = 0; i < 50; i++) hall.Feed(MachineId.Bell, At(MachineId.Bell).Size()); onebyone = At(MachineId.Wheel).Loops;
+		At(MachineId.Wheel).Loops = start; hall.Feed(MachineId.Bell, At(MachineId.Bell).Size() * 50);
+		T("fifty rings at once are worth fifty", Math.Abs(At(MachineId.Wheel).Loops / onebyone - 1) < 0.01, $"{At(MachineId.Wheel).Loops} {onebyone}");
+		int wave = 100;
+		void Round(params string[] what) { GameEvents.RaiseRoundStarted(++wave); foreach (string w in what) if (w == "leak") GameEvents.RaiseEnemyLeaked(plain, default); else Hit(gem, false); GameEvents.RaiseRoundCleared(wave); }
+		hall.Load(null); Round(); Round(); Round();
+		T("clean rounds play one, two, three notes", At(MachineId.Box).Progress == 6 && hall.CleanRun == 3, At(MachineId.Box).Progress.ToString());
+		Round("leak", "leak"); T("somebody getting through ends the run", At(MachineId.Box).Progress == 6 && hall.CleanRun == 0);
+		for (int i = 0; i < 8; i++) Round(); Fit("box_soft"); Round("leak", "leak"); T("the pedal halves it, once a round", hall.CleanRun == 4);
+		ddouble quiet = At(MachineId.Press).Yield(); At(MachineId.Box).Loops = 7;
+		T("three doublings, and every machine makes more", Math.Abs(ddouble.Ratio(At(MachineId.Press).Yield(), quiet) - 1 - 3 * Balance.BoxGift) < 1e-9 && hall.BoxNext > hall.BoxGift);
+		double threads = At(MachineId.Loom).Progress; Round("hit", "hit"); T("a kind of gem spins one thread a round", At(MachineId.Loom).Progress == threads + 1, (At(MachineId.Loom).Progress - threads).ToString());
+		Fit("loom_colour"); threads = At(MachineId.Loom).Progress; Round("hit"); T("and one for its colour with dyed yarn", At(MachineId.Loom).Progress == threads + 2, At(MachineId.Loom).Progress.ToString());
+		int gems = bench.Inventory.Gems.Count;
+		hall.Feed(MachineId.Loom, At(MachineId.Loom).Size()); T("a full Loom weaves a gem", At(MachineId.Loom).Loops == 1 && bench.Inventory.Gems.Count == gems + 1);
+		bench.Wallet.Set(CurrencyKind.Dust, 0); Fit("loom_dust"); hall.Feed(MachineId.Loom, At(MachineId.Loom).Size()); T("or Dust", Have(CurrencyKind.Dust) > 0 && bench.Inventory.Gems.Count == gems + 1);
+		string late = hall.Save(); Works later = new Works(); later.Load(late); T("a save keeps the run of clean rounds", later.CleanRun == hall.CleanRun && later.CleanRun > 0 && later.Save() == late);
+		GameEvents.RaiseRoundCleared(wave); T("a round nobody saw the start of plays nothing", later.CleanRun == hall.CleanRun);
+		hall.Load(null);
+
 		// Two machines may never feed each other for ever, whatever the sizes come to.
 		foreach (ForgeNode node in hall.Nodes) node.Level = node.MaxLevel > 0 ? node.MaxLevel : 500;
 		hall.Feed(MachineId.Crushinator, 1e12); hall.Away(1e6, 1e6);

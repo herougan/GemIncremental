@@ -94,7 +94,7 @@ namespace GemTD
 		/// <summary>Null, and nothing spent, if there's no room or not enough Dust.</summary>
 		public Rune Craft()
 		{
-			if (runes.Count >= RuneCapacity || Game.Wallet == null || !Game.Wallet.TrySpend(CurrencyKind.Dust, CraftCost)) return null;
+			if (!IsOpen || runes.Count >= RuneCapacity || Game.Wallet == null || !Game.Wallet.TrySpend(CurrencyKind.Dust, CraftCost)) return null;
 			return Gain();
 		}
 
