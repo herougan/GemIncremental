@@ -37,6 +37,8 @@ namespace GemTD
 		public virtual void Striking(Battlefield.Walker victim) { }
 		/// <summary>After a hit the enemy survived.</summary>
 		public virtual void Struck(Battlefield.Walker victim, ddouble raw) { }
+		/// <summary>A hit that finished the enemy off, and how much of it was more than needed.</summary>
+		public virtual void Finished(Battlefield.Walker victim, ddouble spare) { }
 		/// <summary>A projectile has come down. target is null if it was too late.</summary>
 		public virtual void Landed(Battlefield.Walker target, Vector3 at, double power) { }
 		/// <summary>Every enemy has been taken off the field: whatever it left lying about goes too.</summary>
@@ -114,6 +116,15 @@ namespace GemTD
 			["frenzy"] = () => new Frenzy(),
 			["timestop"] = () => new TimeStop(),
 			["judgement"] = () => new Judgement(),
+			["windup"] = () => new Windup(),
+			["patience"] = () => new Patience(),
+			["gamble"] = () => new Gamble(),
+			["overkill"] = () => new Overkill(),
+			["bomb"] = () => new Bomb(),
+			["opener"] = () => new Opener(),
+			["duel"] = () => new Duel(),
+			["kin"] = () => new Kin(),
+			["mosaic"] = () => new Mosaic(),
 		};
 
 		public static IEnumerable<string> Keys => all.Keys;
@@ -213,6 +224,47 @@ namespace GemTD
 			public override double UsuallyPerDose => 1;
 		}
 
+		/// <summary>Each attack in a row adds Value to its attack speed, up to Count times, until two seconds pass without one.</summary>
+		class Windup : GemSpecial
+		{
+			int streak;
+			float idle;
+			public override double Firing(Battlefield.Walker target)
+			{
+				idle = 0;
+				if (streak < Count) SetHaste(Value * ++streak);
+				return 1;
+			}
+			public override void Tick(float dt)
+			{
+				if (streak == 0 || (idle += dt) < 2) return;
+				streak = 0;
+				SetHaste(0);
+			}
+		}
+
+		/// <summary>Every second since its last attack makes the next one Value stronger, for up to Count seconds.</summary>
+		class Patience : GemSpecial
+		{
+			float waited;
+			public override void Tick(float dt) => waited += dt;
+			public override double Firing(Battlefield.Walker target)
+			{
+				double strength = 1 + Value * Math.Min(waited, Count);
+				waited = 0;
+				return strength;
+			}
+			public override double Usually => 1 + Value * Math.Min(Count, 1 / Def.AttacksPerSecond);
+		}
+
+		/// <summary>Every attack is anything from Least to Value times as strong.</summary>
+		class Gamble : GemSpecial
+		{
+			const double Least = 0.4;
+			public override double Firing(Battlefield.Walker target) => Least + (Value - Least) * Random.value;
+			public override double Usually => (Least + Value) / 2;
+		}
+
 		#endregion Every so many attacks
 
 		#region On a kill
@@ -257,6 +309,54 @@ namespace GemTD
 				kills = 0;
 				SetHaste(0);
 			}
+		}
+
+		/// <summary>What a killing blow had to spare jumps to the nearest enemy within two and a half tiles, Value times over.</summary>
+		class Overkill : GemSpecial
+		{
+			public override void Finished(Battlefield.Walker victim, ddouble spare)
+			{
+				Battlefield.Walker next = null;
+				float best = 2.5f * 2.5f;
+				foreach (Battlefield.Walker each in Battlefield.Walkers)
+				{
+					float distance = Battlefield.SqrDistance(each.Position, victim.Position);
+					if (each == victim || !each.CanBeHit || distance > best) continue;
+					best = distance;
+					next = each;
+				}
+				if (next == null) return;
+				ShotArt.Line(Def.Element, victim.Position, next.Position);
+				Weapon.Hurt(next, spare * (ddouble)Value, pierces: true); // armour has had its share of it already
+			}
+		}
+
+		/// <summary>Leaves a charge on what it hits, one at a time. Count seconds later it goes off: a splash, Value times as hard, wherever the enemy got to.</summary>
+		class Bomb : GemSpecial
+		{
+			class Charge { public Battlefield.Walker On; public float Left; }
+			readonly List<Charge> charges = new();
+			bool blowing;
+
+			public override void Cleared() => charges.Clear();
+			public override void Striking(Battlefield.Walker victim)
+			{
+				if (!blowing && !charges.Exists(c => c.On == victim)) charges.Add(new Charge { On = victim, Left = Count });
+			}
+			public override void Tick(float dt)
+			{
+				for (int i = charges.Count - 1; i >= 0; i--)
+				{
+					Charge charge = charges[i];
+					if ((charge.Left -= dt) > 0.001f) continue;
+					charges.RemoveAt(i);
+					blowing = true;
+					Weapon.Splash(charge.On.Position, 1.4f, Value);
+					blowing = false;
+				}
+			}
+			public override double Usually => 1 + Value * Math.Min(1, 1 / (Count * Def.AttacksPerSecond));
+			public override double UsuallyPerDose => 1;
 		}
 
 		#endregion On a kill
@@ -308,6 +408,26 @@ namespace GemTD
 			bool IsFirst(Battlefield.Walker victim) => !((Entity)victim.Monster).DamageReceivedLog.ContainsKey(Weapon.Tower);
 			public override double Against(Battlefield.Walker victim) => IsFirst(victim) ? Value : 1;
 			public override bool SureToCrit(Battlefield.Walker victim) => IsFirst(victim);
+		}
+
+		/// <summary>Value times the damage to an enemy that still has more than 80% of its health.</summary>
+		class Opener : GemSpecial
+		{
+			public override double Against(Battlefield.Walker victim) => HealthLeft(victim) > 0.8 ? Value : 1;
+		}
+
+		/// <summary>Value more damage while there's only one enemy in range.</summary>
+		class Duel : GemSpecial
+		{
+			public override double Firing(Battlefield.Walker target)
+			{
+				List<Battlefield.Walker> near = Battlefield.Borrow();
+				Battlefield.InRange(Weapon.Position, (float)Weapon.Range, near);
+				int count = near.Count;
+				Battlefield.Return(near);
+				return count <= 1 ? 1 + Value : 1;
+			}
+			public override double Usually => 1 + Value;
 		}
 
 		/// <summary>Value more damage to elites and bosses.</summary>
@@ -363,6 +483,38 @@ namespace GemTD
 				return 1 + Value;
 			}
 			public override double Usually => Weapon == null ? 1 + Value : Firing(null);
+		}
+
+		/// <summary>Value more damage for each touching gem that shares an element with it, up to Count.</summary>
+		class Kin : GemSpecial
+		{
+			public override double Firing(Battlefield.Walker target)
+			{
+				int kin = 0;
+				foreach (Tower other in Neighbours()) if (other.Gem != null && (other.Gem.Def.IsOf(Def.Element) || other.Gem.Def.IsOf(Def.Secondary))) kin++;
+				return 1 + Value * Math.Min(kin, Count);
+			}
+			public override double Usually => Weapon == null ? 1 : Firing(null);
+		}
+
+		/// <summary>Value more damage for each different element among the touching gems, up to Count.</summary>
+		class Mosaic : GemSpecial
+		{
+			public override double Firing(Battlefield.Walker target)
+			{
+				int seen = 0;
+				void See(ElementType element) { if (element != ElementType.None) seen |= 1 << (int)element; }
+				foreach (Tower other in Neighbours())
+				{
+					if (other.Gem == null) continue;
+					See(other.Gem.Def.Element);
+					See(other.Gem.Def.Secondary);
+				}
+				int kinds = 0;
+				for (; seen != 0; seen &= seen - 1) kinds++;
+				return 1 + Value * Math.Min(kinds, Count);
+			}
+			public override double Usually => Weapon == null ? 1 : Firing(null);
 		}
 
 		/// <summary>Borrows strength: attacks with at least Value of the strongest neighbour's Attack.</summary>

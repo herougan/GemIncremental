@@ -1051,5 +1051,1256 @@
   "secondary": "Dark",
   "source": "trophy",
   "look": "smoking sulphur-red horned stone (Hell trophy)"
+ },
+ {
+  "id": "flint",
+  "name": "Flint",
+  "tier": 1,
+  "element": "Earth",
+  "secondary": null,
+  "source": "basic",
+  "look": "peb:14, chips, #8d8478"
+ },
+ {
+  "id": "pearl",
+  "name": "Pearl",
+  "tier": 1,
+  "element": "Water",
+  "secondary": null,
+  "source": "basic",
+  "look": "ball, shell, #d8ecf2"
+ },
+ {
+  "id": "quartz",
+  "name": "Quartz",
+  "tier": 1,
+  "element": "Light",
+  "secondary": null,
+  "source": "basic",
+  "look": "cryst2, none, #eef4ff"
+ },
+ {
+  "id": "sardonyx",
+  "name": "Sardonyx",
+  "tier": 2,
+  "element": "Earth",
+  "secondary": null,
+  "source": "fusion",
+  "look": "ballband, none, #b5562c,#f3e3cc"
+ },
+ {
+  "id": "cinnabar",
+  "name": "Cinnabar",
+  "tier": 2,
+  "element": "Earth",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "clus:4, chips, #c92a1e"
+ },
+ {
+  "id": "kyanite",
+  "name": "Kyanite",
+  "tier": 2,
+  "element": "Earth",
+  "secondary": "Ice",
+  "source": "fusion",
+  "look": "blade, none, #2c6fd6"
+ },
+ {
+  "id": "unakite",
+  "name": "Unakite",
+  "tier": 2,
+  "element": "Earth",
+  "secondary": "Nature",
+  "source": "fusion",
+  "look": "pebrim:18, leaf, #6f9a4a,#d98a7a"
+ },
+ {
+  "id": "tigers_eye",
+  "name": "Tiger's Eye",
+  "tier": 2,
+  "element": "Earth",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "domeband, none, #b9741c,#f4c652"
+ },
+ {
+  "id": "smoky_quartz",
+  "name": "Smoky Quartz",
+  "tier": 2,
+  "element": "Earth",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "cryst, none, #5b4638"
+ },
+ {
+  "id": "coral",
+  "name": "Coral",
+  "tier": 2,
+  "element": "Water",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "branch, none, #ff6a55"
+ },
+ {
+  "id": "larimar",
+  "name": "Larimar",
+  "tier": 2,
+  "element": "Water",
+  "secondary": "Ice",
+  "source": "fusion",
+  "look": "dome, wave, #5cc6dc,#ffffff"
+ },
+ {
+  "id": "amazonite",
+  "name": "Amazonite",
+  "tier": 2,
+  "element": "Water",
+  "secondary": "Nature",
+  "source": "fusion",
+  "look": "step:4, leaf, #3cc4a8"
+ },
+ {
+  "id": "apatite",
+  "name": "Apatite",
+  "tier": 2,
+  "element": "Water",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "hexup, bolt, #1fb6c9"
+ },
+ {
+  "id": "black_pearl",
+  "name": "Black Pearl",
+  "tier": 2,
+  "element": "Water",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "ball, ring, #262a3a"
+ },
+ {
+  "id": "petoskey_stone",
+  "name": "Petoskey Stone",
+  "tier": 2,
+  "element": "Water",
+  "secondary": "Earth",
+  "source": "fusion",
+  "look": "pebrim:26, none, #b8b2a0,#7a7262"
+ },
+ {
+  "id": "nacre",
+  "name": "Mother of Pearl",
+  "tier": 2,
+  "element": "Water",
+  "secondary": null,
+  "source": "fusion",
+  "look": "shell, none, #f2dff0,#b4e8ea"
+ },
+ {
+  "id": "rose_quartz",
+  "name": "Rose Quartz",
+  "tier": 2,
+  "element": "Light",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "heart, none, #ff9ab4"
+ },
+ {
+  "id": "danburite",
+  "name": "Danburite",
+  "tier": 2,
+  "element": "Light",
+  "secondary": "Ice",
+  "source": "fusion",
+  "look": "bary, none, #cfeaff"
+ },
+ {
+  "id": "prasiolite",
+  "name": "Prasiolite",
+  "tier": 2,
+  "element": "Light",
+  "secondary": "Nature",
+  "source": "fusion",
+  "look": "tri, none, #9fe0a0"
+ },
+ {
+  "id": "rutile_quartz",
+  "name": "Rutile Quartz",
+  "tier": 2,
+  "element": "Light",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "cryst2, needles, #fff0c0,#e0a020"
+ },
+ {
+  "id": "charoite",
+  "name": "Charoite",
+  "tier": 2,
+  "element": "Light",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "dome, swirl, #a05ae6"
+ },
+ {
+  "id": "selenite",
+  "name": "Selenite",
+  "tier": 2,
+  "element": "Light",
+  "secondary": "Earth",
+  "source": "fusion",
+  "look": "plates, none, #fbf3e2"
+ },
+ {
+  "id": "iris_quartz",
+  "name": "Iris Quartz",
+  "tier": 2,
+  "element": "Light",
+  "secondary": "Water",
+  "source": "fusion",
+  "look": "hexup, orbit, #ffe6f6,#8fd8ff"
+ },
+ {
+  "id": "herkimer",
+  "name": "Herkimer Diamond",
+  "tier": 2,
+  "element": "Light",
+  "secondary": null,
+  "source": "fusion",
+  "look": "cryst2, stars, #ffffff"
+ },
+ {
+  "id": "bismuth",
+  "name": "Bismuth",
+  "tier": 3,
+  "element": "Metal",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "cubes, none, #c86ad0,#46c8b8"
+ },
+ {
+  "id": "dioptase",
+  "name": "Dioptase",
+  "tier": 3,
+  "element": "Nature",
+  "secondary": "Ice",
+  "source": "fusion",
+  "look": "clus:5, none, #0ea886"
+ },
+ {
+  "id": "spinel",
+  "name": "Spinel",
+  "tier": 3,
+  "element": "Fire",
+  "secondary": null,
+  "source": "fusion",
+  "look": "octa, none, #e23a5c"
+ },
+ {
+  "id": "sphene",
+  "name": "Sphene",
+  "tier": 3,
+  "element": "Electric",
+  "secondary": null,
+  "source": "fusion",
+  "look": "kite, none, #d6d21e"
+ },
+ {
+  "id": "peacock_ore",
+  "name": "Peacock Ore",
+  "tier": 3,
+  "element": "Metal",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "peb:20, none, #5a4ad0,#e08a30"
+ },
+ {
+  "id": "blue_john",
+  "name": "Blue John",
+  "tier": 3,
+  "element": "Ice",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "ballband, none, #4a3aa0,#e8dcc0"
+ },
+ {
+  "id": "lepidolite",
+  "name": "Lepidolite",
+  "tier": 3,
+  "element": "Dark",
+  "secondary": "Nature",
+  "source": "fusion",
+  "look": "plates, leaf, #b48ad0"
+ },
+ {
+  "id": "epidote",
+  "name": "Epidote",
+  "tier": 3,
+  "element": "Nature",
+  "secondary": null,
+  "source": "fusion",
+  "look": "bary, leaf, #7a8a1e"
+ },
+ {
+  "id": "jet",
+  "name": "Jet",
+  "tier": 3,
+  "element": "Dark",
+  "secondary": null,
+  "source": "fusion",
+  "look": "dome, ring, #1c1c24"
+ },
+ {
+  "id": "vesuvianite",
+  "name": "Vesuvianite",
+  "tier": 3,
+  "element": "Fire",
+  "secondary": "Nature",
+  "source": "fusion",
+  "look": "step:4, flame, #9a8a1c"
+ },
+ {
+  "id": "hailstone",
+  "name": "Hailstone",
+  "tier": 3,
+  "element": "Ice",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "ball, spikes, #bfe4f8"
+ },
+ {
+  "id": "euclase",
+  "name": "Euclase",
+  "tier": 3,
+  "element": "Ice",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "blade, none, #5ab4ea"
+ },
+ {
+  "id": "prehnite",
+  "name": "Prehnite",
+  "tier": 3,
+  "element": "Nature",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "peb:16, moons, #b8dc8a"
+ },
+ {
+  "id": "septarian",
+  "name": "Septarian",
+  "tier": 3,
+  "element": "Earth",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "pebrim:14, none, #d8a63c,#5a3a24"
+ },
+ {
+  "id": "staurolite",
+  "name": "Staurolite",
+  "tier": 3,
+  "element": "Earth",
+  "secondary": "Ice",
+  "source": "fusion",
+  "look": "cross, none, #7a4a34"
+ },
+ {
+  "id": "andalusite",
+  "name": "Andalusite",
+  "tier": 3,
+  "element": "Earth",
+  "secondary": "Nature",
+  "source": "fusion",
+  "look": "bary, cap, #a8804a"
+ },
+ {
+  "id": "pietersite",
+  "name": "Pietersite",
+  "tier": 3,
+  "element": "Earth",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "ballband, swirl, #34507a,#d89a34"
+ },
+ {
+  "id": "cairngorm",
+  "name": "Cairngorm",
+  "tier": 3,
+  "element": "Earth",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "cryst, cap, #8a5a24"
+ },
+ {
+  "id": "magnetite",
+  "name": "Magnetite",
+  "tier": 3,
+  "element": "Earth",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "octa, splinter, #3a3e4a"
+ },
+ {
+  "id": "chrysoprase",
+  "name": "Chrysoprase",
+  "tier": 3,
+  "element": "Nature",
+  "secondary": "Earth",
+  "source": "fusion",
+  "look": "squ, leaf, #6fd65a"
+ },
+ {
+  "id": "wulfenite",
+  "name": "Wulfenite",
+  "tier": 3,
+  "element": "Fire",
+  "secondary": "Earth",
+  "source": "fusion",
+  "look": "plates, flame, #ff7a1a"
+ },
+ {
+  "id": "conch_pearl",
+  "name": "Conch Pearl",
+  "tier": 3,
+  "element": "Water",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "shell, wave, #ff9ab0,#ffe0d8"
+ },
+ {
+  "id": "hemimorphite",
+  "name": "Hemimorphite",
+  "tier": 3,
+  "element": "Water",
+  "secondary": "Ice",
+  "source": "fusion",
+  "look": "lobe:6, wave, #4ab8e4"
+ },
+ {
+  "id": "variscite",
+  "name": "Variscite",
+  "tier": 3,
+  "element": "Water",
+  "secondary": "Nature",
+  "source": "fusion",
+  "look": "pebrim:20, orbit, #5ad0a0,#c8b088"
+ },
+ {
+  "id": "neon_apatite",
+  "name": "Neon Apatite",
+  "tier": 3,
+  "element": "Water",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "bary, bolt, #18e0f0"
+ },
+ {
+  "id": "melo_pearl",
+  "name": "Melo Pearl",
+  "tier": 3,
+  "element": "Water",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "ball, halo, #ff9a3c"
+ },
+ {
+  "id": "aragonite",
+  "name": "Aragonite",
+  "tier": 3,
+  "element": "Water",
+  "secondary": "Earth",
+  "source": "fusion",
+  "look": "clus:8, none, #e0a068"
+ },
+ {
+  "id": "angel_aura",
+  "name": "Angel Aura",
+  "tier": 3,
+  "element": "Light",
+  "secondary": "Ice",
+  "source": "fusion",
+  "look": "clus:5, halo, #e8e4ff"
+ },
+ {
+  "id": "scapolite",
+  "name": "Scapolite",
+  "tier": 3,
+  "element": "Light",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "tri, ring, #c48aff"
+ },
+ {
+  "id": "phenakite",
+  "name": "Phenakite",
+  "tier": 3,
+  "element": "Light",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "star:6, none, #fdfbe0"
+ },
+ {
+  "id": "pezzottaite",
+  "name": "Pezzottaite",
+  "tier": 3,
+  "element": "Light",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "lobe:5, none, #ff5a9a"
+ },
+ {
+  "id": "hackmanite",
+  "name": "Hackmanite",
+  "tier": 4,
+  "element": "Dark",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "tri, halo, #d05ad8"
+ },
+ {
+  "id": "blue_garnet",
+  "name": "Blue Garnet",
+  "tier": 4,
+  "element": "Fire",
+  "secondary": "Ice",
+  "source": "fusion",
+  "look": "dode, ring, #1e5a9a"
+ },
+ {
+  "id": "uvarovite",
+  "name": "Uvarovite",
+  "tier": 4,
+  "element": "Nature",
+  "secondary": "Ice",
+  "source": "fusion",
+  "look": "geode, leaf, #0f9a4a"
+ },
+ {
+  "id": "mandarin_garnet",
+  "name": "Mandarin Garnet",
+  "tier": 4,
+  "element": "Fire",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "brill:6, flame, #ff7a10"
+ },
+ {
+  "id": "black_spinel",
+  "name": "Black Spinel",
+  "tier": 4,
+  "element": "Dark",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "octa, flame, #26141c"
+ },
+ {
+  "id": "cobaltite",
+  "name": "Cobaltite",
+  "tier": 4,
+  "element": "Metal",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "cubes, ring, #a8b4d8,#5a6cc0"
+ },
+ {
+  "id": "zultanite",
+  "name": "Zultanite",
+  "tier": 4,
+  "element": "Nature",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "pillow, orbit, #c8b45a"
+ },
+ {
+  "id": "hyalite",
+  "name": "Hyalite",
+  "tier": 4,
+  "element": "Poison",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "peb:12, halo, #c8ffb0"
+ },
+ {
+  "id": "cryolite",
+  "name": "Cryolite",
+  "tier": 4,
+  "element": "Ice",
+  "secondary": null,
+  "source": "fusion",
+  "look": "squ, spikes, #eaf6ff"
+ },
+ {
+  "id": "covellite",
+  "name": "Covellite",
+  "tier": 4,
+  "element": "Metal",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "plates, ring, #2a3ab8,#c04ad0"
+ },
+ {
+  "id": "tektite",
+  "name": "Tektite",
+  "tier": 4,
+  "element": "Earth",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "drop, flame, #3a322c"
+ },
+ {
+  "id": "kimberlite",
+  "name": "Kimberlite",
+  "tier": 4,
+  "element": "Earth",
+  "secondary": "Metal",
+  "source": "fusion",
+  "look": "pebrim:18, splinter, #4a5a68,#c8e8ff"
+ },
+ {
+  "id": "seraphinite",
+  "name": "Seraphinite",
+  "tier": 4,
+  "element": "Nature",
+  "secondary": "Earth",
+  "source": "fusion",
+  "look": "dome, leaves, #1f6a4a"
+ },
+ {
+  "id": "eudialyte",
+  "name": "Eudialyte",
+  "tier": 4,
+  "element": "Earth",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "peb:22, bolt, #d8304a"
+ },
+ {
+  "id": "morion",
+  "name": "Morion",
+  "tier": 4,
+  "element": "Dark",
+  "secondary": "Earth",
+  "source": "fusion",
+  "look": "cryst, spikes, #141218"
+ },
+ {
+  "id": "larvikite",
+  "name": "Larvikite",
+  "tier": 4,
+  "element": "Earth",
+  "secondary": "Ice",
+  "source": "fusion",
+  "look": "step:6, none, #3a4a5c,#8ac0ea"
+ },
+ {
+  "id": "tahitian_pearl",
+  "name": "Tahitian Pearl",
+  "tier": 4,
+  "element": "Dark",
+  "secondary": "Water",
+  "source": "fusion",
+  "look": "ball, moons, #2c4a4a"
+ },
+ {
+  "id": "queen_conch",
+  "name": "Queen Conch",
+  "tier": 4,
+  "element": "Water",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "shell, crown, #ff7a90,#fff0d0"
+ },
+ {
+  "id": "shattuckite",
+  "name": "Shattuckite",
+  "tier": 4,
+  "element": "Water",
+  "secondary": "Nature",
+  "source": "fusion",
+  "look": "lobe:7, swirl, #1a6ab8"
+ },
+ {
+  "id": "triton_stone",
+  "name": "Triton Stone",
+  "tier": 4,
+  "element": "Water",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "cross, wave, #1fa0d8"
+ },
+ {
+  "id": "akoya_pearl",
+  "name": "Akoya Pearl",
+  "tier": 4,
+  "element": "Water",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "ball, crown, #fff4ee"
+ },
+ {
+  "id": "orthoceras",
+  "name": "Orthoceras",
+  "tier": 4,
+  "element": "Earth",
+  "secondary": "Water",
+  "source": "fusion",
+  "look": "plates, needles, #6a5a4e,#e8dcc8"
+ },
+ {
+  "id": "aqua_aura",
+  "name": "Aqua Aura",
+  "tier": 4,
+  "element": "Light",
+  "secondary": "Water",
+  "source": "fusion",
+  "look": "clus:7, halo, #4ad8f8"
+ },
+ {
+  "id": "poudretteite",
+  "name": "Poudretteite",
+  "tier": 4,
+  "element": "Light",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "heart, halo, #ffb0d0"
+ },
+ {
+  "id": "rainbow_lattice",
+  "name": "Rainbow Lattice",
+  "tier": 4,
+  "element": "Light",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "step:8, orbit, #ff8a5a,#5aa0ff"
+ },
+ {
+  "id": "widows_garnet",
+  "name": "Widow's Garnet",
+  "tier": 5,
+  "element": "Dark",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "drop, spikes, #4a0a1a"
+ },
+ {
+  "id": "jackpot_garnet",
+  "name": "Jackpot Garnet",
+  "tier": 5,
+  "element": "Fire",
+  "secondary": "Gold",
+  "source": "fusion",
+  "look": "brill:10, coins, #ff9a1a"
+ },
+ {
+  "id": "clockwork_cobalt",
+  "name": "Clockwork Cobalt",
+  "tier": 5,
+  "element": "Metal",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "ball, gears, #4a6ae0"
+ },
+ {
+  "id": "chameleon_stone",
+  "name": "Chameleon Stone",
+  "tier": 5,
+  "element": "Nature",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "dome, swirl, #5ad06a"
+ },
+ {
+  "id": "will_o_wisp",
+  "name": "Will-o'-Wisp",
+  "tier": 5,
+  "element": "Poison",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "ball, flames, #c0ffd8"
+ },
+ {
+  "id": "whiteout",
+  "name": "Whiteout",
+  "tier": 5,
+  "element": "Ice",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "star:6, spikes, #f4faff"
+ },
+ {
+  "id": "oilslick_opal",
+  "name": "Oilslick Opal",
+  "tier": 5,
+  "element": "Metal",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "pillow, drip, #2a2440,#c05ae0"
+ },
+ {
+  "id": "nightbloom",
+  "name": "Nightbloom",
+  "tier": 5,
+  "element": "Dark",
+  "secondary": "Nature",
+  "source": "fusion",
+  "look": "rose, none, #7a3ac8"
+ },
+ {
+  "id": "dragonscale_emerald",
+  "name": "Dragonscale Emerald",
+  "tier": 5,
+  "element": "Nature",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "scales, flame, #1aa04a,#e04a1a"
+ },
+ {
+  "id": "hourglass_diamond",
+  "name": "Hourglass Diamond",
+  "tier": 5,
+  "element": "Light",
+  "secondary": "Earth",
+  "source": "fusion",
+  "look": "hourglass, ring, #ffe8b0"
+ },
+ {
+  "id": "wishing_glass",
+  "name": "Wishing Glass",
+  "tier": 5,
+  "element": "Light",
+  "secondary": "Water",
+  "source": "fusion",
+  "look": "ball, stars, #b0f0f0"
+ },
+ {
+  "id": "winters_tear",
+  "name": "Winter's Tear",
+  "tier": 5,
+  "element": "Ice",
+  "secondary": "Water",
+  "source": "fusion",
+  "look": "drop, halo, #9adcff"
+ },
+ {
+  "id": "briar_beryl",
+  "name": "Briar Beryl",
+  "tier": 5,
+  "element": "Dark",
+  "secondary": "Nature",
+  "source": "fusion",
+  "look": "dode, thorns, #b01848"
+ },
+ {
+  "id": "comet_heart",
+  "name": "Comet Heart",
+  "tier": 5,
+  "element": "Earth",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "heart, flames, #ff6a2a"
+ },
+ {
+  "id": "deep_kimberlite",
+  "name": "Deep Kimberlite",
+  "tier": 5,
+  "element": "Earth",
+  "secondary": "Metal",
+  "source": "fusion",
+  "look": "geode, orbit, #3e4c5c,#e8faff"
+ },
+ {
+  "id": "grovestone",
+  "name": "Grovestone",
+  "tier": 5,
+  "element": "Nature",
+  "secondary": "Earth",
+  "source": "fusion",
+  "look": "pebrim:16, leaves, #4a9a4a,#7a5a34"
+ },
+ {
+  "id": "faultline",
+  "name": "Faultline",
+  "tier": 5,
+  "element": "Earth",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "split, bolt, #8a5a30,#ffe04a"
+ },
+ {
+  "id": "midnight_morion",
+  "name": "Midnight Morion",
+  "tier": 5,
+  "element": "Dark",
+  "secondary": null,
+  "source": "fusion",
+  "look": "cryst, moons, #1a0e34"
+ },
+ {
+  "id": "northern_larvikite",
+  "name": "Northern Larvikite",
+  "tier": 5,
+  "element": "Ice",
+  "secondary": "Metal",
+  "source": "fusion",
+  "look": "step:6, halo, #24384c,#6af0c0"
+ },
+ {
+  "id": "standing_stones",
+  "name": "Standing Stones",
+  "tier": 5,
+  "element": "Earth",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "henge, none, #a8a090"
+ },
+ {
+  "id": "trench_pearl",
+  "name": "Trench Pearl",
+  "tier": 5,
+  "element": "Dark",
+  "secondary": "Water",
+  "source": "fusion",
+  "look": "ball, needles, #141c34"
+ },
+ {
+  "id": "siren_conch",
+  "name": "Siren Conch",
+  "tier": 5,
+  "element": "Water",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "shell, halo, #b0e8ff,#ffe8f4"
+ },
+ {
+  "id": "riptide_stone",
+  "name": "Riptide Stone",
+  "tier": 5,
+  "element": "Water",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "lobe:4, swirl, #0fb8c8"
+ },
+ {
+  "id": "lagoon_opal",
+  "name": "Lagoon Opal",
+  "tier": 5,
+  "element": "Water",
+  "secondary": "Nature",
+  "source": "fusion",
+  "look": "peb:30, wave, #38d8b0"
+ },
+ {
+  "id": "halo_quartz",
+  "name": "Halo Quartz",
+  "tier": 5,
+  "element": "Light",
+  "secondary": "Water",
+  "source": "fusion",
+  "look": "bary, halo, #fffbe4"
+ },
+ {
+  "id": "blushing_star",
+  "name": "Blushing Star",
+  "tier": 5,
+  "element": "Light",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "star:5, flame, #ff8a9a"
+ },
+ {
+  "id": "kaleidoscope",
+  "name": "Kaleidoscope",
+  "tier": 5,
+  "element": "Light",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "lobe:8, orbit, #ff7ae0,#7affd8"
+ },
+ {
+  "id": "ghost_lattice",
+  "name": "Ghost Lattice",
+  "tier": 5,
+  "element": "Light",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "frame, none, #c8d0ff"
+ },
+ {
+  "id": "widows_crown",
+  "name": "Widow's Crown",
+  "tier": 6,
+  "element": "Dark",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "dode, crown, #5a0a20"
+ },
+ {
+  "id": "midas_garnet",
+  "name": "Midas Garnet",
+  "tier": 6,
+  "element": "Gold",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "brill:12, crown, #ffc020"
+ },
+ {
+  "id": "perpetual_engine",
+  "name": "Perpetual Engine",
+  "tier": 6,
+  "element": "Metal",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "ring3, gears, #8ab0ff"
+ },
+ {
+  "id": "wyrm_emerald",
+  "name": "Wyrm Emerald",
+  "tier": 6,
+  "element": "Nature",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "scales, wings, #0f8a3a,#ffb02a"
+ },
+ {
+  "id": "fimbulwinter",
+  "name": "Fimbulwinter",
+  "tier": 6,
+  "element": "Ice",
+  "secondary": "Water",
+  "source": "fusion",
+  "look": "star:6, halo, #d0f0ff"
+ },
+ {
+  "id": "black_lotus",
+  "name": "Black Lotus",
+  "tier": 6,
+  "element": "Dark",
+  "secondary": "Poison",
+  "source": "fusion",
+  "look": "rose, thorns, #2a1440"
+ },
+ {
+  "id": "chimera_stone",
+  "name": "Chimera Stone",
+  "tier": 6,
+  "element": "Nature",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "peb:24, wings, #7ad84a,#e08aff"
+ },
+ {
+  "id": "lantern_king",
+  "name": "Lantern King",
+  "tier": 6,
+  "element": "Poison",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "lantern, crown, #b8ffb8"
+ },
+ {
+  "id": "final_hour",
+  "name": "Final Hour",
+  "tier": 6,
+  "element": "Light",
+  "secondary": "Earth",
+  "source": "fusion",
+  "look": "hourglass, crown, #ffd890"
+ },
+ {
+  "id": "wishing_star",
+  "name": "Wishing Star",
+  "tier": 6,
+  "element": "Light",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "star:5, stars, #fff2a0"
+ },
+ {
+  "id": "tarpit_opal",
+  "name": "Tarpit Opal",
+  "tier": 6,
+  "element": "Metal",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "squ, drip, #1a1624,#7a5ae0"
+ },
+ {
+  "id": "extinction_stone",
+  "name": "Extinction Stone",
+  "tier": 6,
+  "element": "Earth",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "peb:18, flames, #4a2a20,#ff5a10"
+ },
+ {
+  "id": "mantle_diamond",
+  "name": "Mantle Diamond",
+  "tier": 6,
+  "element": "Earth",
+  "secondary": "Metal",
+  "source": "fusion",
+  "look": "brill:8, splinter, #c8dcec"
+ },
+ {
+  "id": "henge_heart",
+  "name": "Henge Heart",
+  "tier": 6,
+  "element": "Earth",
+  "secondary": "Nature",
+  "source": "fusion",
+  "look": "henge, leaves, #8a9a7a"
+ },
+ {
+  "id": "tectonite",
+  "name": "Tectonite",
+  "tier": 6,
+  "element": "Earth",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "split, halo, #6a4a30,#ffb02a"
+ },
+ {
+  "id": "grave_morion",
+  "name": "Grave Morion",
+  "tier": 6,
+  "element": "Dark",
+  "secondary": "Metal",
+  "source": "fusion",
+  "look": "cryst, thorns, #121016"
+ },
+ {
+  "id": "kraken_pearl",
+  "name": "Kraken Pearl",
+  "tier": 6,
+  "element": "Water",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "ball, tentacles, #1c4a5c"
+ },
+ {
+  "id": "sunken_crown",
+  "name": "Sunken Crown",
+  "tier": 6,
+  "element": "Water",
+  "secondary": "Nature",
+  "source": "fusion",
+  "look": "clus:6, crown, #2ac8a8"
+ },
+ {
+  "id": "saints_halo",
+  "name": "Saint's Halo",
+  "tier": 6,
+  "element": "Light",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "ring3, stars, #fff0c0"
+ },
+ {
+  "id": "infinity_prism",
+  "name": "Infinity Prism",
+  "tier": 6,
+  "element": "Light",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "tri, orbit, #e8e0ff"
+ },
+ {
+  "id": "fortunium",
+  "name": "Fortunium",
+  "tier": 7,
+  "element": "Gold",
+  "secondary": "Electric",
+  "source": "fusion",
+  "look": "coinstack, stars, #ffd23a"
+ },
+ {
+  "id": "ragnarite",
+  "name": "Ragnarite",
+  "tier": 7,
+  "element": "Ice",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "split, flames, #6ac8ff,#ff4a1a"
+ },
+ {
+  "id": "wyrmheart",
+  "name": "Wyrmheart",
+  "tier": 7,
+  "element": "Nature",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "heart, wings, #18b050,#ff8a1a"
+ },
+ {
+  "id": "perpetuum",
+  "name": "Perpetuum",
+  "tier": 7,
+  "element": "Metal",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "gyro, gears, #c8dcff"
+ },
+ {
+  "id": "nevermore",
+  "name": "Nevermore",
+  "tier": 7,
+  "element": "Dark",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "drop, wings, #20101c"
+ },
+ {
+  "id": "menagerite",
+  "name": "Menagerite",
+  "tier": 7,
+  "element": "Nature",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "lobe:9, wings, #a0f060,#ff80c0"
+ },
+ {
+  "id": "worldspine",
+  "name": "Worldspine",
+  "tier": 7,
+  "element": "Earth",
+  "secondary": "Metal",
+  "source": "fusion",
+  "look": "spine, none, #8a7a68,#ffd070"
+ },
+ {
+  "id": "thalassium",
+  "name": "Thalassium",
+  "tier": 7,
+  "element": "Water",
+  "secondary": "Dark",
+  "source": "fusion",
+  "look": "ball, tentacles, #0a5a8a,#8af8f0"
+ },
+ {
+  "id": "empyreum",
+  "name": "Empyreum",
+  "tier": 7,
+  "element": "Light",
+  "secondary": "Earth",
+  "source": "fusion",
+  "look": "gyro, crown, #fff6d0"
+ },
+ {
+  "id": "omegite",
+  "name": "Omegite",
+  "tier": 7,
+  "element": "Dark",
+  "secondary": "Light",
+  "source": "fusion",
+  "look": "torus, halo, #0a0814,#c0a0ff"
+ },
+ {
+  "id": "first_light",
+  "name": "First Light",
+  "tier": 7,
+  "element": "Light",
+  "secondary": "Fire",
+  "source": "fusion",
+  "look": "gyro, wings, #ffffff,#ffc050"
  }
 ]

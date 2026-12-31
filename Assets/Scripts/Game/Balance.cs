@@ -68,7 +68,6 @@ namespace GemTD
 
 		#region Gems
 
-		public const int BasicGemCount = 5;
 		public const int MaxTier = 7;
 		/// <summary>Power of a gem relative to the tier below it at the same level.</summary>
 		public static double PowerPerTier = 2.2;

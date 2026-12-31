@@ -66,6 +66,8 @@ namespace GemTD
 		public string[] AltRecipe = Array.Empty<string>();
 		/// <summary>Zone whose first clear grants it, for trophies.</summary>
 		public string TrophyZone;
+		/// <summary>Furthest round from which a basic turns up. 0 is from the start. For anything fused, ask GemLibrary.OpensAt.</summary>
+		public int UnlockRound;
 
 		public AttackShape Shape = AttackShape.Bolt;
 		/// <summary>Relative to the tier's standard, before level: 1 is average. Tier power and level come from Balance.</summary>

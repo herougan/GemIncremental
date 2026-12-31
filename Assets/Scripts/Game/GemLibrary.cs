@@ -32,6 +32,21 @@ namespace GemTD
 			foreach (GemDef def in all) byId.Add(def.Id, def);
 		}
 
+		/// <summary>
+		/// The round from which a gem may turn up: when the last of the basics it's made from does. Every gift, pick
+		/// and find asks this, so nobody is handed something whose ingredients they've never seen.
+		/// </summary>
+		public static int OpensAt(GemDef def)
+		{
+			if (opens.TryGetValue(def.Id, out int known)) return known;
+			int round = def.UnlockRound;
+			foreach (string part in def.Recipe) round = System.Math.Max(round, OpensAt(Get(part)));
+			return opens[def.Id] = round;
+		}
+		static readonly Dictionary<string, int> opens = new();
+
+		public static bool IsOpen(GemDef def) => (Game.Run?.BestRound ?? 0) >= OpensAt(def);
+
 		static partial void AddRows(List<GemDef> rows);
 
 		static IEnumerable<GemDef> Table()
