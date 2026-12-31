@@ -55,6 +55,16 @@ namespace GemTD
 
 		public event Action Changed;
 
+		/// <summary>For the test lab: rounds are fought by all the same rules, but the map stays the one it was given and nothing is won.</summary>
+		public bool Drill;
+		/// <summary>For the test lab's dummies: whatever reaches the Core does it no harm.</summary>
+		public bool Unbreakable;
+
+		void Enter()
+		{
+			if (!Drill) board.EnterStage(stage);
+		}
+
 		#endregion Where we are
 
 		#region Core
@@ -67,7 +77,7 @@ namespace GemTD
 
 		void HurtCore(double amount)
 		{
-			if (Phase != RunPhase.Fighting || amount <= 0) return;
+			if (Phase != RunPhase.Fighting || amount <= 0 || Unbreakable) return;
 			CoreHealth = Math.Max(0, CoreHealth - amount);
 			if (CoreHealth > 0) return;
 
@@ -149,14 +159,14 @@ namespace GemTD
 		}
 
 		/// <summary>Brings up the map without starting anything, so a new player can place a first gem in peace.</summary>
-		public void ShowStage() => board.EnterStage(stage);
+		public void ShowStage() => Enter();
 
 		/// <summary>Starts, or carries on, from the round the save left off at. After a defeat it skips the rest of the pause.</summary>
 		public void StartRun()
 		{
 			if (Phase == RunPhase.Defeated) FallBack();
 			if (Phase != RunPhase.Idle) return;
-			board.EnterStage(stage);
+			Enter();
 			board.FillIfEmpty();
 			Rest(Balance.RoundBreather);
 			Changed?.Invoke();
@@ -197,7 +207,7 @@ namespace GemTD
 			ClearField();
 			stage = globalStage;
 			RoundInStage = resumeAt = 0;
-			board.EnterStage(stage);
+			Enter();
 			board.FillIfEmpty();
 			CoreHealth = CoreMaxHealth;
 			cameBack = false;
@@ -332,7 +342,7 @@ namespace GemTD
 				GameEvents.RaiseStageCleared(clearedStage);
 				if (lastOfZone)
 				{
-					if (first) GrantTrophy(zone);
+					if (first && !Drill) GrantTrophy(zone);
 					GameEvents.RaiseZoneCleared(clearedStage / Balance.StagesPerZone);
 				}
 			}
@@ -349,9 +359,9 @@ namespace GemTD
 				if (!farming) stage++;
 				Reach = Math.Max(Reach, stage);
 				cameBack = false;
-				Util.Game.BattleTracker.Reset(); // it holds on to every gem that ever dealt damage until told to forget
+				if (!Drill) Util.Game.BattleTracker.Reset(); // it holds on to every gem that ever dealt damage until told to forget
 			}
-			board.EnterStage(stage);
+			Enter();
 		}
 
 		static void GrantTrophy(ZoneDef zone)

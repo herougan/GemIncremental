@@ -27,8 +27,8 @@ namespace GemTD
 		public IReadOnlyList<GemInstance> Overflow => OffBoard.Skip(StorageSlots).ToList();
 		IEnumerable<GemInstance> OffBoard => all.Where(g => !g.OnBoard);
 
-		public int BoardSlots => Balance.StartingBoardSlots + (int)Game.NodeValue(ForgeId.Architect, "slots");
-		public int StorageSlots => Balance.StartingStorageSlots + (int)Game.NodeValue(ForgeId.Architect, "storage");
+		public int BoardSlots => Game.Lab != null ? Lab.Room : Balance.StartingBoardSlots + (int)Game.NodeValue(ForgeId.Architect, "slots");
+		public int StorageSlots => Game.Lab != null ? Lab.Room : Balance.StartingStorageSlots + (int)Game.NodeValue(ForgeId.Architect, "storage");
 
 		public GemInstance Find(string uid) => all.Find(g => g.Uid == uid);
 
@@ -60,6 +60,21 @@ namespace GemTD
 			foreach (GemInstance gem in gone) Drop(gem);
 			Add(made, reason);
 			Changed?.Invoke();
+		}
+
+		/// <summary>For the test lab: gems come and go there without anyone being told they were won or lost.</summary>
+		internal void Swap(IEnumerable<GemInstance> gone, IEnumerable<GemInstance> come)
+		{
+			foreach (GemInstance gem in gone.ToList()) all.Remove(gem);
+			all.AddRange(come);
+			Changed?.Invoke();
+		}
+
+		/// <summary>For the test lab: some upgrades count the kinds of gem that were found.</summary>
+		internal void KnowOnly(IEnumerable<string> ids)
+		{
+			discovered.Clear();
+			foreach (string id in ids) if (GemLibrary.TryGet(id, out _)) discovered.Add(id);
 		}
 
 		void Drop(GemInstance gem)

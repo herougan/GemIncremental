@@ -141,7 +141,7 @@ namespace GemTD
 
 		static IEnumerable<GemInstance> GemsOnBoard() => Game.Inventory?.OnBoard ?? Enumerable.Empty<GemInstance>();
 
-		public int GemSlots => Balance.StartingBoardSlots + (int)Game.NodeValue(ForgeId.Architect, "slots");
+		public int GemSlots => Game.Lab != null ? Lab.Room : Balance.StartingBoardSlots + (int)Game.NodeValue(ForgeId.Architect, "slots");
 
 		public GemInstance GemAt(Vector2Int tile)
 		{
@@ -393,7 +393,7 @@ namespace GemTD
 
 		public int RocksPlaced => rocks.Count;
 		public IReadOnlyList<Vector2Int> Rocks => rocks;
-		public int RockLimit => Balance.StartingRocks + (int)Game.NodeValue(ForgeId.Architect, "rocks");
+		public int RockLimit => Game.Lab != null ? Lab.Room : Balance.StartingRocks + (int)Game.NodeValue(ForgeId.Architect, "rocks");
 		public bool HasRock(Vector2Int tile) => Map != null && Map.InBounds(tile) && Map.GetTile(tile).Type == TileType.Rock;
 
 		public string WhyNotRock(Vector2Int tile) => WhyNotRock(tile, out _);

@@ -47,6 +47,14 @@ namespace GemTD
 			foreach (ISaveable part in new ISaveable[] { Calendar, Tally, wallet, bounties, offline, daily, achievements, quests, errands }) save.Register(part);
 		}
 
+		/// <summary>For a mode with a save of its own: nothing here listens, ticks or saves until the next Install.</summary>
+		public static void Uninstall()
+		{
+			bounties?.Stop();
+			bounties = null;
+			save = null;
+		}
+
 		/// <summary>A few times a second, frozen or not: none of this is part of the simulation.</summary>
 		public static void Tick(double seconds)
 		{

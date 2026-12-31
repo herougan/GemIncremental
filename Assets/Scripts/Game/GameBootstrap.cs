@@ -25,6 +25,7 @@ namespace GemTD
 		public Board Board { get; private set; }
 		public RunLoop Run { get; private set; }
 		public Mulligan Mulligan { get; private set; }
+		public Lab Lab { get; private set; }
 
 		void Awake()
 		{
@@ -42,6 +43,7 @@ namespace GemTD
 			if (Instance != this) return;
 			Instance = null;
 			Run?.Detach();
+			Lab?.Detach();
 			Mulligan?.Detach();
 			Board?.Detach();
 			BoardInput.Clear();
@@ -61,6 +63,7 @@ namespace GemTD
 			Manager<EntityManager>();
 			Manager<TickManager>();
 			Manager<GameManager>(); // Makes Player, which owns the gold and the forges.
+			if (GameMode.Now == Mode.Lab) { BootLab(); return; }
 
 			Call("GemTD.MetaSystems", "Install");
 			Call("GemTD.GemSystems", "Install");
@@ -93,6 +96,40 @@ namespace GemTD
 
 			// A new player places a gem and presses Start. Anyone coming back finds it running.
 			if (returning || !hasInterface) Run.StartRun();
+		}
+
+		/// <summary>The same field with nothing to win on it, and a save of its own.</summary>
+		void BootLab()
+		{
+			MetaSystems.Uninstall();
+			SaveSystem save = new(System.IO.Path.Combine(Application.persistentDataPath, "lab"));
+			LabCompendium known = new();
+			Game.Wallet = new Wallet(); // Machines pay into one. Nobody spends it, and it isn't kept.
+			Game.Save = save;
+			GameMode.Save = save.SaveNow;
+			Game.Compendium = known;
+			Game.Inventory = new Inventory();
+			Game.Levels = new GemLevels();
+			Places places = new();
+			Game.Places = places;
+			Game.Board = Board = new Board();
+			Game.Run = Game.Lab = Lab = new Lab(Board, known);
+			GameManager.Instance.Player.Forges.Install();
+			save.Register(Lab); // Everything there is to keep is in its setup.
+
+			Board.Attach();
+			places.Attach(Board);
+			Lab.Attach();
+			Manager<EntityWaveManager>(); // After Lab, for the same reason as after Run.
+			save.Load();
+			Lab.Open();
+
+			BoardView.Create(Board);
+			BoardCamera.Create(Board);
+			gameObject.AddComponent<LabRunner>();
+			Call("GemTD.AudioDirector", "Boot");
+			Call("GemTD.VisualDirector", "Boot");
+			StartInterface();
 		}
 
 		bool LoadSave()
