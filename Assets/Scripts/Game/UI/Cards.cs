@@ -365,6 +365,27 @@ namespace GemTD.UI
 			})));
 		});
 
+		/// <summary>Somebody's setup for the test lab.</summary>
+		public void PasteSetup() => Add("setup", () =>
+		{
+			TextField paste = new TextField().With("field-text mt8");
+			paste.multiline = false;
+			return Card("Paste a setup", "It takes the place of what's on the field. Keep that first if you want it back.", paste, Ui.Box("line mt12", Ui.Btn("Cancel", "btn--wide grow", Close), Ui.Btn("Open it", "btn--go btn--wide grow ml8", () =>
+			{
+				LabSetup setup = LabSetup.FromCode(paste.value);
+				if (setup == null) { ui.Refuse("That isn't a setup. It starts with GEMLAB"); return; }
+				Game.Lab.Restore(setup);
+				Close();
+				ui.Toast("check", "The setup is on the field", true);
+			})));
+		});
+
+		public void LabCleared(LabSetup was) => Add("cleared", () => Card("The field is clear", $"{Fmt.Count(was.Gems.Count, "gem is", "gems are")} off it.", Ui.Box("line mt12", Ui.Btn("Put them back", "btn--wide grow", () =>
+		{
+			Game.Lab.Restore(was);
+			Close();
+		}), Ui.Btn("Fine", "btn--go btn--wide grow ml8", Close))));
+
 		#endregion Last warnings
 	}
 }

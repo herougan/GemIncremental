@@ -81,11 +81,11 @@ namespace GemTD.UI
 			On(now.Grab, was.Grab, () => { if (inField) ui.Field.Grab(tile); });
 			On(now.Rocks, was.Rocks, () => { if (!ui.Cards.Showing) ui.Field.ToggleRocks(); });
 			On(now.Freeze, was.Freeze, () => { if (!ui.Cards.Showing) ui.Hud.BigButton(); });
-			On(now.Speed, was.Speed, () => { if (Game.Run != null) ui.Hud.SetSpeed(Game.Run.Speed % Math.Max(1, Game.Run.MaxSpeed) + 1); });
+			On(now.Speed, was.Speed, () => { ui.Hud.NextSpeed(); });
 			On(now.Earlier, was.Earlier, () => Turn(-1));
 			On(now.Later, was.Later, () => Turn(1));
 			On(now.Menu, was.Menu, () => { if (!ui.Cards.Showing) ui.Toggle("menu", () => new MenuSheet()); });
-			On(now.Gems, was.Gems, () => { if (!ui.Cards.Showing) ui.Toggle("gems", () => new GemsSheet()); });
+			On(now.Gems, was.Gems, () => { if (!ui.Cards.Showing) ui.Toggle("gems", () => Game.Lab != null ? new LabGemsSheet() : new GemsSheet()); });
 			Move(now.Move, dt);
 			if (now.Scroll.y != 0 && !inField) Scroll(-now.Scroll.y * ScrollSpeed * dt);
 			if (acted)
@@ -110,7 +110,12 @@ namespace GemTD.UI
 			if (ui.Sheet != null) ui.StepBack();
 		}
 
-		static readonly (string Tab, Func<Sheet> Make)[] tabs =
+		static readonly (string Tab, Func<Sheet> Make)[] labTabs =
+		{
+			("gems", () => new LabGemsSheet()), ("waves", () => new LabWavesSheet()), ("results", () => new LabResultsSheet()), ("setups", () => new LabSetupsSheet()),
+		};
+
+		static readonly (string Tab, Func<Sheet> Make)[] mainTabs =
 		{
 			("gems", () => new GemsSheet()), ("fuse", () => new FuseSheet()), ("forges", ForgesSheet.Start), ("goals", () => new GoalsSheet()),
 		};
@@ -119,6 +124,7 @@ namespace GemTD.UI
 		void Turn(int by)
 		{
 			if (ui.Cards.Showing) return;
+			(string Tab, Func<Sheet> Make)[] tabs = Game.Lab != null ? labTabs : mainTabs;
 			int now = ui.Sheet == null ? -1 : Array.FindIndex(tabs, t => t.Tab == ui.Sheet.Tab);
 			int next = now < 0 ? by > 0 ? 0 : tabs.Length - 1 : (now + by + tabs.Length) % tabs.Length;
 			ui.Open(tabs[next].Make());

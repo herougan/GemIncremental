@@ -29,7 +29,7 @@ namespace GemTD.UI
 		/// <summary>A finger hides what's under it, so the gem rides this far above.</summary>
 		const float Lift = 44;
 
-		class Press { public GemInstance Gem; public Vector2 From; public int Pointer; public bool FromTray; public bool Touch; }
+		class Press { public GemInstance Gem; public Vector2 From; public int Pointer; public bool FromTray, InList; public bool Touch; }
 		Press press;
 
 		public GemInstance Dragged { get; private set; }
@@ -81,12 +81,12 @@ namespace GemTD.UI
 
 		#region Pointer
 
-		/// <summary>Makes a tray well something to pull a gem out of. Sideways pulls are left to the scrolling.</summary>
-		public GemWell Draggable(GemWell well)
+		/// <summary>Makes a tray well something to pull a gem out of. Sideways pulls are left to the scrolling; in a list, whatever a finger pulls is.</summary>
+		public GemWell Draggable(GemWell well, bool inList = false)
 		{
 			well.pickingMode = PickingMode.Position;
 			well.With("tap");
-			well.RegisterCallback<PointerDownEvent>(e => Begin(well.Gem, e, true));
+			well.RegisterCallback<PointerDownEvent>(e => Begin(well.Gem, e, true, inList));
 			return well;
 		}
 
@@ -101,10 +101,10 @@ namespace GemTD.UI
 			if (Rocks) Preview(at);
 		}
 
-		void Begin(GemInstance gem, PointerDownEvent e, bool fromTray)
+		void Begin(GemInstance gem, PointerDownEvent e, bool fromTray, bool inList = false)
 		{
 			if (press != null || Dragging) return; // a second finger
-			press = new Press { Gem = gem, From = e.position, Pointer = e.pointerId, FromTray = fromTray, Touch = e.pointerType != PointerType.mouse };
+			press = new Press { Gem = gem, From = e.position, Pointer = e.pointerId, FromTray = fromTray, InList = inList, Touch = e.pointerType != PointerType.mouse };
 			// Caught at the top on the way down, whatever is under the finger by then.
 			ui.App.RegisterCallback<PointerMoveEvent>(Moved, TrickleDown.TrickleDown);
 			ui.App.RegisterCallback<PointerUpEvent>(Released, TrickleDown.TrickleDown);
@@ -130,7 +130,7 @@ namespace GemTD.UI
 			{
 				if (press.Gem == null || Math.Abs(x) + Math.Abs(y) < Slop) return;
 				bool along = ui.Low ? Math.Abs(y) > Math.Abs(x) : Math.Abs(x) > Math.Abs(y);
-				if (press.FromTray && press.Touch && along) { End(); return; } // that's a scroll
+				if (press.FromTray && press.Touch && (along || press.InList)) { End(); return; } // that's a scroll
 				Start(press.Gem);
 				ui.App.CapturePointer(press.Pointer); // from here no list scrolls and no button clicks
 			}
@@ -215,7 +215,13 @@ namespace GemTD.UI
 			}
 			else if (Math.Abs(at.x - was.From.x) + Math.Abs(at.y - was.From.y) < Slop * 2)
 			{
-				if (was.FromTray) { if (was.Gem != null) ui.Open(new GemSheet(was.Gem)); }
+				if (was.FromTray)
+				{
+					if (was.Gem == null) { }
+					else if (Game.Lab?.IsSample(was.Gem) != true) ui.Open(ui.SheetOf(was.Gem));
+					else if (Holding == was.Gem) StopTools();
+					else Hold(was.Gem);
+				}
 				else Tap(at);
 			}
 			else if (Rocks) Tap(at);
@@ -254,11 +260,12 @@ namespace GemTD.UI
 			if (Holding != null)
 			{
 				GemInstance gem = Holding;
-				if (Place(gem, snapped ?? tile)) StopTools();
+				// The lab's samples never run out.
+				if (Place(gem, snapped ?? tile) && Game.Lab?.IsSample(gem) != true) StopTools();
 				return;
 			}
 			GemInstance there = Game.Board.GemAt(tile);
-			if (there != null) ui.Open(new GemSheet(there));
+			if (there != null) ui.Open(ui.SheetOf(there));
 			else ui.Close();
 		}
 
@@ -291,7 +298,7 @@ namespace GemTD.UI
 		{
 			if (Holding != null) { StopTools(); return; }
 			GemInstance gem = Game.Board?.GemAt(tile);
-			if (gem == null) { ui.Open(new GemsSheet()); return; }
+			if (gem == null) { ui.Open(Game.Lab != null ? new LabGemsSheet() : new GemsSheet()); return; }
 			Hold(gem);
 			PointAt(tile);
 			Game.Audio?.Sfx("gem_pickup");
@@ -306,7 +313,7 @@ namespace GemTD.UI
 			if (Game.Board == null || (gem.OnBoard && gem.Tile == tile)) return false;
 			string reason = Game.Board.WhyNotPlace(gem, tile);
 			bool swap = Game.Board.GemAt(tile) != null;
-			if (reason != null || !Game.Board.Place(gem, tile)) { ui.Refuse(reason ?? "It can't go there"); return false; }
+			if (reason != null || !(Game.Lab?.IsSample(gem) == true ? Game.Lab.Stamp(gem, tile) : Game.Board.Place(gem, tile))) { ui.Refuse(reason ?? "It can't go there"); return false; }
 			if (swap) Game.Audio?.Sfx("gem_swap");
 			ui.Mark(Dirty.Board | Dirty.Gems);
 			return true;
@@ -315,6 +322,7 @@ namespace GemTD.UI
 		public bool Store(GemInstance gem)
 		{
 			if (Game.Board == null) return false;
+			if (Game.Lab != null) { Game.Lab.Remove(gem); return true; }
 			string reason = Game.Board.WhyNotStore(gem);
 			if (reason != null || !Game.Board.Store(gem)) { ui.Refuse(reason ?? "It can't be stored now"); return false; }
 			ui.Mark(Dirty.Board | Dirty.Gems);

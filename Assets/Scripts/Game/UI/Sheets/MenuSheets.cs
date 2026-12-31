@@ -17,11 +17,20 @@ namespace GemTD.UI
 		protected override void Fill()
 		{
 			void Go(string icon, string name, string sub, Func<Sheet> sheet) => Add(Ui.Row(Ui.Block(icon), name, sub, Ui.Icon("arrow_right"), () => Owner.Open(sheet())));
+			if (Game.Lab != null)
+			{
+				Add(Ui.Row(Ui.Block("back"), "Back to my game", "The lab stays as it is", Ui.Icon("arrow_right"), () => Owner.Leave(Mode.Main)));
+				Go("element", "Gem teams", "What gems of one element do together", () => new TeamsSheet());
+				Go("bestiary", "Bestiary", "Every enemy, and what it's weak to", () => new BestiarySheet());
+				Go("settings", "Settings", "Sound, motion, numbers", () => new SettingsSheet());
+				return;
+			}
 			if (Game.Run != null) Go("travel", "Travel", "Go back to any stage you've reached", () => new TravelSheet());
 			if (Game.Teams != null) Go("element", "Gem teams", TeamsSheet.Sum(), () => new TeamsSheet());
 			if (PlacesSheet.AreOpen) Go("map", "Places next door", PlacesSheet.Sum(), () => new PlacesSheet());
 			if (GemLibrary.All.Count > 0) Go("collection", "Collection", $"{Game.Inventory?.DiscoveredCount ?? 0} of {GemLibrary.All.Count} gems found", () => new CollectionSheet());
 			if (EnemyLibrary.All.Count > 0) Go("bestiary", "Bestiary", BestiarySheet.Met(), () => new BestiarySheet());
+			Add(Ui.Row(Ui.Block("theory"), "Test lab", "Try any gem at any level against any wave", Ui.Icon("arrow_right"), () => Owner.Leave(Mode.Lab)));
 			Go("settings", "Settings", "Sound, motion, numbers, your save", () => new SettingsSheet());
 		}
 	}
@@ -178,6 +187,7 @@ namespace GemTD.UI
 			List<ElementType> weak = def.Weakness.Where(w => w.Value > 1).Select(w => w.Key).ToList(), strong = def.Weakness.Where(w => w.Value < 1).Select(w => w.Key).ToList();
 			if (weak.Count > 0) text.Add(Ui.Text("Weak to " + string.Join(", ", weak).ToLowerInvariant(), "row__next"));
 			if (strong.Count > 0) text.Add(Ui.Text("Resists " + string.Join(", ", strong).ToLowerInvariant(), "row__sub"));
+			if (Game.Lab != null) return Ui.Box("row", left, text);
 			return Ui.Box("row", left, text, Ui.Box("", kills, Ui.Text(bonus > 0 ? $"+{Fmt.Percent(bonus)} damage" : "", "small go-ink right"), Ui.Text("Level " + Game.Compendium.Level(def.Id), "small soft right")));
 		}
 	}
@@ -203,7 +213,7 @@ namespace GemTD.UI
 			Add(Choice("Damage numbers", "Shown over monsters as they're hit.", new[] { "All", "Crits", "Off" }, (int)UiPrefs.Numbers, i => UiPrefs.Numbers = (DamageNumbers)i));
 			Add(Choice("Big numbers", "1.28B, or 1.28e9.", new[] { "Letters", "Scientific" }, UiPrefs.Scientific ? 1 : 0, i => UiPrefs.Scientific = i == 1));
 			Add(Choice("Size of everything", null, Sizes.Select(s => s + "%").ToArray(), Math.Max(0, Array.IndexOf(Sizes, UiPrefs.Size)), i => UiPrefs.Size = Sizes[i]));
-			if (Game.Save != null) Saves();
+			if (Game.Save != null && Game.Lab == null) Saves();
 			Add(Ui.Text("Instruments: FluidR3 GM by Frank Wen (MIT). Lettering: Caprasimo and M PLUS Rounded 1c (Open Font License).", "small soft wrap mt8"));
 		}
 

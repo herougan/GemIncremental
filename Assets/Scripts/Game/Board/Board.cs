@@ -69,13 +69,13 @@ namespace GemTD
 			string key = MapKeyFor(globalStage);
 			ZoneDef zone = ZoneLibrary.ForRound(globalStage * Balance.RoundsPerStage);
 			string drawn = zone.Maps[MapIndexFor(zone, globalStage)];
-			MapSize now = MapSize.Of(drawn, StepsFor(drawn, Game.Run?.BestRound ?? 0));
+			MapSize now = MapSize.Of(drawn, StepsFor(drawn, Game.Run?.GrownTo ?? 0));
 			if (key == mapKey && now == size) return;
 
 			Zone = zone;
 			size = now;
 			// The place next door belongs to the second of a biome's maps.
-			marks = new Landmarks(size, drawn, Game.Run?.BestRound ?? 0, MapIndexFor(zone, globalStage) == 1 ? PlaceTable.ForZone(zone) : null);
+			marks = new Landmarks(size, drawn, Game.Run?.GrownTo ?? 0, MapIndexFor(zone, globalStage) == 1 ? PlaceTable.ForZone(zone) : null);
 			Map = marks.Map;
 			mapKey = key;
 			rocks.Clear();

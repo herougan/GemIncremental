@@ -22,6 +22,8 @@ namespace GemTD
 		public List<Part> Parts = new();
 		public List<Bonus> Bestiary = new();
 		public List<string> Discovered = new();
+		/// <summary>The furthest round, which opens forges and which some upgrades grow with.</summary>
+		public int Best;
 
 		/// <summary>From the last time the lab was entered. Null if there was no game to copy.</summary>
 		public static LabCopy Latest { get; private set; }
@@ -38,6 +40,7 @@ namespace GemTD
 			copy.Board.Stage = Game.Run.GlobalRound / Balance.RoundsPerStage;
 			copy.Board.Size = Game.Run.BestRound;
 			copy.Board.Mine = true;
+			copy.Best = Game.Run.BestRound;
 			foreach (ISaveable part in Borrowed()) copy.Parts.Add(new Part { Key = part.SaveKey, Json = part.Save() });
 			if (Game.Compendium != null)
 			{

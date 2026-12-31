@@ -103,7 +103,7 @@ namespace GemTD.UI
 			UiPrefs.Changed += OnPrefs;
 			Bind();
 			Arrange();
-			Splash.Title();
+			if (Game.Lab == null) Splash.Title();
 			Flush();
 			App.schedule.Execute(Beat).Every(100);
 			App.schedule.Execute(() => { App.Focus(); Cards.Welcome(); }).StartingIn(300);
@@ -175,12 +175,14 @@ namespace GemTD.UI
 		/// <summary>Narrower than this there's no room for two columns and a field worth looking at between them.</summary>
 		const float DeskFrom = 1180;
 
+		static Sheet Resting() => Game.Lab != null ? new LabGemsSheet() : ForgesSheet.AreLit ? ForgesSheet.Start() : new GemsSheet();
+
 		/// <summary>The window has become a computer's, or stopped being one: sheets have other parts there.</summary>
 		void Settle()
 		{
 			Tips?.Hide();
 			if (!Desk) SetRest(null);
-			else if (Rest == null) SetRest(ForgesSheet.AreLit ? ForgesSheet.Start() : new GemsSheet());
+			else if (Rest == null) SetRest(Resting());
 			Sheet?.Rebuild();
 			Hud.Docked(Sheet);
 		}
@@ -266,6 +268,7 @@ namespace GemTD.UI
 		IPlaces places;
 		ITeams teams;
 		IErrands errands;
+		Lab lab;
 		readonly List<IForge> forges = new();
 
 		/// <summary>Listens to whatever systems exist now. Called again every second, because one may be added or replaced after us.</summary>
@@ -273,7 +276,7 @@ namespace GemTD.UI
 		{
 			bool same = ReferenceEquals(wallet, Game.Wallet) && ReferenceEquals(inventory, Game.Inventory) && ReferenceEquals(board, Game.Board) && ReferenceEquals(run, Game.Run)
 				&& ReferenceEquals(mulligan, Game.Mulligan) && ReferenceEquals(quests, Game.Quests) && ReferenceEquals(achievements, Game.Achievements)
-				&& ReferenceEquals(daily, Game.Daily) && ReferenceEquals(compendium, Game.Compendium) && ReferenceEquals(places, Game.Places) && ReferenceEquals(teams, Game.Teams) && ReferenceEquals(errands, Game.Errands) && forges.Count == Game.Forges.Count && forges.TrueForAll(f => Game.Forges.TryGetValue(f.Id, out IForge now) && now == f);
+				&& ReferenceEquals(daily, Game.Daily) && ReferenceEquals(compendium, Game.Compendium) && ReferenceEquals(places, Game.Places) && ReferenceEquals(teams, Game.Teams) && ReferenceEquals(errands, Game.Errands) && ReferenceEquals(lab, Game.Lab) && forges.Count == Game.Forges.Count && forges.TrueForAll(f => Game.Forges.TryGetValue(f.Id, out IForge now) && now == f);
 			if (same && bound) return;
 			Unbind();
 			bound = true;
@@ -295,6 +298,11 @@ namespace GemTD.UI
 			{
 				teams.Changed += OnBoard;
 				teams.Lit += OnTeam;
+			}
+			if ((lab = Game.Lab) != null)
+			{
+				lab.Edited += OnLab;
+				lab.Finished += OnTested;
 			}
 			if ((places = Game.Places) != null)
 			{
@@ -344,6 +352,11 @@ namespace GemTD.UI
 				teams.Changed -= OnBoard;
 				teams.Lit -= OnTeam;
 			}
+			if (lab != null)
+			{
+				lab.Edited -= OnLab;
+				lab.Finished -= OnTested;
+			}
 			if (places != null)
 			{
 				places.Changed -= OnPlaces;
@@ -382,17 +395,41 @@ namespace GemTD.UI
 		void OnOpened(int round)
 		{
 			IForge opened = System.Linq.Enumerable.FirstOrDefault(Game.Forges.Values, f => f.OpensAt == round + 1 && f.IsOpen && (Game.Run?.BestRound ?? 0) == round + 1);
-			if (opened == null) return;
+			if (opened == null || Game.Lab != null) return;
 			Toast(Look.Icon(opened.Id), $"New: {opened.Name}. {opened.Tagline}.");
 			Mark(Dirty.Forges);
 		}
+		void OnLab() => Mark(Dirty.Lab | Dirty.Run | Dirty.Board | Dirty.Gems);
+
+		void OnTested(LabResult result)
+		{
+			Mark(Dirty.Lab | Dirty.Run);
+			Toast(LabUi.Icon(result), LabUi.Outcome(result), true);
+			// Not over what the player is in the middle of.
+			if (!Field.Busy && !Cards.Showing) Open(new LabResultsSheet(result));
+		}
+
+		/// <summary>Asks the lab a question of the board as it stands.</summary>
+		public void LabTest(LabKind kind)
+		{
+			string why = Game.Lab.WhyNotTest();
+			if (why != null) { Refuse(why); return; }
+			Field.StopTools();
+			Game.Lab.Frozen = false;
+			Game.Lab.Test(kind);
+			if (!Desk) Close(); // to see it
+		}
+
+		/// <summary>The sheet about one owned gem.</summary>
+		public Sheet SheetOf(GemInstance gem) => Game.Lab != null ? new LabGemSheet(gem) : new GemSheet(gem);
+
 		PlaceDef besideLast;
 
 		void OnPlaces()
 		{
 			Mark(Dirty.Places);
 			PlaceDef here = places.Here;
-			if (here == besideLast) return;
+			if (here == besideLast || Game.Lab != null) return; // the lab only borrows it
 			besideLast = here;
 			// The first time only: after that it's an old acquaintance.
 			if (here != null && places.Level(here) == 0 && places.Fallen(here) == 0) Toast("map", $"There's a gate to {here.Name}. {here.Rule}");
@@ -400,11 +437,11 @@ namespace GemTD.UI
 
 		void OnTeam(Team team, bool first)
 		{
-			if (first) Toast(team.Def.Icon, $"{team.Def.Name}{(team.Step == 2 ? " doubled" : "")}! {team.Def.Says(team.Step)}");
+			if (first && Game.Lab == null) Toast(team.Def.Icon, $"{team.Def.Name}{(team.Step == 2 ? " doubled" : "")}! {team.Def.Says(team.Step)}");
 		}
 
-		void OnPlaceLevel(PlaceDef place) => Toast(place.Icon, $"{place.Name} is level {places.Level(place)}. {PlacesSheet.Gift(place, places.Level(place))}");
-		void OnPlaceGoal(PlaceDef place, PlaceGoal goal, Reward reward) => Toast("trophy", $"{goal.Title}: {Ui.RewardText(reward)}");
+		void OnPlaceLevel(PlaceDef place) { if (Game.Lab == null) Toast(place.Icon, $"{place.Name} is level {places.Level(place)}. {PlacesSheet.Gift(place, places.Level(place))}"); }
+		void OnPlaceGoal(PlaceDef place, PlaceGoal goal, Reward reward) { if (Game.Lab == null) Toast("trophy", $"{goal.Title}: {Ui.RewardText(reward)}"); }
 		void OnLevelled(GemInstance gem) => Mark(Dirty.Gems);
 		void OnFrozen(bool frozen) => Mark(Dirty.Run);
 		void OnStage(int stage) => Mark(Dirty.Run | Dirty.Picks);
@@ -421,7 +458,7 @@ namespace GemTD.UI
 		void OnDefeated()
 		{
 			Mark(Dirty.Run);
-			Cards.Defeated();
+			if (Game.Lab == null) Cards.Defeated();
 		}
 
 		void OnFused(GemInstance gem)
@@ -432,12 +469,13 @@ namespace GemTD.UI
 
 		void OnDiscovered(string id)
 		{
-			if (GemLibrary.TryGet(id, out GemDef def)) Toast("collection", $"New in your collection: {def.Name}");
+			if (Game.Lab == null && GemLibrary.TryGet(id, out GemDef def)) Toast("collection", $"New in your collection: {def.Name}");
 		}
 
 		void OnGained(GemInstance gem, GrantReason reason)
 		{
 			Mark(Dirty.Gems);
+			if (Game.Lab != null) return;
 			if (reason == GrantReason.Trophy) wonZone = true;
 			if (reason == GrantReason.Woven && gem != null) Toast("machine_loom", $"The Loom wove a gem: {gem.Def.Name}");
 			if (Game.Inventory != null && Game.Inventory.Overflow.Count > 0 && gem != null && Contains(Game.Inventory.Overflow, gem)) Toast("storage", $"Storage is full. {gem.Def.Name} waits for room");
@@ -509,6 +547,14 @@ namespace GemTD.UI
 
 		#region Sheets
 
+		/// <summary>To another mode or back. This outlives scenes, and the other mode needs another one of it.</summary>
+		public void Leave(Mode to)
+		{
+			if (to == Mode.Lab) LabCopy.Take();
+			Destroy(gameObject);
+			GameMode.Go(to);
+		}
+
 		public void Open(Sheet sheet)
 		{
 			if (sheet == null) { Close(); return; }
@@ -547,7 +593,7 @@ namespace GemTD.UI
 				// What stands behind it is there already, so there's nothing to slide away from.
 				Drop(closing, Rest == null);
 				if (Rest != null) { Rest.Root.Show(true); Rest.Refresh(Dirty.All); }
-				else if (Desk) SetRest(ForgesSheet.AreLit ? ForgesSheet.Start() : new GemsSheet());
+				else if (Desk) SetRest(Resting());
 			}
 			Hud.Docked(null);
 			Field.About(null);
@@ -638,6 +684,20 @@ namespace GemTD.UI
 
 		#endregion Telling
 
+		/// <summary>True if the key means something else in the lab, or nothing.</summary>
+		bool LabKey(KeyCode key)
+		{
+			switch (key)
+			{
+				case KeyCode.G: Toggle("gems", () => new LabGemsSheet()); return true;
+				case KeyCode.W: Toggle("waves", () => new LabWavesSheet()); return true;
+				case KeyCode.E: Toggle("results", () => new LabResultsSheet()); return true;
+				case KeyCode.Q: Toggle("setups", () => new LabSetupsSheet()); return true;
+				case KeyCode.F: case KeyCode.T: case KeyCode.C: case KeyCode.N: return true;
+				default: return false;
+			}
+		}
+
 		/// <summary>Only while nothing else has the keyboard: a focused button uses Space itself, a text field uses everything.</summary>
 		void OnKey(KeyDownEvent e)
 		{
@@ -649,12 +709,11 @@ namespace GemTD.UI
 				return;
 			}
 			if (e.target != App || Cards.Showing) return;
+			if (e.keyCode >= KeyCode.Alpha1 && e.keyCode <= KeyCode.Alpha5) { Hud.SpeedKey(e.keyCode - KeyCode.Alpha0); Flush(); return; }
+			if (Game.Lab != null && LabKey(e.keyCode)) { Flush(); return; }
 			switch (e.keyCode)
 			{
 				case KeyCode.Space: Hud.BigButton(); break;
-				case KeyCode.Alpha1: Hud.SetSpeed(1); break;
-				case KeyCode.Alpha2: Hud.SetSpeed(2); break;
-				case KeyCode.Alpha3: Hud.SetSpeed(3); break;
 				case KeyCode.R: Field.ToggleRocks(); break;
 				case KeyCode.G: Toggle("gems", () => new GemsSheet()); break;
 				case KeyCode.F: Toggle("fuse", () => new FuseSheet()); break;

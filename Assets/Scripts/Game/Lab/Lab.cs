@@ -149,7 +149,9 @@ namespace GemTD
 			foreach (LabGem gem in setup.Gems)
 			{
 				if (!board.Marks.TryFind(gem.Plot, out Vector2Int tile) || !IsPlot(tile) || !taken.Add(tile)) continue;
-				gems.Add(new GemInstance { DefId = gem.Id, Level = gem.Level, Runes = gem.Runes.ToList(), OnBoard = true, X = tile.x, Y = tile.y, IsNew = false });
+				GemInstance made = new() { DefId = gem.Id, Level = gem.Level, Runes = gem.Runes.ToList(), OnBoard = true, X = tile.x, Y = tile.y, IsNew = false };
+				if (!string.IsNullOrEmpty(gem.Uid) && gems.All(g => g.Uid != gem.Uid)) made.Uid = gem.Uid;
+				gems.Add(made);
 			}
 			Bag.Swap(Array.Empty<GemInstance>(), gems);
 			foreach (int rock in setup.Rocks) if (board.Marks.TryFind(rock, out Vector2Int tile)) board.PlaceRock(tile);
@@ -284,12 +286,15 @@ namespace GemTD
 		public int Try { get; private set; }
 		int tryRound, cleared, killed, leaked, wave;
 		double tryPower, seconds;
+		public double TryPower => tryPower;
+		/// <summary>Of fighting so far, in this try.</summary>
+		public double Seconds => seconds;
 		bool touched, over;
 		readonly Dictionary<string, int> through = new();
 		LabSetup tested;
 
 		/// <summary>Null if a test can start, else why not.</summary>
-		public string WhyNotTest() => Bag.OnBoard.Any() ? null : "Put a tower on the field first";
+		public string WhyNotTest() => Bag.OnBoard.Any() ? null : "Put a gem on the field first";
 
 		public bool Test(LabKind kind = LabKind.Test)
 		{
@@ -555,8 +560,9 @@ namespace GemTD
 		public int StageInZone => GlobalRound / Balance.RoundsPerStage % Balance.StagesPerZone;
 		public int RoundInStage => GlobalRound % Balance.RoundsPerStage;
 		public int WaveInRound => Testing ? loop.WaveInRound : 0;
-		/// <summary>What the size of the map and its landmarks go by.</summary>
-		public int BestRound => setup.Size;
+		/// <summary>With the player's own upgrades it's the player's own, whichever round is tried: the forges ask it what's open and what it's worth.</summary>
+		public int BestRound => setup.Mine && LabCopy.Latest != null ? LabCopy.Latest.Best : setup.Size;
+		public int GrownTo => setup.Size;
 		public RunPhase Phase => Testing ? loop.Phase : RunPhase.Idle;
 		public int EnemiesLeft => Testing ? loop.EnemiesLeft : 0;
 		public double CoreHealth => loop.CoreHealth;

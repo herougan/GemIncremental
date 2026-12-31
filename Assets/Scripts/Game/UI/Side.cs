@@ -25,12 +25,12 @@ namespace GemTD.UI
 		public Side(GameUi ui)
 		{
 			this.ui = ui;
-			coming = Part("Coming up", "bestiary", () => ui.Open(new BestiarySheet()));
+			coming = Part("Coming up", "bestiary", () => ui.Open(Game.Lab != null ? new LabWavesSheet() : new BestiarySheet()));
 			next = Part("Next door", "map", () => ui.Open(new PlacesSheet()));
 			teams = Part("Teams", "element", () => ui.Open(new TeamsSheet()));
 			goals = Part("Today", "goals", () => ui.Open(new GoalsSheet()));
 			machines = Part("Machine Hall", "forge_works", () => ui.Open(ForgesSheet.For(ForgeId.Works)));
-			work = Part("Damage this stage", "dps", () => ui.Open(new GemsSheet()));
+			work = Part(Game.Lab != null ? "Damage this test" : "Damage this stage", "dps", () => ui.Open(Game.Lab != null ? new LabResultsSheet() : new GemsSheet()));
 			ScrollView body = new ScrollView(ScrollViewMode.Vertical).With("side__body");
 			body.horizontalScrollerVisibility = body.verticalScrollerVisibility = ScrollerVisibility.Hidden;
 			body.Put(coming.parent, next.parent, teams.parent, goals.parent, machines.parent, work.parent);
@@ -52,7 +52,8 @@ namespace GemTD.UI
 		public void Refresh(Dirty what)
 		{
 			if (!ui.Desk) return;
-			if ((what & (Dirty.Run | Dirty.Prefs)) != 0) Next();
+			if ((what & Dirty.Lab) != 0) shownWave = -1;
+			if ((what & (Dirty.Lab | Dirty.Run | Dirty.Prefs)) != 0) Next();
 			if ((what & (Dirty.Places | Dirty.Board | Dirty.Prefs)) != 0) Door();
 			if ((what & (Dirty.Board | Dirty.Gems | Dirty.Prefs)) != 0) Together();
 			if ((what & (Dirty.Quests | Dirty.Prefs)) != 0) Today();
@@ -78,7 +79,7 @@ namespace GemTD.UI
 			coming.parent.Show(run != null && EnemyLibrary.All.Count > 0);
 			if (run == null || EnemyLibrary.All.Count == 0) return;
 			int now = run.GlobalRound * Balance.WavesPerRound + Math.Clamp(run.WaveInRound, 0, Balance.WavesPerRound - 1);
-			bool unwatched = (Game.Board?.SkyGap ?? 0) > 0 && Enumerable.Range(now, Coming).Any(wave => WaveComposer.LeadOf(wave / Balance.WavesPerRound, wave % Balance.WavesPerRound).Flying);
+			bool unwatched = (Game.Board?.SkyGap ?? 0) > 0 && Enumerable.Range(now, Coming).Any(wave => LeadOf(wave / Balance.WavesPerRound, wave % Balance.WavesPerRound).Flying);
 			if (now == shownWave && unwatched == warned) return;
 			shownWave = now;
 			warned = unwatched;
@@ -87,7 +88,7 @@ namespace GemTD.UI
 			for (int i = 0; i < Coming; i++)
 			{
 				int wave = now + i, round = wave / Balance.WavesPerRound, turn = wave % Balance.WavesPerRound;
-				EnemyDef foe = WaveComposer.LeadOf(round, turn);
+				EnemyDef foe = LeadOf(round, turn);
 				bool last = turn == Balance.WavesPerRound - 1;
 				VisualElement face = Ui.Box("foe__face");
 				Texture2D picture = UiAssets.Enemy(foe.Id);
@@ -101,6 +102,8 @@ namespace GemTD.UI
 			if (unwatched) coming.Add(Ui.Tap("part__line part__line--ready", () => { ui.CoverSky(); Next(); }, Ui.Box("line", Ui.Text("Few gems reach the flyers", "part__name"), Ui.Text("Move some", "part__value")))
 				.Tip(() => ("Flyers", "They go straight through the air, not along the path. This moves a few gems under their road.")));
 		}
+
+		static EnemyDef LeadOf(int round, int turn) => Game.Lab != null ? Game.Lab.LeadOf(round, turn) : WaveComposer.LeadOf(round, turn);
 
 		static string About(EnemyDef foe, int round, int turn)
 		{
@@ -117,7 +120,7 @@ namespace GemTD.UI
 		/// <summary>The place beside the map: how far its level is, and the goal there that's nearest.</summary>
 		void Door()
 		{
-			PlaceDef here = Game.Places?.Here;
+			PlaceDef here = Game.Lab != null ? null : Game.Places?.Here;
 			next.parent.Show(here != null);
 			bool empty = here != null && Game.Board != null && Game.Board.NextDoorEmpty;
 			if (here != beside || empty != unminded)
@@ -216,7 +219,7 @@ namespace GemTD.UI
 
 		void Hall()
 		{
-			List<Machine> open = Game.Works == null ? new() : Game.Works.Machines.Where(m => m.IsOpen).ToList();
+			List<Machine> open = Game.Works == null || Game.Lab != null ? new() : Game.Works.Machines.Where(m => m.IsOpen).ToList();
 			machines.parent.Show(open.Count > 0);
 			if (open.Count != standing)
 			{
@@ -269,7 +272,7 @@ namespace GemTD.UI
 				GemWell well = new GemWell("well--xs");
 				Label name = Ui.Text("", "part__name"), share = Ui.Text("", "part__value");
 				VisualElement meter = Ui.Meter(0), root = null;
-				root = Ui.Tap("part__line part__line--gem", () => { if (workers[at].Well.Gem != null) ui.Open(new GemSheet(workers[at].Well.Gem)); }, well, Ui.Box("grow", Ui.Box("line", name, share), meter));
+				root = Ui.Tap("part__line part__line--gem", () => { if (workers[at].Well.Gem != null) ui.Open(ui.SheetOf(workers[at].Well.Gem)); }, well, Ui.Box("grow", Ui.Box("line", name, share), meter));
 				workers.Add((root, well, name, share, meter[0]));
 				work.Add(root);
 			}

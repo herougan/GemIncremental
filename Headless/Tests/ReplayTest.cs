@@ -2,6 +2,7 @@
 // it, and when. The whole game runs as it does in the scene; only the drawing is left to the page.
 //   Headless/run.sh ReplayTest content <file>      the names and descriptions of everything, as JSON
 //   Headless/run.sh ReplayTest record <folder> <Assets/Resources> <name:round:slots:rich:seconds[:photograph the interface at]>...
+//                                                  a name that starts with "lab" is fought in the test lab, by a mixed board of its own
 // Without arguments it films a few seconds and checks the film.
 using System;
 using System.Collections.Generic;
@@ -41,6 +42,7 @@ static class ReplayTest
 				string[] part = scene.Split(':');
 				double Number(int i) => double.Parse(part[i], CultureInfo.InvariantCulture);
 				photograph = part.Length > 5 ? Number(5) : -1;
+				lab = part[0].StartsWith("lab");
 				string film = Film(args[2], (int)Number(1), (int)Number(2), Number(3), Number(4), out string said);
 				File.WriteAllText(Path.Combine(args[1], $"film_{part[0]}.json"), film);
 				foreach (var (screen, html) in photographs) File.WriteAllText(Path.Combine(args[1], $"ui_{part[0]}{screen}.html"), html);
@@ -58,6 +60,36 @@ static class ReplayTest
 
 	/// <summary>When to write down the interface as HTML too, in seconds into the film, and what each screen was.</summary>
 	static double photograph = -1;
+	static bool lab;
+
+	/// <summary>A board only the lab could have, with some rocks: as many gems as asked for, two of a kind, all with models of their own.</summary>
+	static void InTheLab(string resources, int round, int gems, int level)
+	{
+		GameMode.Reload = () => { Play.Close(save: false); Play.Open(); };
+		LabCopy.Take();
+		GameMode.Go(Mode.Lab);
+		Game.Lab.SetRound(round);
+		Game.Lab.SetMine(false);
+		Game.Lab.Level = level;
+		string[] kinds = { "opal", "garnet", "moonstone", "citrine", "malachite", "frostfire", "sapphire", "emerald", "topaz", "amethyst" };
+		for (int i = 0; i < gems; i++) Game.Lab.AddBest(GemLibrary.Get(kinds[i / 2 % kinds.Length]));
+		if (photograph < 0) return;
+		// Something to read on the results page: the same board a little weaker, then as it is.
+		void Until(LabKind kind) { Game.Lab.Speed = 20; Game.Lab.Test(kind); while (Game.Lab.Testing) Play.Pass(1); Game.Lab.Speed = 1; }
+		Until(LabKind.Climb);
+		Game.Lab.SetLevel(Game.Inventory.OnBoard, level - 5);
+		Until(LabKind.Test);
+		Game.Lab.SetLevel(Game.Inventory.OnBoard, level);
+		Until(LabKind.Test);
+	}
+
+	/// <summary>The lab's own pages, over a fight that's still going on.</summary>
+	static void PhotographLab(Action<string, Sheet> sheet)
+	{
+		sheet("gems", new LabGemsSheet());
+		sheet("waves", new LabWavesSheet());
+		sheet("results", new LabResultsSheet());
+	}
 	static readonly Dictionary<string, string> photographs = new();
 
 	static void Photograph()
@@ -75,6 +107,13 @@ static class ReplayTest
 		Shape(1920, 1080, 96); // the computer is what the game is shown on
 		Camera.Eye = Through(new Rect(0.175f, 0.0978f, 0.53f, 0.8167f)); // what gem.uss leaves free on a computer
 		while (app.Cards.Showing) app.Cards.Close();
+		if (lab)
+		{
+			PhotographLab((name, sheet) => { app.Open(sheet); app.Flush(); UiSim.Pass(app.App, 3000); photographs["_" + name] = UiSim.Html(app.App); });
+			Camera.Eye = null;
+			Shape(before.Item1, before.Item2, before.Item3);
+			return;
+		}
 		app.Guide.Layer.Show(false); // the first steps are over for anyone this far in
 		void Take(string name) { app.Flush(); UiSim.Pass(app.App, 1200); photographs[name] = UiSim.Html(app.App); }
 		void Sheet(string name, Sheet sheet) { app.Open(sheet); Take("_" + name); }
@@ -166,7 +205,8 @@ static class ReplayTest
 		Resources.Loader = (path, type) => resources != null && type == typeof(GameObject) && File.Exists(Path.Combine(resources, path + ".fbx")) ? any : null;
 		((System.Collections.IDictionary)typeof(ModelLibrary).GetField("cache", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).GetValue(null)).Clear();
 		Regular hands = new() { Speed = 1 };
-		if (round > 3)
+		if (lab) InTheLab(resources, round, slots, (int)rich);
+		else if (round > 3)
 		{
 			Deep.Place(round, slots, rich);
 			hands.Spend(0.5);
@@ -183,7 +223,7 @@ static class ReplayTest
 			if (best.way <= now) break;
 			Game.Board.PlaceRock(best.Position);
 		}
-		if (Game.Inventory.OnBoard.Count() < Game.Inventory.BoardSlots) ((Board)Game.Board).AutoFill();
+		if (!lab && Game.Inventory.OnBoard.Count() < Game.Inventory.BoardSlots) ((Board)Game.Board).AutoFill();
 		// Somebody has to mind the place next door too: a few of them, by the way through it.
 		if (((Board)Game.Board).Marks is { NextDoor: not null } marks)
 		{
@@ -191,7 +231,7 @@ static class ReplayTest
 			var plots = Game.Board.Map.GetTilesOfType(TileType.Buildable).Select(t => t.Position).Where(marks.InPlace).OrderBy(p => way.Min(w => Math.Abs(w.x - p.x) + Math.Abs(w.y - p.y))).ToList();
 			foreach ((GemInstance gem, Vector2Int plot) in Game.Inventory.OnBoard.OrderByDescending(g => g.Def.Tier).Skip(3).Take(3).ToList().Zip(plots, (g, p) => (g, p))) Game.Board.Place(gem, plot);
 		}
-		((RunLoop)Game.Run).Load($"{{\"Stage\":{round / Balance.RoundsPerStage},\"Round\":{round % Balance.RoundsPerStage},\"BestRound\":{round},\"Core\":1,\"Speed\":1}}");
+		if (!lab) ((RunLoop)Game.Run).Load($"{{\"Stage\":{round / Balance.RoundsPerStage},\"Round\":{round % Balance.RoundsPerStage},\"BestRound\":{round},\"Core\":1,\"Speed\":1}}");
 		BoardView view = World.All.SelectMany(g => g.comps).OfType<BoardView>().First();
 		typeof(BoardView).GetMethod("Rebuild", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(view, null);
 

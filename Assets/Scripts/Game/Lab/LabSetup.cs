@@ -38,6 +38,8 @@ namespace GemTD
 		public int Plot;
 		/// <summary>Only mean something with the forge that made them, so only in a copy of the player's own board.</summary>
 		public List<string> Runes = new();
+		/// <summary>Which of the player's gems it is: the Hall of Champions knows its champion by this.</summary>
+		public string Uid = "";
 	}
 
 	/// <summary>Everything a test depends on, in one piece: to keep, to go back to, and to hand to somebody else as a line of text.</summary>
@@ -79,7 +81,7 @@ namespace GemTD
 
 		public void TakeBoard(Board board, IEnumerable<GemInstance> gems)
 		{
-			Gems = gems.Select(g => new LabGem { Id = g.DefId, Level = g.Level, Plot = board.Marks.ToName(g.Tile), Runes = g.Runes.ToList() }).ToList();
+			Gems = gems.Select(g => new LabGem { Id = g.DefId, Level = g.Level, Plot = board.Marks.ToName(g.Tile), Runes = g.Runes.ToList(), Uid = g.Uid }).ToList();
 			Rocks = board.Rocks.Select(board.Marks.ToName).ToList();
 		}
 
@@ -123,7 +125,7 @@ namespace GemTD
 		{
 			LabSetup plain = Copy();
 			plain.Mine = false; // Nobody else has this player's forges, and runes are nothing without them.
-			foreach (LabGem gem in plain.Gems) gem.Runes.Clear();
+			foreach (LabGem gem in plain.Gems) { gem.Runes.Clear(); gem.Uid = ""; }
 			byte[] bytes = Encoding.UTF8.GetBytes(JsonUtility.ToJson(plain));
 			using MemoryStream packed = new();
 			using (DeflateStream deflate = new(packed, System.IO.Compression.CompressionLevel.Optimal, true)) deflate.Write(bytes, 0, bytes.Length);

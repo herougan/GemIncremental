@@ -252,6 +252,8 @@ namespace GemTD
 		int WaveInRound { get; }
 		/// <summary>Furthest round ever cleared, plus one: the pacing number everything is balanced on.</summary>
 		int BestRound { get; }
+		/// <summary>The round the map is as large as. The furthest one, except where a mode says otherwise.</summary>
+		int GrownTo => BestRound;
 		RunPhase Phase { get; }
 		int EnemiesLeft { get; }
 

@@ -279,6 +279,7 @@ class Monkey
 				if (buttons.Count == 0) return;
 				Button button = buttons[dice.Next(buttons.Count)];
 				if (Ui.Cards.Name == "wipe" || button.text == "Erase everything") { UiSim.Key(Ui.App, KeyCode.Escape); return; }
+				if (UiSim.Texts(button).StartsWith("Test lab")) return; // another mode: LabTest goes there and back
 				Last = "tapping " + UiSim.Path(button).Split('>').Last() + " " + UiSim.Texts(button);
 				Taps++;
 				if (dice.Next(3) == 0) global::Play.SlowTap(button); else global::Play.Tap(button);

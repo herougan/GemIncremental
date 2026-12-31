@@ -27,6 +27,7 @@ static class LabTest
 		Shows = false;
 		NewDevice();
 		if (args.Length > 1 && args[0] == "code") return Code(args);
+		if (args.Length > 1 && args[0] == "dump") return Dump(args[1]);
 
 		Section("The way in", WayIn);
 		Section("Building", Building);
@@ -34,6 +35,7 @@ static class LabTest
 		Section("Searching", Searching);
 		Section("Setups", Setups);
 		Section("The player's own board", OwnBoard);
+		Section("By hand", ByHand);
 		T("nothing went wrong on the way", Faults.Count == 0, FaultList);
 		Forget();
 		Console.WriteLine(Bad == 0 ? "\nALL PASS" : $"\n{Bad} FAILED");
@@ -144,7 +146,7 @@ static class LabTest
 	{
 		List<Vector2Int> found = new();
 		for (int y = 0; y < Ground.Map.Height; y++) for (int x = 0; x < Ground.Map.Width; x++)
-			if (Ground.WhyNotPlace(Lab.Sample(GemLibrary.All[0]), new Vector2Int(x, y)) == null) found.Add(new Vector2Int(x, y));
+			if (Ground.WhyNotPlace(Lab?.Sample(GemLibrary.All[0]) ?? Game.Inventory.All[0], new Vector2Int(x, y)) == null) found.Add(new Vector2Int(x, y));
 		return found.Take(count).ToArray();
 	}
 
@@ -178,9 +180,10 @@ static class LabTest
 		T("dummies take a minute of it and none die", dummies.Killed == 0 && Math.Abs(dummies.Seconds - Lab.DummySeconds) < 0.1 && dummies.Damage > 0 && dummies.Held);
 
 		Lab.SetWaves(LabWaves.Own);
+		string plain = EnemyLibrary.All.First(e => e.Role == EnemyRole.Common && e.Behaviours.Length == 0 && !e.Flying).Id;
 		Lab.AddRow();
-		Lab.ChangeRow(Lab.Setup.Rows[0], r => r.Count = 3);
-		Lab.ChangeRow(Lab.Setup.Rows[1], r => { r.Count = 5; r.Affix = EnemyAffixes.All[0].Id; });
+		Lab.ChangeRow(Lab.Setup.Rows[0], r => { r.Count = 3; r.Enemy = plain; });
+		Lab.ChangeRow(Lab.Setup.Rows[1], r => { r.Count = 5; r.Enemy = plain; r.Affix = EnemyAffixes.All[0].Id; });
 		Lab.SetLevel(Game.Inventory.OnBoard, 2000);
 		LabResult own = Run();
 		Tell(own);
@@ -244,9 +247,24 @@ static class LabTest
 	static void OwnBoard()
 	{
 		Game.Wallet.Add(CurrencyKind.Gold, new ddouble(1, 12));
-		foreach (IForge forge in Game.Forges.Values) foreach (IForgeNode node in forge.Nodes.ToList()) for (int i = 0; i < 5 && node.CanBuy; i++) node.Buy();
+		foreach (IForge forge in Game.Forges.Values) foreach (ForgeNode node in forge.Nodes.ToList()) for (int i = 0; i < 5 && forge.Buy(node); i++) { }
 		((Inventory)Game.Inventory).Grant(Common(2)[0], default, 30);
 		Ground.AutoFill();
+		// A champion with two companions of its element, in a game that has come far enough for one.
+		((RunLoop)Game.Run).Load("{\"Stage\":3,\"Round\":4,\"BestRound\":1900,\"Core\":1,\"Speed\":1}");
+		List<GemInstance> three = new();
+		foreach (GemInstance placed in Game.Inventory.OnBoard.ToList()) Ground.Store(placed);
+		List<Vector2Int> plots = Plots(400).ToList();
+		Vector2Int middle = plots.First(p => plots.Count(q => q != p && TeamTable.Touch(p, q)) >= 2);
+		foreach (Vector2Int plot in plots.Where(q => TeamTable.Touch(middle, q) && q != middle).Take(2).Prepend(middle))
+		{
+			GemInstance ruby = Game.Inventory.Grant("ruby", default, 40);
+			Ground.Place(ruby, plot);
+			three.Add(ruby);
+		}
+		Game.Wallet.Add(CurrencyKind.Valor, 50);
+		T("the main game has a champion", ((Champion)Game.Champion).Name(three[0]) && Game.Forges[ForgeId.Champion].Buy(Game.Forges[ForgeId.Champion].Nodes.First(n => n.Id == "champ_might")));
+		T("and a team", Game.Teams.Live.Any(t => t.Step > 0));
 		Pass(5);
 		Dictionary<string, string> main = Stats();
 		int round = Game.Run.GlobalRound;
@@ -255,11 +273,166 @@ static class LabTest
 		Dictionary<string, string> lab = Stats();
 		T("my board is here as it stands in the main game, as strong", main.Count > 0 && Same(main, lab), $"{main.Count} gems: {string.Join(" ", main.Values.Take(2))} / {string.Join(" ", lab.Values.Take(2))}");
 		T("at the round I'm on", Lab.Setup.Round == round && Lab.Setup.Mine);
+		T("its champion is still the champion", Game.Champion.Gem is { OnBoard: true } it && it.Uid == three[0].Uid && !ReferenceEquals(it, three[0]));
+		T("the team stands here too", Game.Teams.Live.Any(t => t.Step > 0));
+		List<string> before = Stats().Values.OrderBy(v => v).ToList();
+		Lab.SetRound(round + 7);
+		T("upgrades are worth as much on an earlier round", Game.Run.BestRound == 1900 && before.SequenceEqual(Stats().Values.OrderBy(v => v)));
+		T("a shared line doesn't say whose gems they were", LabSetup.FromCode(Lab.Now().ToCode()).Gems.All(g => g.Uid == ""));
 		Lab.SetMine(false);
 		T("without my upgrades it's weaker", !Same(main, Stats()));
 		GameMode.Go(Mode.Main);
 		T("the main game's board is still its own", Same(main.Keys.ToDictionary(k => k, k => ""), Stats().Keys.ToDictionary(k => k, k => "")));
 	}
+
+	/// <summary>The screen of a computer, which the rig's phone isn't.</summary>
+	static void Monitor()
+	{
+		(Screen.width, Screen.height, Screen.dpi) = (1920, 1080, 96);
+		Screen.safeArea = new Rect(0, 0, 1920, 1080);
+		UiPrefs.Size = 115; // any change makes it look at the screen again
+		UiPrefs.Size = 100;
+		UiSim.Layout(App.App, new Rect(0, 0, App.Units.x, App.Units.y));
+		UiSim.Layout(App.Hud.Tray, new Rect(0, 0, App.Units.x, 60));
+		UiSim.Scale = Screen.width / App.Units.x;
+		UiSim.Pass(App.App, 500);
+	}
+
+	static void ByHand()
+	{
+		foreach (bool desk in new[] { false, true })
+		{
+			string on = desk ? "PC" : "phone";
+			App.Open(new MenuSheet());
+			Button way = Buttons().First(b => UiSim.Everything(b).OfType<TextElement>().Any(t => t.text == "Test lab"));
+			Tap(way);
+			T($"{on}: the menu leads to the lab", GameMode.Now == Mode.Lab);
+			if (desk) Monitor();
+			T($"{on}: laid out for it", App.Desk == desk);
+			Lab.Clear();
+			App.Open(new LabGemsSheet());
+			Tap("1", App.Visible.Root);
+			Pass(0.5);
+			GemInstance sample = Lab.Sample(GemLibrary.All.First(g => g.Tier == 1));
+			GemWell well = UiSim.Everything(App.Visible.Root).OfType<GemWell>().First(w => w.Gem == sample);
+			UiSim.Down(well, new Vector2(100, 30));
+			UiSim.Up(App.App, new Vector2(100, 30));
+			T($"{on}: a gem can be picked up in the list", App.Field.Holding == sample);
+			foreach (Vector2Int plot in Plots(3)) TapTile(plot);
+			T($"{on}: and put down as often as one likes", Game.Inventory.OnBoard.Count() == 3 && App.Field.Holding == sample, Game.Inventory.OnBoard.Count());
+			App.Field.StopTools();
+			Vector2Int free = Plots(1)[0];
+			App.Close();
+			Pass(0.5);
+			T($"{on}: or dragged from the tray", DragStamp(sample, free));
+			TapTile(free);
+			T($"{on}: a tap on it opens it", App.Sheet is LabGemSheet);
+			Tap("+100");
+			T($"{on}: and its level goes up", Ground.GemAt(free).Level == Lab.Level + 100);
+			Tap("Take off");
+			T($"{on}: and off it goes", Ground.GemAt(free) == null);
+			Tap("Test");
+			T($"{on}: the big button tests", Lab.Testing);
+			Pass(2);
+			Tap("Stop");
+			T($"{on}: and Stop stops", !Lab.Testing);
+			Lab.Speed = 20;
+			App.Hud.BigButton();
+			for (int i = 0; i < 100 && Lab.Testing; i++) Pass(1);
+			T($"{on}: the result comes up by itself", App.Sheet is LabResultsSheet && Says("Who did the work"));
+			Look();
+			Read();
+
+			// Every button of every sheet, once each.
+			LabSetup before = Lab.Now();
+			Lab.Keep();
+			int taps = 0;
+			foreach (Func<Sheet> make in new Func<Sheet>[] { () => new LabGemsSheet(), () => new LabGemSheet(Game.Inventory.OnBoard.First()), () => new LabWavesSheet(), () => { Lab.SetWaves(LabWaves.Own); return new LabWavesSheet(); }, () => { Lab.SetWaves(LabWaves.Dummies); return new LabWavesSheet(); }, () => new LabFoeSheet(e => { }), () => new LabResultsSheet(), () => new LabSetupsSheet(), () => new MenuSheet(), () => new BestiarySheet(), () => new SettingsSheet() })
+			{
+				for (int i = 0; ; i++)
+				{
+					while (App.Cards.Dismiss()) { }
+					Lab.Restore(before);
+					App.Open(make());
+					Pass(0.1);
+					List<Button> all = Buttons(App.Sheet.Root).ToList();
+					if (i >= all.Count) break;
+					string what = UiSim.Texts(all[i]);
+					if (what.Contains("Back to my game")) continue;
+					try { Tap(all[i]); Pass(0.1); taps++; Read(); }
+					catch (Exception e) { Fault($"{on}: '{what}' in {App.Sheet?.GetType().Name}: {e.Message} {e.StackTrace.Split('\n').FirstOrDefault()}"); }
+				}
+			}
+			T($"{on}: every button answers", taps > 60, $"{taps} taps");
+			while (App.Cards.Dismiss()) { }
+			App.Open(new MenuSheet());
+			Tap("Back to my game");
+			T($"{on}: and the menu leads back", GameMode.Now == Mode.Main && Game.Lab == null);
+			App.Open(new MenuSheet());
+			Pass(1);
+			App.Close();
+		}
+	}
+
+	static bool DragStamp(GemInstance sample, Vector2Int to)
+	{
+		GemWell well = UiSim.Everything(App.Hud.Tray).OfType<GemWell>().FirstOrDefault(w => w.Gem == sample);
+		if (well == null) return false;
+		Vector2 from = new(100, 30), over = At(to);
+		UiSim.Down(well, from);
+		UiSim.Move(well, new Vector2(from.x, from.y + 20));
+		UiSim.Move(App.App, new Vector2(over.x, over.y + 44));
+		UiSim.Up(App.App, new Vector2(over.x, over.y + 44));
+		return Ground.GemAt(to)?.Def == sample.Def;
+	}
+
+	/// <summary>The lab's screens on a PC, on a board that has something to show.</summary>
+	static int Dump(string folder)
+	{
+		Directory.CreateDirectory(folder);
+		UiAssets.Loader = path => path.StartsWith("Icons/") && File.Exists($"../Assets/Resources/{path}.png") ? new Texture2D { name = path } : null;
+		UiAssets.Forget(); // what the first screens looked for in vain
+		Pass(5);
+		Ground.AutoFill();
+		Enter();
+		Monitor();
+		Lab.Clear();
+		Lab.SetRound(449);
+		foreach ((string id, int count, int level) in Show) { if (GemLibrary.TryGet(id, out _)) Fill(id, count, level); }
+		Lab.Keep();
+		Lab.Speed = 20;
+		Run();
+		Lab.SetLevel(Game.Inventory.OnBoard.Take(4), 160);
+		Run();
+		Run(LabKind.Climb);
+		void Shot(string name, Sheet sheet = null)
+		{
+			if (sheet != null) App.Open(sheet);
+			Pass(4); // toasts go
+			UiSim.Pass(App.App, 1200);
+			App.Flush();
+			File.WriteAllText(Path.Combine(folder, $"lab_{name}.html"), UiSim.Html(App.App));
+			File.WriteAllText(Path.Combine(folder, $"lab_{name}.size"), FormattableString.Invariant($"{App.Units.x} {App.Units.y}"));
+			Console.WriteLine($"  {name}");
+		}
+		Shot("results_climb");
+		Shot("results", new LabResultsSheet(Lab.Results[1]));
+		Shot("waves", new LabWavesSheet());
+		Shot("setups", new LabSetupsSheet());
+		Shot("gems", new LabGemsSheet());
+		Shot("gem", new LabGemSheet(Game.Inventory.OnBoard.First()));
+		Lab.SetWaves(LabWaves.Own);
+		Lab.AddRow();
+		Lab.ChangeRow(Lab.Setup.Rows[1], r => { r.Enemy = EnemyLibrary.All.First(e => e.Role == EnemyRole.Boss).Id; r.Count = 1; r.Affix = EnemyAffixes.All[1].Id; });
+		Shot("waves_own", new LabWavesSheet());
+		GameMode.Go(Mode.Main);
+		Monitor();
+		Shot("menu", new MenuSheet());
+		Forget();
+		return 0;
+	}
+
+	static readonly (string, int, int)[] Show = { ("opal", 3, 90), ("garnet", 3, 90), ("moonstone", 2, 90), ("ruby", 3, 120), ("sapphire", 2, 120), ("citrine", 2, 90), ("malachite", 2, 90) };
 
 	static Dictionary<string, string> Stats() => Game.Inventory.OnBoard.ToDictionary(g => $"{g.DefId}@{g.Tile}", g => string.Join("/", new[] { StatType.Attack, StatType.AttackSpeed, StatType.Range }.Select(s => GemFactory.TowerOf(g).GetStat(s).PrettyPrint())));
 

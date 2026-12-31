@@ -10,7 +10,7 @@ namespace UnityEngine
 	public static partial class Screen { public static Rect safeArea = new(0, 0, 1920, 1080); public static float dpi = 96; }
 	public static class GUIUtility { public static string systemCopyBuffer = ""; }
 	[Flags] public enum EventModifiers { None = 0, Shift = 1, Control = 2, Alt = 4, Command = 8 }
-	public enum KeyCode { None = 0, Backspace = 8, Return = 13, Escape = 27, Space = 32, Alpha1 = 49, Alpha2, Alpha3, B = 98, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T }
+	public enum KeyCode { None = 0, Backspace = 8, Return = 13, Escape = 27, Space = 32, Alpha0 = 48, Alpha1, Alpha2, Alpha3, Alpha4, Alpha5, B = 98, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z }
 	public enum ScaleMode { StretchToFill, ScaleAndCrop, ScaleToFit }
 }
 
@@ -272,7 +272,7 @@ namespace UnityEngine.UIElements
 	}
 	public static class INotifyValueChangedExtensions { public static bool RegisterValueChangedCallback<T>(this INotifyValueChanged<T> control, EventCallback<ChangeEvent<T>> callback) { ((CallbackEventHandler)control).RegisterCallback(callback); return true; } }
 	public class Slider : BaseField<float> { public bool fill { get; set; } public float lowValue { get; set; } public float highValue { get; set; } public Slider(float start, float end) { lowValue = start; highValue = end; AddToClassList("unity-base-slider"); AddToClassList("unity-slider"); } }
-	public class TextField : BaseField<string> { public bool multiline { get; set; } public int maxLength { get; set; } = -1; public TextField() { SetValueWithoutNotify(""); AddToClassList("unity-base-text-field"); AddToClassList("unity-text-field"); } }
+	public class TextField : BaseField<string> { public bool multiline { get; set; } public bool isDelayed { get; set; } public int maxLength { get; set; } = -1; public TextField() { SetValueWithoutNotify(""); AddToClassList("unity-base-text-field"); AddToClassList("unity-text-field"); } }
 	public enum ScrollViewMode { Vertical, Horizontal, VerticalAndHorizontal } public enum ScrollerVisibility { Auto, AlwaysVisible, Hidden }
 	public class ScrollView : VisualElement
 	{

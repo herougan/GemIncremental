@@ -112,6 +112,8 @@ namespace GemTD
 			Game.Levels = new GemLevels();
 			Places places = new();
 			Game.Places = places;
+			Teams teams = new();
+			Game.Teams = teams;
 			Game.Board = Board = new Board();
 			Game.Run = Game.Lab = Lab = new Lab(Board, known);
 			GameManager.Instance.Player.Forges.Install();
@@ -119,6 +121,7 @@ namespace GemTD
 
 			Board.Attach();
 			places.Attach(Board);
+			teams.Attach(Board);
 			Lab.Attach();
 			Manager<EntityWaveManager>(); // After Lab, for the same reason as after Run.
 			save.Load();
