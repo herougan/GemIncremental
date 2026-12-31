@@ -551,6 +551,16 @@ namespace GemTD
 			EntityManager.MarkEnhancementsDirty();
 		}
 
+		/// <summary>Free levels for one gem, wherever it is.</summary>
+		internal void Raise(GemInstance gem, int levels)
+		{
+			gem.Level += levels;
+			if (gem.OnBoard) GemFactory.ApplyLevel(gem);
+			EntityManager.MarkEnhancementsDirty();
+		}
+
+		internal void AddEchoes(int echoes) => run.Echoes += echoes;
+
 		/// <summary>One gem turned into another where it stands.</summary>
 		internal GemInstance Recast(GemInstance old, GemDef into)
 		{
@@ -626,6 +636,14 @@ namespace GemTD
 			RelicDef relic = RollRelic(rarity, Dice(), Array.Empty<string>());
 			if (relic != null) AddRelic(relic);
 			return relic;
+		}
+
+		internal void LoseRelic(string id)
+		{
+			if (!run.Relics.Remove(id)) return;
+			CoreHealth = Math.Clamp(CoreHealth, 1, CoreMaxHealth);
+			while (board.RocksPlaced > board.RockLimit && board.RemoveRock(board.Rocks[^1])) { }
+			EntityManager.MarkEnhancementsDirty();
 		}
 
 		void AddRelic(RelicDef relic)

@@ -187,7 +187,7 @@ static class ExpeditionTest
 			E.SetOut("ember", 0, seed);
 			E.Enter(lane);
 			Win();
-			while (E.HasPick) if (!E.SkipRelic()) E.Picks.Skip();
+			while (E.HasPick) if (!E.SkipRelic() && !E.SkipCut()) E.Picks.Skip();
 			E.Enter(lane);
 			return;
 		}
@@ -236,11 +236,12 @@ static class ExpeditionTest
 			{
 				To(RoomKind.Curio);
 				Game.Wallet.Add(CurrencyKind.Dust, 100);
+				Game.Wallet.Add(CurrencyKind.Gold, 100);
 				object run = E.GetType().GetField("run", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(E);
 				run.GetType().GetField("Curio").SetValue(run, curio.Id);
 				bool done = E.Choose(i);
 				if (!done || E.Outcome.Length == 0 || !E.Leave()) Fault($"{curio.Id} choice {i}: {(done ? "no outcome" : curio.Choices[i].WhyNot(E))}");
-				while (E.HasPick) if (!E.SkipRelic()) E.Picks.Skip();
+				while (E.HasPick) if (!E.SkipRelic() && !E.SkipCut()) E.Picks.Skip();
 				Look();
 			}
 			// With empty pockets and one Core left there still has to be a way past.
