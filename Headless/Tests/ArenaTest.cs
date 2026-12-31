@@ -311,6 +311,49 @@ static class ArenaTest
 
 	#region Pictures
 
+	/// <summary>The next two seconds as a film, in the form Docs/gallery plays (see ReplayTest), for the field behind the panels.</summary>
+	static void Film(string folder, string name)
+	{
+		const string Art = "../Assets/Resources/";
+		GameObject any = new GameObject("model") { live = false };
+		Resources.Loader = (path, type) => type == typeof(GameObject) && File.Exists(Art + path + ".fbx") ? any : null; // the board chooses among the models there are
+		const System.Reflection.BindingFlags Inside = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+		((System.Collections.IDictionary)typeof(ModelLibrary).GetField("cache", Inside).GetValue(null)).Clear();
+		BoardView view = World.All.SelectMany(g => g.comps).OfType<BoardView>().First();
+		typeof(BoardView).GetMethod("Rebuild", Inside).Invoke(view, null);
+		string N(double v) => Math.Round(v, 2).ToString(CultureInfo.InvariantCulture);
+		string At(Vector3 v) => $"{Math.Round(v.x * 100)},{Math.Round(v.z * 100)}";
+		string Row(IEnumerable<string> items) => "[" + string.Join(",", items) + "]";
+		Transform map = view.transform.GetChild(view.transform.childCount - 1);
+		List<string> pieces = Enumerable.Range(0, map.childCount).Select(map.GetChild).Where(c => c.gameObject.name != "core_cracked")
+			.Select(c => $"[\"{c.gameObject.name}\",{N(c.position.x)},{N(c.position.y)},{N(c.position.z)},{N(c.rotation.yaw)},{N(c.localScale.x == 0 ? 1 : c.localScale.x)},0]").ToList();
+		List<GemInstance> gems = Game.Inventory.OnBoard.ToList();
+		List<EnemyDef> defs = new();
+		Dictionary<EnemyUnit, (int start, List<string> points)> seen = new();
+		List<string> hits = new(), lines = new(), areas = new(), deaths = new();
+		int tick = 0, samples = 20;
+		int Kind(EnemyDef def) { if (!defs.Contains(def)) defs.Add(def); return defs.IndexOf(def); }
+		void Hit(GemInstance gem, EnemyDef enemy, Util.Maths.ddouble amount, bool crit, Vector3 at) => hits.Add($"[{tick},{gems.IndexOf(gem)},{At(at)},{(crit ? 1 : 0)},\"{Fmt.Num(amount)}\"]");
+		void Line(TowerDefence.Stats.ElementType element, Vector3 from, Vector3 to) => lines.Add($"[{tick},\"{element}\",{At(from)},{At(to)}]");
+		void Area(TowerDefence.Stats.ElementType element, Vector3 centre, float radius) => areas.Add($"[{tick},\"{element}\",{At(centre)},{Math.Round(radius * 100)}]");
+		void Death(EnemyDef enemy, Vector3 at) => deaths.Add($"[{tick},{Kind(enemy)},{At(at)}]");
+		GameEvents.HitLanded += Hit; GameEvents.LineFired += Line; GameEvents.AreaStruck += Area; GameEvents.EnemyKilled += Death;
+		for (int sample = 0; sample < samples; sample++)
+		{
+			foreach (EnemyUnit unit in EnemyField.Units.Where(u => !u.HasLeft))
+			{
+				if (!seen.ContainsKey(unit)) seen[unit] = (sample, new());
+				seen[unit].points.Add($"{At(unit.Position)},{Math.Ceiling(Math.Clamp(Util.Maths.ddouble.Ratio(unit.Health, unit.MaxHealth), 0, 1) * 100)},{(unit.Body.Airborne ? 16 : 0)}");
+			}
+			for (int i = 0; i < 5; i++) { tick = sample * 5 + i; Pass(0.02); }
+		}
+		GameEvents.HitLanded -= Hit; GameEvents.LineFired -= Line; GameEvents.AreaStruck -= Area; GameEvents.EnemyKilled -= Death;
+		string enemies = Row(seen.Select(e => $"{{\"d\":{Kind(e.Key.Def)},\"s\":{e.Value.start},\"b\":{(e.Key.IsBoss ? 1 : 0)},\"p\":{Row(e.Value.points)}}}"));
+		File.WriteAllText(Path.Combine(folder, $"film_{name}.json"), $"{{\"place\":\"\",\"zone\":\"{((Board)Game.Board).Zone.Id}\",\"zoneName\":\"\",\"round\":0,\"width\":{Game.Board.Map.Width},\"height\":{Game.Board.Map.Height},\"perSecond\":10,\"samples\":{samples},\"defs\":{Row(defs.Select(d => $"{{\"id\":\"{d.Id}\"}}"))},"
+			+ $"\"gems\":{Row(gems.Select(g => $"{{\"id\":\"{g.DefId}\",\"element\":\"{g.Def.Element}\",\"x\":{g.Tile.x},\"y\":{g.Tile.y}}}"))},\"pieces\":{Row(pieces)},\"enemies\":{enemies},\"hits\":{Row(hits)},\"lines\":{Row(lines)},\"areas\":{Row(areas)},\"deaths\":{Row(deaths)}}}");
+		Resources.Loader = null;
+	}
+
 	static int Dump(string folder)
 	{
 		Directory.CreateDirectory(folder);
@@ -358,6 +401,7 @@ static class ArenaTest
 			App.Cards.Close();
 			Settle();
 			App.Cards.Close();
+			Film(folder, shape + "_arena_home");
 			App.Open(new RivalsSheet()); Shoot("arena_rivals");
 			App.Open(new RivalSheet(A.Book.House[2], () => new RivalsSheet())); Shoot("arena_scout");
 			App.Open(new WarbandSheet()); Shoot("arena_warband");
@@ -368,10 +412,12 @@ static class ArenaTest
 			App.Open(new MenuSheet()); Shoot("arena_menu");
 			App.Close();
 			if (!A.Fight(A.Book.House[2])) Console.WriteLine($"no battle: {A.WhyNotFight} {A.Book.House[2].Setup.Problem()}");
-			Pass(34);
+			Pass(32);
+			Film(folder, shape + "_arena_fight");
 			Shoot("arena_fight");
 			while (A.Step == ArenaStep.Attack) Pass(1);
-			Pass(25);
+			Pass(23);
+			Film(folder, shape + "_arena_defend");
 			Shoot("arena_defend");
 			Skip();
 			Settle();
