@@ -46,8 +46,8 @@ namespace GemTD
 			#region The road
 
 			rows.AddRange(Family("rounds", "best_round", "Clear round {0}", "round",
-				(10, "Getting Warm", 1, 1), (50, "Half a Hundred", 1, 2), (150, "Fruit of Your Labour", 1, 3), (250, "Sand in Everything", 1, 0), (350, "Sticky Situation", 1, 4), (450, "Holding Your Breath", 1, 0), (550, "Worth Its Weight", 2, 5),
-				(650, "Cold Hands", 2, 0), (750, "Things That Go Bump", 2, 6), (850, "Access Granted", 2, 0), (950, "Peer Reviewed", 2, 6), (1050, "Uncanny", 3, 0), (1101, "The Last Fire", 4, 7), (1200, "Once Around the World", 6, 7)));
+				(10, "Getting Warm", 1, 1), (50, "Half a Hundred", 1, 2), (180, "Fruit of Your Labour", 1, 3), (385, "Sand in Everything", 1, 0), (710, "Sticky Situation", 1, 4), (1100, "Holding Your Breath", 1, 0), (1580, "Worth Its Weight", 2, 5),
+				(2090, "Cold Hands", 2, 0), (2625, "Things That Go Bump", 2, 6), (3260, "Access Granted", 2, 0), (3835, "Peer Reviewed", 2, 6), (4280, "Uncanny", 3, 0), (4401, "The Last Fire", 4, 7), (4800, "Once Around the World", 6, 7)));
 
 			string[,] zones =
 			{
@@ -78,7 +78,7 @@ namespace GemTD
 			#region Fighting
 
 			rows.AddRange(Family("kills", "kills", "Defeat {0} enemies", "kill",
-				(100, "Good Riddance", 1, 0), (5000, "Crowd Control", 1, 0), (75000, "A Quiet Neighbourhood", 1, 0), (400000, "Traffic Calming", 2, 5), (860000, "Is Anyone Left?", 4, 6)));
+				(100, "Good Riddance", 1, 0), (5000, "Crowd Control", 1, 0), (75000, "A Quiet Neighbourhood", 1, 0), (730000, "Traffic Calming", 2, 5), (1250000, "Is Anyone Left?", 4, 6)));
 			rows.AddRange(Family("elites", "kills:Elite", "Defeat {0} elites", "elite",
 				(10, "Punching Up", 1, 0), (1000, "The Bigger They Are", 1, 4), (20000, "The Harder They Fall", 3, 0)));
 			rows.AddRange(Family("bosses", "kills:Boss", "Defeat {0} zone bosses", "boss",
@@ -123,6 +123,7 @@ namespace GemTD
 				(ForgeId.Runeforge, "forge_runeforge", "the Runeforge, runes included", 30, "Read the Runes", 250, "Fluent in Ancient"),
 				(ForgeId.Research, "forge_research", "the Research Lab", 10, "Hypothesis", 100, "Peer Pressure"),
 				(ForgeId.Sanctum, "forge_sanctum", "the Core Sanctum", 40, "Hard-Hearted", 400, "Heart of Stone"),
+				(ForgeId.Works, "forge_works", "the Machine Hall", 40, "Some Assembly Required", 2500, "Well Oiled"),
 			};
 			foreach (var forge in forges)
 			{
@@ -143,6 +144,8 @@ namespace GemTD
 				(3, "Third Time Round", 1, 0), (7, "A Whole Week", 1, 2), (14, "Fortnight's Notice", 1, 0), (30, "Part of the Furniture", 2, 4), (100, "Triple Digits", 3, 5), (200, "Long Haul", 4, 6), (355, "Another Trip Round the Sun", 8, 7)));
 			rows.AddRange(Family("errands", "goals:day", "Finish {0} daily quests", "quest",
 				(10, "Helpful", 1, 0), (240, "Reliable", 1, 0), (500, "Never Says No", 2, 0), (860, "Employee of the Year", 4, 6)));
+			rows.AddRange(Family("outings", "errands", "Bring your gems home from {0} errands", "travel",
+				(5, "Home by Supper", 1, 0), (60, "Old Hands at It", 1, 0), (300, "Seen It All", 2, 0)));
 			rows.AddRange(Family("weeklies", "goals:week", "Finish {0} weekly quests", "quest",
 				(5, "Week In, Week Out", 1, 0), (75, "Standing Appointment", 3, 5)));
 			rows.Add(One("offline.1", "offline", 250, "Money for Nothing", "Collect offline earnings 250 times", "offline", 2));

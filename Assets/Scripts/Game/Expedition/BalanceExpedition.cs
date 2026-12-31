@@ -36,6 +36,8 @@ namespace GemTD
 
 		/// <summary>Waves in a fight, an elite's and a boss's; the last wave of the latter two is the big one.</summary>
 		public const int FightWaves = 3, EliteWaves = 4, BossWaves = 5;
+		/// <summary>Seconds from one wave to the next at the most, and at the least once the field is clear.</summary>
+		public static double ExpeditionWaveSeconds = 12, ExpeditionEarlyWave = 3;
 		/// <summary>A wave's size in average commons, on the first row and the last.</summary>
 		public static double ExpeditionWaveFirst = 13, ExpeditionWaveLast = 18;
 		/// <summary>The very first fight, met with three gems and nothing else, is this much of its size.</summary>

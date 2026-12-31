@@ -35,7 +35,7 @@ static class PlaySpeedTest
 	static void Busy()
 	{
 		NewDevice(4);
-		Deep.Place(1150, slots: 20, rich: 5);
+		Deep.Place(4550, slots: 20, rich: 5);
 		foreach (IForge forge in Game.Forges.Values)
 		{
 			if (forge.Id is ForgeId.Architect) continue;
@@ -56,16 +56,17 @@ static class PlaySpeedTest
 				if (!Game.Runeforge.Socket(gem, rune)) break;
 			}
 		}
-		Deep.Forge(ForgeId.Sanctum, ("core_health", 2000), ("core_regen", 40), ("last_stand", 20), ("vigil", 20), ("beacon", 20), ("hallowed_ground", 50));
+		Deep.Forge(ForgeId.Sanctum, ("core_health", 5000), ("core_regen", 40), ("last_stand", 20), ("vigil", 20), ("beacon", 20), ("hallowed_ground", 50));
 		RunLoop run = (RunLoop)Game.Run;
 		run.Compose = (g, wave) =>
 		{
 			List<WaveSpawn> groups = new();
-			for (int i = 0; i < 5; i++) foreach (WaveSpawn group in WaveComposer.Compose(1000 + (g * 7 + wave + i * 31) % 190, wave)) groups.Add(new WaveSpawn { Enemy = group.Enemy, Count = group.Count, Affixes = group.Affixes, Offset = group.Offset, Period = group.Period, HealthFactor = group.HealthFactor * 30, GoldFactor = group.GoldFactor });
+			for (int i = 0; i < 5; i++) foreach (WaveSpawn group in WaveComposer.Compose(1000 + (g * 7 + wave + i * 31) % 190, wave)) groups.Add(new WaveSpawn { Enemy = group.Enemy, Count = group.Count, Affixes = group.Affixes, Offset = group.Offset, Period = group.Period, HealthFactor = group.HealthFactor * 1e6, GoldFactor = group.GoldFactor });
 			return groups;
 		};
 		run.GoToStage(run.FurthestStage);
 		Run.Speed = 1;
+		Run.Farming = true; // a defeat now and then mustn't send them ten stages back through empty rounds
 		while (EnemyField.Count < 55) { Pass(0.5); if (App.Cards.Showing) App.Cards.Dismiss(); }
 	}
 

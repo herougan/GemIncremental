@@ -34,7 +34,7 @@ namespace GemTD
 		{
 			if (ctx.Entity is not Monster) return;
 			ddouble reward = ctx.Entity.GetStat(StatType.Reward);
-			if (reward > 0) wallet.Add(CurrencyKind.Gold, reward * (1 + Game.NodeValue(ForgeId.Treasury, "gold_gain")));
+			if (reward > 0) wallet.Add(CurrencyKind.Gold, reward * (Balance.GoldGain * Underfoot.GoldFactor(ctx.Entity)));
 		}
 
 		void PayDust(EnemyDef def)
@@ -44,7 +44,7 @@ namespace GemTD
 			bool captain = round % Balance.RoundsPerStage == Balance.RoundsPerStage - 1;
 			double worth = def.Role == EnemyRole.Boss ? Balance.BossDust : def.Role != EnemyRole.Elite ? 0 : captain ? Balance.CaptainDust : Balance.EliteDust;
 			if (worth <= 0) return;
-			wallet.Add(CurrencyKind.Dust, Balance.DustScale(round) * (ddouble)(worth * (1 + Game.NodeValue(ForgeId.Treasury, "boss_dust"))));
+			wallet.Add(CurrencyKind.Dust, Balance.DustScale(round) * (ddouble)(worth * (1 + Game.NodeValue(ForgeId.Treasury, "boss_dust")) * (1 + Places.Gift(PlaceTable.Market))));
 		}
 
 		void PayFirstClear(int globalStage)
@@ -53,7 +53,7 @@ namespace GemTD
 			if (globalStage < stagesPaid) return;
 			for (; stagesPaid <= globalStage; stagesPaid++)
 			{
-				wallet.Add(CurrencyKind.Prism, stagesPaid % Balance.StagesPerZone == Balance.StagesPerZone - 1 ? Balance.ZonePrisms : Balance.StagePrisms);
+				wallet.Add(CurrencyKind.Prism, stagesPaid % Balance.StagesPerZone == Balance.StagesPerZone - 1 ? Balance.ZonePrisms : stagesPaid % Balance.StagesPerPrism == 0 ? Balance.StagePrisms : 0);
 			}
 		}
 

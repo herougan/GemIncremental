@@ -39,11 +39,25 @@ namespace GemTD.UI
 		public Sheet Sheet { get; private set; }
 		/// <summary>Leads through a run of the rogue-lite. Does nothing in the main game.</summary>
 		public ExpeditionFlow Flow { get; private set; }
+		public Pad Pad { get; private set; }
+		/// <summary>What a hint calls it: a mouse clicks, a finger taps.</summary>
+		public string Press => Desk ? "Click" : "Tap";
+		public Side Side { get; private set; }
+		public Tips Tips { get; private set; }
+		/// <summary>On a computer the panel at the right is never empty: with nothing asked for, this is what stays in it.</summary>
+		public Sheet Rest { get; private set; }
+		/// <summary>Whichever sheet can be seen.</summary>
+		public Sheet Visible => Sheet ?? Rest;
 
 		/// <summary>Upright: bar at the bottom. Otherwise the bar is a rail at the right.</summary>
 		public bool Tall { get; private set; } = true;
 		/// <summary>A phone on its side: little height.</summary>
 		public bool Low { get; private set; }
+		/// <summary>A computer's screen, the arrangement the game is designed in first: an overview at the left, the field in the middle, a panel that's always open at the right.</summary>
+		public bool Desk { get; private set; }
+		/// <summary>Widths of the two columns in that arrangement.</summary>
+		public float SideWidth { get; private set; }
+		public float PanelWidth { get; private set; }
 
 		PanelSettings panel;
 		VisualElement dock, toasts;
@@ -72,6 +86,7 @@ namespace GemTD.UI
 
 			Field = new Field(this);
 			Floaters = new Floaters();
+			Side = new Side(this);
 			Hud = new Hud(this);
 			dock = Ui.Box("dock");
 			toasts = Ui.Box("toasts");
@@ -80,7 +95,9 @@ namespace GemTD.UI
 			Splash = new Splash(this);
 			Flow = new ExpeditionFlow(this);
 			foreach (VisualElement see in new[] { dock, toasts }) see.pickingMode = PickingMode.Ignore;
-			App.Put(Field.Surface, Field.Overlay, Floaters.Layer, Hud.Root, dock, Guide.Layer, Cards.Layer, Field.DragLayer, toasts, Splash.Layer);
+			Pad = new Pad(this);
+			Tips = new Tips(this);
+			App.Put(Field.Surface, Field.Overlay, Floaters.Layer, Hud.Root, dock, Guide.Layer, Cards.Layer, Field.DragLayer, toasts, Tips.Box, Pad.Hint, Splash.Layer);
 			document.rootVisualElement.style.flexGrow = 1; // the default theme stretches it too, but only if it loaded
 			document.rootVisualElement.Add(App);
 
@@ -94,6 +111,8 @@ namespace GemTD.UI
 			App.schedule.Execute(Beat).Every(100);
 			App.schedule.Execute(() => { App.Focus(); Cards.Welcome(); }).StartingIn(300);
 		}
+
+		void Update() => Pad.Tick(Time.unscaledDeltaTime);
 
 		void OnDestroy()
 		{
@@ -114,13 +133,19 @@ namespace GemTD.UI
 			float width = Screen.width, height = Screen.height, small = Math.Min(width, height);
 			float dpi = Screen.dpi;
 			float inches = dpi > 0 ? small / dpi : small == width && height > width * 1.6f ? 2.7f : 8;
-			// A phone keeps its physical size within reason; anything larger is laid out as 800 units high.
-			float units = inches < 5.2f ? Math.Clamp(small * 160 / (dpi > 0 ? dpi : 160), 360, 430) : 800;
+			// A phone keeps its physical size within reason; anything larger is laid out as 800 units high, a monitor as up to 900.
+			float units = inches < 5.2f ? Math.Clamp(small * 160 / (dpi > 0 ? dpi : 160), 360, 430) : height > width ? 800 : Math.Clamp(inches * 100, 800, 900);
 			float scale = small / units * UiPrefs.Size / 100f;
 			panel.scale = scale;
 
 			Tall = height > width;
 			Low = !Tall && height / scale < 500;
+			bool desk = !Tall && !Low && width / scale >= DeskFrom;
+			bool turned = desk != Desk;
+			Desk = desk;
+			App.EnableInClassList("desk", Desk);
+			// Too narrow for everything its layout would like to show: a small laptop, a handheld.
+			App.EnableInClassList("snug", Units.x < (Desk ? 1500 : Low ? 760 : 0));
 			App.EnableInClassList("tall", Tall);
 			App.EnableInClassList("wide", !Tall);
 			App.EnableInClassList("short", Low);
@@ -132,10 +157,15 @@ namespace GemTD.UI
 			Hud.Padded.style.paddingTop = 8 + Safe.Top;
 			Hud.Padded.style.paddingRight = 8 + Safe.Right;
 			Hud.Padded.style.paddingBottom = 8 + Safe.Bottom;
-			toasts.style.top = Safe.Top + (Tall ? 132 : 78);
+			toasts.style.top = Safe.Top + (Tall ? 132 : Desk ? 100 : 78);
 			Cards.Layer.style.paddingBottom = Safe.Bottom;
 			Units = new Vector2(width / scale, height / scale);
+			SideWidth = Math.Clamp(Units.x * 0.165f, 228, 290);
+			PanelWidth = Math.Clamp(Units.x * 0.285f, 404, 540);
+			toasts.style.left = Desk ? Safe.Left + SideWidth : 0;
+			toasts.style.right = Desk ? Safe.Right + PanelWidth : 0;
 			Hud.Arrange();
+			if (turned) Settle();
 			PlaceSheet();
 			Splash.Arrange();
 			Mark(Dirty.Prefs);
@@ -145,11 +175,55 @@ namespace GemTD.UI
 		/// <summary>The screen's size in interface units.</summary>
 		public Vector2 Units { get; private set; }
 
+		/// <summary>Narrower than this there's no room for two columns and a field worth looking at between them.</summary>
+		const float DeskFrom = 1180;
+
+		/// <summary>The window has become a computer's, or stopped being one: sheets have other parts there.</summary>
+		void Settle()
+		{
+			Tips?.Hide();
+			if (!Desk) SetRest(null);
+			else if (Rest == null) SetRest(ForgesSheet.AreLit ? ForgesSheet.Start() : new GemsSheet());
+			Sheet?.Rebuild();
+			Hud.Docked(Sheet);
+		}
+
+		/// <summary>Leaves a sheet standing in the panel. One that was open already just stays where it is.</summary>
+		void SetRest(Sheet sheet)
+		{
+			if (Rest != null && Rest != sheet && Rest != Sheet) Drop(Rest, false);
+			Rest = sheet;
+			if (sheet == null) return;
+			if (sheet.Root == null)
+			{
+				dock.Insert(0, sheet.Build());
+				sheet.Root.AddToClassList("sheet--in");
+			}
+			sheet.Root.Show(Sheet == null);
+			Place(sheet);
+		}
+
 		void PlaceSheet()
 		{
-			if (Sheet?.Root == null) return;
-			IStyle style = Sheet.Root.style;
-			style.top = style.height = style.maxHeight = StyleKeyword.Null;
+			Place(Sheet);
+			if (Rest != Sheet) Place(Rest);
+		}
+
+		void Place(Sheet sheet)
+		{
+			if (sheet?.Root == null) return;
+			IStyle style = sheet.Root.style;
+			style.top = style.height = style.maxHeight = style.left = style.width = StyleKeyword.Null;
+			sheet.Root.EnableInClassList("sheet--broad", Desk && sheet.Broad);
+			if (Desk)
+			{
+				style.right = Safe.Right + 8;
+				style.top = Safe.Top + 8 + Hud.TabsHeight + 8;
+				style.bottom = Safe.Bottom + 8;
+				if (sheet.Broad) { style.left = Safe.Left + 8 + SideWidth + 8; style.width = StyleKeyword.Auto; }
+				else style.width = PanelWidth;
+				return;
+			}
 			if (!Tall)
 			{
 				style.right = Safe.Right + 8 + (Low ? 72 : 84) + 6;
@@ -160,8 +234,8 @@ namespace GemTD.UI
 			float bottom = Safe.Bottom + 8 + 62 + 14, top = Safe.Top + 50;
 			style.right = StyleKeyword.Null;
 			style.bottom = bottom;
-			if (Sheet.Size == SheetSize.Half) style.height = Math.Min(410, Units.y * 0.5f);
-			else if (Sheet.Size == SheetSize.Fit) style.maxHeight = Units.y - top - bottom;
+			if (sheet.Size == SheetSize.Half) style.height = Math.Min(410, Units.y * 0.5f);
+			else if (sheet.Size == SheetSize.Fit) style.maxHeight = Units.y - top - bottom;
 			else style.top = top;
 		}
 
@@ -192,6 +266,8 @@ namespace GemTD.UI
 		IAchievements achievements;
 		IDailyGem daily;
 		ICompendium compendium;
+		IPlaces places;
+		IErrands errands;
 		readonly List<IForge> forges = new();
 
 		/// <summary>Listens to whatever systems exist now. Called again every second, because one may be added or replaced after us.</summary>
@@ -199,7 +275,7 @@ namespace GemTD.UI
 		{
 			bool same = ReferenceEquals(wallet, Game.Wallet) && ReferenceEquals(inventory, Game.Inventory) && ReferenceEquals(board, Game.Board) && ReferenceEquals(run, Game.Run)
 				&& ReferenceEquals(mulligan, Game.Mulligan) && ReferenceEquals(quests, Game.Quests) && ReferenceEquals(achievements, Game.Achievements)
-				&& ReferenceEquals(daily, Game.Daily) && ReferenceEquals(compendium, Game.Compendium) && forges.Count == Game.Forges.Count && forges.TrueForAll(f => Game.Forges.TryGetValue(f.Id, out IForge now) && now == f);
+				&& ReferenceEquals(daily, Game.Daily) && ReferenceEquals(compendium, Game.Compendium) && ReferenceEquals(places, Game.Places) && ReferenceEquals(errands, Game.Errands) && forges.Count == Game.Forges.Count && forges.TrueForAll(f => Game.Forges.TryGetValue(f.Id, out IForge now) && now == f);
 			if (same && bound) return;
 			Unbind();
 			bound = true;
@@ -212,6 +288,17 @@ namespace GemTD.UI
 			if ((achievements = Game.Achievements) != null) achievements.Changed += OnAchievements;
 			if ((daily = Game.Daily) != null) daily.Changed += OnDaily;
 			if ((compendium = Game.Compendium) != null) compendium.Changed += OnCompendium;
+			if ((errands = Game.Errands) != null)
+			{
+				errands.Changed += OnErrands;
+				errands.CameBack += OnErrand;
+			}
+			if ((places = Game.Places) != null)
+			{
+				places.Changed += OnPlaces;
+				places.Levelled += OnPlaceLevel;
+				places.GoalDone += OnPlaceGoal;
+			}
 			foreach (IForge forge in Game.Forges.Values)
 			{
 				forges.Add(forge);
@@ -235,6 +322,11 @@ namespace GemTD.UI
 		void Unbind()
 		{
 			if (wallet != null) wallet.Changed -= OnMoney;
+			if (errands != null)
+			{
+				errands.Changed -= OnErrands;
+				errands.CameBack -= OnErrand;
+			}
 			if (inventory != null) inventory.Changed -= OnGems;
 			if (board != null) board.Changed -= OnBoard;
 			if (run != null) run.Changed -= OnRun;
@@ -243,6 +335,12 @@ namespace GemTD.UI
 			if (achievements != null) achievements.Changed -= OnAchievements;
 			if (daily != null) daily.Changed -= OnDaily;
 			if (compendium != null) compendium.Changed -= OnCompendium;
+			if (places != null)
+			{
+				places.Changed -= OnPlaces;
+				places.Levelled -= OnPlaceLevel;
+				places.GoalDone -= OnPlaceGoal;
+			}
 			foreach (IForge forge in forges) forge.Changed -= OnForge;
 			forges.Clear();
 			GameEvents.GemLevelled -= OnLevelled;
@@ -265,8 +363,24 @@ namespace GemTD.UI
 		void OnQuests() => Mark(Dirty.Quests);
 		void OnAchievements() => Mark(Dirty.Achievements);
 		void OnDaily() => Mark(Dirty.Daily);
+		void OnErrands() => Mark(Dirty.Daily | Dirty.Quests | Dirty.Gems);
+		void OnErrand(Errand errand) => Toast(errand.Def.Icon, $"Back from {errand.Def.Title}", true);
 		void OnCompendium() => Mark(Dirty.Compendium);
 		void OnForge() => Mark(Dirty.Forges);
+		PlaceDef besideLast;
+
+		void OnPlaces()
+		{
+			Mark(Dirty.Places);
+			PlaceDef here = places.Here;
+			if (here == besideLast) return;
+			besideLast = here;
+			// The first time only: after that it's an old acquaintance.
+			if (here != null && places.Level(here) == 0 && places.Fallen(here) == 0) Toast("map", $"There's a gate to {here.Name}. {here.Rule}");
+		}
+
+		void OnPlaceLevel(PlaceDef place) => Toast(place.Icon, $"{place.Name} is level {places.Level(place)}. {PlacesSheet.Gift(place, places.Level(place))}");
+		void OnPlaceGoal(PlaceDef place, PlaceGoal goal, Reward reward) => Toast("trophy", $"{goal.Title}: {Ui.RewardText(reward)}");
 		void OnLevelled(GemInstance gem) => Mark(Dirty.Gems);
 		void OnFrozen(bool frozen) => Mark(Dirty.Run);
 		void OnStage(int stage) => Mark(Dirty.Run | Dirty.Picks);
@@ -303,6 +417,7 @@ namespace GemTD.UI
 		{
 			Mark(Dirty.Gems);
 			if (reason == GrantReason.Trophy) wonZone = true;
+			if (reason == GrantReason.Woven && gem != null) Toast("machine_loom", $"The Loom wove a gem: {gem.Def.Name}");
 			if (Game.Inventory != null && Game.Inventory.Overflow.Count > 0 && gem != null && Contains(Game.Inventory.Overflow, gem)) Toast("storage", $"Storage is full. {gem.Def.Name} waits for room");
 		}
 
@@ -331,13 +446,15 @@ namespace GemTD.UI
 			if (beat % 10 == 0)
 			{
 				Bind();
-				Sheet?.Second();
+				Visible?.Second();
 				Hud.Second();
+				Side.Second();
 				Cards.Returned();
 			}
 			Flush();
 			Frame();
 			Field.Watch();
+			Tips.Watch();
 			Guide.Follow();
 			Cards.Next();
 			Flow.Look();
@@ -356,7 +473,9 @@ namespace GemTD.UI
 					Dirty what = stale;
 					stale = Dirty.None;
 					Hud.Refresh(what);
-					Sheet?.Refresh(what);
+					// What can't be seen is brought up to date when it can.
+					Visible?.Refresh(what);
+					Side.Refresh(what);
 					Cards.Refresh(what);
 					Field.Refresh(what);
 					Guide.Refresh(what);
@@ -379,9 +498,12 @@ namespace GemTD.UI
 		public void Open(Sheet sheet)
 		{
 			if (sheet == null) { Close(); return; }
-			bool first = Sheet == null;
-			Drop(Sheet, first);
+			bool first = Visible == null;
+			if (Sheet != Rest) Drop(Sheet, first);
 			Sheet = sheet;
+			Tips.Hide();
+			if (sheet.Stays) SetRest(null);
+			else Rest?.Root.Show(false);
 			Field.StopTools();
 			VisualElement root = sheet.Build();
 			root.With(first ? "sheet--out" : "sheet--in");
@@ -402,9 +524,17 @@ namespace GemTD.UI
 		{
 			if (Sheet == null) return;
 			Sheet closing = Sheet;
-			Game.Audio?.Sfx("close");
+			Tips.Hide();
 			Sheet = null;
-			Drop(closing, true);
+			if (Desk && closing.Stays) SetRest(closing);
+			else
+			{
+				Game.Audio?.Sfx("close");
+				// What stands behind it is there already, so there's nothing to slide away from.
+				Drop(closing, Rest == null);
+				if (Rest != null) { Rest.Root.Show(true); Rest.Refresh(Dirty.All); }
+				else if (Desk) SetRest(ForgesSheet.AreLit ? ForgesSheet.Start() : new GemsSheet());
+			}
 			Hud.Docked(null);
 			Field.About(null);
 			Guide.Refresh(Dirty.All);
@@ -424,6 +554,12 @@ namespace GemTD.UI
 			root.schedule.Execute(root.RemoveFromHierarchy).StartingIn(180);
 		}
 
+		/// <summary>One step out of whatever is open: to the sheet before, or to the field.</summary>
+		public void StepBack()
+		{
+			if (Sheet != null && !Sheet.GoBack()) Close();
+		}
+
 		/// <summary>Bar items: a second tap closes.</summary>
 		public void Toggle(string tab, Func<Sheet> make)
 		{
@@ -436,6 +572,22 @@ namespace GemTD.UI
 		#region Telling
 
 		readonly Queue<(string Icon, string Text)> waiting = new();
+
+		/// <summary>Moves gems under the flyers' road and says how it went.</summary>
+		public bool CoverSky()
+		{
+			bool moved = Game.Board != null && Game.Board.GuardSky();
+			Toast("range", moved ? "Your gems now cover the flyers' road" : "No free plot reaches the flyers' road", true);
+			return moved;
+		}
+
+		/// <summary>Sends a gem to the place next door, where none stands, and says which.</summary>
+		public void MindNextDoor()
+		{
+			GemInstance sent = Game.Board?.MindNextDoor();
+			Toast("map", sent != null ? $"{sent.Def.Name} now stands in {Game.Places?.Here?.Name ?? "the place next door"}" : "No gem can be spared", true);
+			Mark(Dirty.Board | Dirty.Places);
+		}
 
 		/// <summary>News waits its turn; an answer to what the player just did (now) takes the oldest one's place.</summary>
 		public void Toast(string icon, string text, bool now = false)
@@ -492,7 +644,11 @@ namespace GemTD.UI
 				case KeyCode.R: Field.ToggleRocks(); break;
 				case KeyCode.G: Toggle("gems", () => new GemsSheet()); break;
 				case KeyCode.F: Toggle("fuse", () => new FuseSheet()); break;
-				case KeyCode.E: if (Game.Expedition != null) Toggle("relics", () => new RelicsSheet()); else Toggle("forges", () => new ForgesSheet()); break;
+				case KeyCode.E: if (Game.Expedition != null) Toggle("relics", () => new RelicsSheet()); else Toggle("forges", ForgesSheet.Start); break;
+				case KeyCode.T: if (Game.Expedition == null) Toggle("menu", () => new TravelSheet()); break;
+				case KeyCode.C: Toggle("menu", () => new CollectionSheet()); break;
+				case KeyCode.N: if (PlacesSheet.AreOpen) Toggle("menu", () => new PlacesSheet()); break;
+				case KeyCode.B: Toggle("menu", () => new BestiarySheet()); break;
 				case KeyCode.Q: if (Game.Expedition != null) Toggle("route", Trek.Here); else Toggle("goals", () => new GoalsSheet()); break;
 				default: return;
 			}

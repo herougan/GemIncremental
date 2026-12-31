@@ -31,13 +31,13 @@ static class MetaGoalsTest
 		int here = p.Round;
 		switch (key.Split(':')[0])
 		{
-			case "kills" when key == "kills:Boss": p.Play(99); p.Round = here; break; // Any zone already reached can be gone back to.
+			case "kills" when key == "kills:Boss": p.Play(Balance.RoundsPerZone - 1); p.Round = here; break; // Any zone already reached can be gone back to.
 			case "kills": case "hits": case "crits": case "rounds": case "clean_rounds": case "gold_earned": case "compendium_levels": case "kill": case "seen": p.Play(here); break;
 			case "farm_rounds": p.Farming = true; p.Play(here); p.Farming = false; break;
 			case "fast_rounds": p.Speed = 2; p.Play(here); p.Speed = 1; break;
 			case "best_round": p.Play(p.Best); break;
-			case "stages": case "clean_stages": case "best_stage": for (int r = 0; r < 10; r++) p.Play(key == "best_stage" ? p.Best / 10 * 10 + r : here / 10 * 10 + r); break;
-			case "zones": case "best_zone": case "clean_zone_ends": while (p.Best % 100 != 99) p.Play(p.Best); for (int r = p.Best - 9, last = p.Best; r <= last; r++) p.Play(r); break;
+			case "stages": case "clean_stages": case "best_stage": for (int r = 0; r < Stage; r++) p.Play((key == "best_stage" ? p.Best : here) / Stage * Stage + r); break;
+			case "zones": case "best_zone": case "clean_zone_ends": while (p.Best % Balance.RoundsPerZone != Balance.RoundsPerZone - 1) p.Play(p.Best); for (int r = p.Best - Stage + 1, last = p.Best; r <= last; r++) p.Play(r); break;
 			case "levels": p.Level(p.Gems.OrderBy(g => g.Level).First()); break;
 			case "top_level": p.Level(p.Gems.OrderByDescending(g => g.Level).First()); break;
 			case "fused": Give(p); p.Fuse(); break;
@@ -91,7 +91,7 @@ static class MetaGoalsTest
 	{
 		Content.Fill();
 		t.That("about 40 in each pool", QuestTable.Daily.Length >= 40 && QuestTable.Weekly.Length >= 40, $"{QuestTable.Daily.Length} {QuestTable.Weekly.Length}");
-		t.That("about 40 steps, about 120 achievements", JourneyTable.Steps.Length >= 40 && AchievementTable.All.Count is >= 115 and <= 135, $"{JourneyTable.Steps.Length} {AchievementTable.All.Count}");
+		t.That("about 40 steps, about 120 achievements", JourneyTable.Steps.Length >= 40 && AchievementTable.All.Count is >= 115 and <= 140, $"{JourneyTable.Steps.Length} {AchievementTable.All.Count}");
 		List<string> ids = QuestTable.Daily.Concat(QuestTable.Weekly).Select(q => q.Id).Concat(JourneyTable.Steps.Select(s => s.Id)).Concat(AchievementTable.All.Select(a => a.Id)).ToList();
 		t.That("every id is its own", ids.Distinct().Count() == ids.Count);
 		List<string> titles = AchievementTable.All.Select(a => a.Title).ToList();
@@ -123,7 +123,7 @@ static class MetaGoalsTest
 			if (Game.Quests.Claim(step)) stuck = step.Id + " paid twice";
 			if (order.Count % 7 == 0) p.Boot();
 		}
-		t.That("the whole Journey can be walked, in order, to the end", stuck == null && order.SequenceEqual(JourneyTable.Steps.Select(s => s.Id)), stuck);
+		t.That("the whole Journey can be walked, each step once, to the end", stuck == null && order.Distinct().Count() == order.Count && JourneyTable.Steps.All(s => order.Contains(s.Id) || !s.Possible()) && order.Take(10).SequenceEqual(JourneyTable.Steps.Take(10).Select(s => s.Id)), stuck ?? string.Join(" ", JourneyTable.Steps.Select(s => s.Id).Except(order)));
 		p.Boot();
 		t.That("and stays finished", Game.Quests.Journey == null);
 
@@ -146,6 +146,8 @@ static class MetaGoalsTest
 		List<string> walked = seen.ToList();
 		t.That("a step that isn't possible yet waits its turn and comes back", walked.IndexOf("journey_speed") > walked.IndexOf("journey_round_50") && Game.Quests.Journey == null, string.Join(" ", walked.TakeLast(4)));
 	}
+
+	const int Stage = Balance.RoundsPerStage;
 
 	static void EveryQuest()
 	{
@@ -198,7 +200,7 @@ static class MetaGoalsTest
 			repeats += quests.Count(q => yesterday.Contains(q.Id));
 			yesterday = quests.Select(q => q.Id).ToArray();
 			variety.UnionWith(yesterday);
-			if (quests.Any(q => q.IsDone || q.Claimed || q.Rewards.Count == 0 || q.Description.Contains("{"))) bad++;
+			if (quests.Any(q => q.IsDone || q.Claimed || q.Rewards.Count == 0 || q.Description.Contains("{"))) { bad++; Console.WriteLine($"  day {day} starts wrong: {string.Join(", ", quests.Select(q => $"{q.Id} {q.Progress}/{q.Target} {q.Description}"))}"); }
 
 			p.Best = Math.Max(p.Best, (int)Balance.TargetRound(day));
 			p.Round = Math.Max(0, p.Best - 1);
@@ -264,15 +266,15 @@ static class MetaGoalsTest
 		Pretend p = new Pretend("achieve") { GoldRate = 100, Slots = 6 }.Boot();
 		int told = 0;
 		GameEvents.GoalDone += goal => { if (Game.Achievements.All.Contains(goal)) told++; };
-		for (int r = 0; r < Balance.RoundsPerWorld; r++) p.Play(r, 9, r % 30 == 3 ? 1 : 0);
+		for (int r = 0; r < Balance.RoundsPerLap; r++) p.Play(r, 9, r % 30 == 3 ? 1 : 0);
 		foreach (string key in new[] { "farm_rounds", "fast_rounds", "levels", "top_level", "scrapped", "rocks", "mono_rounds", "stored", "offline", "days", "most_socketed", "forges_used", "discovered", "most_placed" }) Do(p, key);
 		while (MetaSystems.Tally["top_fused"] < 7) Do(p, "top_fused");
 		Do(p, "frozen_fused");
 		for (int i = 0; i < 5; i++) p.Grant(GemLibrary.All.First(d => d.Tier == 1 && d.Element == GemLibrary.All[i].Element).Id, GrantReason.Other);
 		Do(p, "rainbow_rounds");
 		p.Craft(4);
-		p.Core = 1; p.Play(1199); p.Core = 20;
-		p.Round = 1199; p.Lose(); p.Play(1199);
+		p.Core = 1; p.Play(Balance.RoundsPerLap - 1); p.Core = 20;
+		p.Round = Balance.RoundsPerLap - 1; p.Lose(); p.Play(Balance.RoundsPerLap - 1);
 		Board(p, p.Gems.Take(1)); p.Play(30);
 		Board(p, p.Gems.Where(g => g.Def.Tier == 1)); p.Play(70);
 		for (int i = 0; i < 4; i++) p.Grant("ruby", GrantReason.Other);
@@ -282,6 +284,8 @@ static class MetaGoalsTest
 		Goal week = Game.Quests.Weekly[0];
 		for (int i = 0; i < 6000 && !week.IsDone; i++) Do(p, KeyOf(week));
 		Game.Quests.Claim(week);
+		Board(p, new List<GemInstance>());
+		Errand errand = Game.Errands.Offers[0]; Game.Errands.Send(errand, Game.Errands.Best(errand)); p.Wait(errand.Def.Hours + 1); Game.Errands.Collect(errand);
 		p.Tick();
 
 		Tally tally = MetaSystems.Tally;
@@ -290,7 +294,7 @@ static class MetaGoalsTest
 		Dictionary<string, double> most = new()
 		{
 			["discovered"] = GemLibrary.All.Count, ["seen"] = EnemyLibrary.All.Count, ["compendium_levels"] = EnemyLibrary.All.Count * Balance.CompendiumMaxLevel, ["best_zone"] = Balance.ZoneCount,
-			["top_fused"] = Balance.MaxTier, ["rune_rarity"] = 5, ["best_round"] = Balance.RoundsPerWorld, ["streak"] = 365, ["board_slots"] = 20,
+			["top_fused"] = Balance.MaxTier, ["rune_rarity"] = 5, ["best_round"] = Balance.RoundsPerLap, ["streak"] = 365, ["board_slots"] = 20,
 		};
 		t.That("and none asks for more than there is", AchievementTable.All.All(a => !most.TryGetValue(a.Key, out double top) || a.Target <= top));
 

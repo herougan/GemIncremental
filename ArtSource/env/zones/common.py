@@ -140,6 +140,28 @@ def flat(rings, n, phase=0.0):
     return p
 
 
+def runestone(col, sign):
+    """A round slab sunk in the path with a sign that glows. Low enough to walk over."""
+    out = prism(ngon(10, .43), 0, .035, '#8d8798', 'Stone', .02, top='#a8a2b2') + prism(ngon(10, .34), .033, .045, '#6a6478', 'Stone', .006, top='#5a546a', skirt=False)
+    out += hoop(.355, .39, .03, .05, 20, col, 'Glow', .004)
+    return out + many(prism(shape, .044, .06, light(col, .25), 'Glow', .004, skirt=False) for shape in sign)
+
+
+def honeypot():
+    out = jar(.27, .46, '#d9822b', '#f5c04a', 10, lid=None) + lathe([(.17, .43), (.12, .47), (0, .475)], 10, '#ffc93c', 'Glow')
+    for a, z in ((250, .3), (285, .22), (320, .33), (70, .28)): out += tube([(.17, 0, .45), (.25, 0, .4), (.275, 0, z)], [.03, .034, .026], 5, '#ffc93c', 'Glow').rz(a)
+    out += tube([(.02, 0, .4), (.2, .05, .78)], [.016, .014], 5, '#a86a44', 'Wood') + many(cyl(.05, .05, 8, '#c98a55', 'Wood', .02).at(0, 0, .035 * i).at(.2, .05, .76) for i in range(4))
+    return out + many(flower(.12, .06, c, '#fff0b0').at(x, y) for x, y, c in ((.33, -.2, '#ff9db4'), (-.3, -.26, '#fff6ff'), (-.36, .1, '#c9a2ff')))
+
+
+def signs():
+    # In halves, since a face has to be convex.
+    chevron = lambda y: [[(-.17, y - .1), (0, y + .02), (0, y + .13), (-.17, y)], [(0, y + .02), (.17, y - .1), (.17, y), (0, y + .13)]]
+    shield = [(-.15, -.02), (0, -.2), (.15, -.02), (.15, .15), (0, .2), (-.15, .15)]
+    return {'stone_quick': runestone('#ff9a3c', chevron(-.08) + chevron(.08)), 'stone_ward': runestone('#5aa0ff', [shield]),
+            'stone_mend': runestone('#63d873', [[(-.055, -.19), (.055, -.19), (.055, .19), (-.055, .19)], [(-.19, -.055), (-.05, -.055), (-.05, .055), (-.19, .055)], [(.05, -.055), (.19, -.055), (.19, .055), (.05, .055)]])}
+
+
 def build():
     ticks = Part()
     for i in range(24):
@@ -156,5 +178,5 @@ def build():
         thin.v = [(x, y, .02) for x, y in ((-.2, -.47), (.2, -.47), (.2, -.452), (-.2, -.452))]
         thin.face((0, 1, 2, 3), '#d9d9d9', 'Glow')
         mark += (L + thin).rz(90 * i)
-    return {'core': core(), 'core_cracked': cracked(), 'chest': chest(), 'portal': portal(), 'flag': flag(),
+    return {**signs(), 'honeypot': honeypot(), 'core': core(), 'core_cracked': cracked(), 'chest': chest(), 'portal': portal(), 'flag': flag(),
             'range_ring': flat([(.972, 1.0, .022, '#ffffff')], 64) + ticks, 'tile_highlight': mark}

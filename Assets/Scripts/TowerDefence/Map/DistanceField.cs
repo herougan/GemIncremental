@@ -16,17 +16,27 @@ namespace TowerDefence.Map
 
 		readonly int width, height;
 		readonly int[] steps;
+		readonly (Vector2Int from, Vector2Int to)? link;
 
-		/// <summary>Builds the field as the map is, or as it would be with a rock on `alsoBlocked`.</summary>
-		public DistanceField(Map map, Vector2Int? alsoBlocked = null)
+		/// <summary>Builds the field as the map is, or as it would be with a rock on `alsoBlocked`. `link` is a one-way passage between two tiles that aren't neighbours; with a `goal` it leads there instead of to the Destinations.</summary>
+		public DistanceField(Map map, Vector2Int? alsoBlocked = null, (Vector2Int from, Vector2Int to)? link = null, Vector2Int? goal = null)
 		{
+			this.link = link;
 			width = map.Width;
 			height = map.Height;
 			steps = new int[width * height];
 			for (int i = 0; i < steps.Length; i++) steps[i] = Unreachable;
 
 			Queue<Vector2Int> frontier = new();
-			foreach (TileData destination in map.GetTilesOfType(TileType.Destination))
+			if (goal is Vector2Int only)
+			{
+				if (only != alsoBlocked)
+				{
+					steps[Index(only)] = 0;
+					frontier.Enqueue(only);
+				}
+			}
+			else foreach (TileData destination in map.GetTilesOfType(TileType.Destination))
 			{
 				steps[Index(destination.Position)] = 0;
 				frontier.Enqueue(destination.Position);
@@ -34,6 +44,11 @@ namespace TowerDefence.Map
 			while (frontier.Count > 0)
 			{
 				Vector2Int current = frontier.Dequeue();
+				if (link is (Vector2Int, Vector2Int) passage && passage.to == current && steps[Index(passage.from)] == Unreachable && passage.from != alsoBlocked)
+				{
+					steps[Index(passage.from)] = steps[Index(current)] + 1;
+					frontier.Enqueue(passage.from);
+				}
 				foreach (Vector2Int direction in Directions)
 				{
 					Vector2Int next = current + direction;
@@ -63,6 +78,13 @@ namespace TowerDefence.Map
 			Vector2Int heading = default;
 			while (StepsFrom(current) > 0)
 			{
+				if (link is (Vector2Int, Vector2Int) passage && passage.from == current)
+				{
+					current = passage.to;
+					heading = default;
+					route.Add(current);
+					continue;
+				}
 				if (heading == default || StepsFrom(current + heading) != StepsFrom(current) - 1)
 				{
 					foreach (Vector2Int direction in Directions)

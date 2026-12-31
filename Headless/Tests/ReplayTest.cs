@@ -63,17 +63,50 @@ static class ReplayTest
 	static void Photograph()
 	{
 		GameUi app = Play.App;
+		void Shape(int width, int height, float dpi)
+		{
+			(Screen.width, Screen.height, Screen.dpi) = (width, height, dpi);
+			Screen.safeArea = new Rect(0, 0, width, height);
+			UiSim.Pass(app.App, 300);
+			UiSim.Layout(app.App, new Rect(0, 0, app.Units.x, app.Units.y));
+			UiSim.Scale = width / app.Units.x;
+		}
+		(int, int, float) before = (Screen.width, Screen.height, Screen.dpi);
+		Shape(1920, 1080, 96); // the computer is what the game is shown on
+		Camera.Eye = Through(new Rect(0.175f, 0.0978f, 0.53f, 0.8167f)); // what gem.uss leaves free on a computer
 		while (app.Cards.Showing) app.Cards.Close();
-		void Take(string name) { app.Flush(); UiSim.Pass(app.App, 300); photographs[name] = UiSim.Html(app.App); }
+		app.Guide.Layer.Show(false); // the first steps are over for anyone this far in
+		void Take(string name) { app.Flush(); UiSim.Pass(app.App, 1200); photographs[name] = UiSim.Html(app.App); }
 		void Sheet(string name, Sheet sheet) { app.Open(sheet); Take("_" + name); }
+		// Placed straight here, nobody has fallen next door yet either: what a player this far has made of it.
+		ISaveable places = (ISaveable)Game.Places;
+		string untouched = places.Save();
+		places.Load("{\"Places\":[{\"Id\":\"garden\",\"Fallen\":1310,\"Level\":7,\"Goals\":[\"garden_shut\"],\"Progress\":[6],\"Done\":[\"garden_rocks\",\"garden_level\"]},{\"Id\":\"market\",\"Fallen\":212,\"Level\":3,\"Goals\":[\"market_elites\",\"market_shut\",\"market_level\"],\"Progress\":[8,3,3],\"Done\":[]}]}");
+		// Placed straight into round so-and-so, nothing has gone round yet: some weeks' worth.
+		Works hall = (Works)Game.Works;
+		foreach ((MachineId id, double loops) in new[] { (MachineId.Crushinator, 412.6), (MachineId.Wheel, 233.3), (MachineId.Bench, 38.7), (MachineId.Dial, 96.4), (MachineId.Bell, 21.6), (MachineId.Box, 9.3), (MachineId.Loom, 4.7) }) hall.Feed(id, hall[id].Size() * loops);
+		app.Flush(); UiSim.Pass(app.App, 9000); // until what the Loom has to say is over
 		Take("");
 		Sheet("gem", new GemSheet(Game.Inventory.OnBoard.OrderByDescending(g => g.Def.Tier).First()));
 		Sheet("gems", new GemsSheet());
 		Sheet("fuse", new FuseSheet());
 		Sheet("forges", new ForgesSheet());
 		Sheet("foundry", ForgesSheet.For(ForgeId.Foundry));
+		Sheet("works", hall[MachineId.Bell].IsOpen ? WorksSheet.At(MachineId.Bell) : ForgesSheet.For(ForgeId.Works));
 		Sheet("research", ForgesSheet.For(ForgeId.Research));
 		Sheet("goals", new GoalsSheet());
+		if (Game.Errands.IsOpen)
+		{
+			while (Game.Errands.Away.Count > 0 && Game.Errands.Away.Count > Game.Errands.Slots - 2) Game.Errands.Recall(Game.Errands.Away[^1]);
+			Errand first = Game.Errands.Offers.OrderBy(o => o.Def.Hours).First();
+			Game.Errands.Send(first, Game.Errands.Best(first));
+			Play.Now += TimeSpan.FromMinutes(25);
+			app.Open(new GoalsSheet(3)); app.Flush(); UiSim.Pass(app.App, 300);
+			Play.Tap("Choose"); Take("_errands");
+		}
+		Sheet("runeforge", ForgesSheet.For(ForgeId.Runeforge));
+		Sheet("travel", new TravelSheet());
+		Sheet("places", new PlacesSheet());
 		Sheet("bestiary", new BestiarySheet());
 		Sheet("collection", new CollectionSheet());
 		app.Close();
@@ -88,6 +121,23 @@ static class ReplayTest
 		Play.Now += TimeSpan.FromDays(1); // for a new daily gem; nothing else minds
 		MetaSystems.Tick(1);
 		Card("daily", () => app.Cards.ShowDaily());
+		places.Load(untouched);
+		Camera.Eye = null;
+		Shape(before.Item1, before.Item2, before.Item3);
+	}
+
+	/// <summary>Where things come out on the screen with the game's own framing (BoardCamera), so that rings and numbers lie where the board is.</summary>
+	static Func<Vector3, Vector3> Through(Rect free)
+	{
+		const float Field = 30, Pitch = 56;
+		(int width, int height) = (Screen.width, Screen.height);
+		Vector3 eye = BoardCamera.Fit(BoardCamera.Corners(Game.Board.Map.Width, Game.Board.Map.Height), 0, Pitch, Field, width / (float)height, free);
+		double sin = Math.Sin(Pitch * Math.PI / 180), cos = Math.Cos(Pitch * Math.PI / 180), tall = Math.Tan(Field * Math.PI / 360);
+		return at =>
+		{
+			double y = at.y - eye.y, z = at.z - eye.z, deep = z * cos - y * sin;
+			return new Vector3((float)(((at.x - eye.x) / deep / tall * height / width + 1) / 2 * width), (float)(((y * cos + z * sin) / deep / tall + 1) / 2 * height), (float)deep);
+		};
 	}
 
 	sealed class Track
@@ -125,7 +175,14 @@ static class ReplayTest
 			Game.Board.PlaceRock(best.Position);
 		}
 		if (Game.Inventory.OnBoard.Count() < Game.Inventory.BoardSlots) ((Board)Game.Board).AutoFill();
-		((RunLoop)Game.Run).Load($"{{\"Stage\":{round / 10},\"Round\":{round % 10},\"BestRound\":{round},\"Core\":1,\"Speed\":1}}");
+		// Somebody has to mind the place next door too: a few of them, by the way through it.
+		if (((Board)Game.Board).Marks is { NextDoor: not null } marks)
+		{
+			var way = Game.Board.Routes.Where(r => marks.InPlace(r[0])).SelectMany(r => r).Where(marks.InPlace).ToList();
+			var plots = Game.Board.Map.GetTilesOfType(TileType.Buildable).Select(t => t.Position).Where(marks.InPlace).OrderBy(p => way.Min(w => Math.Abs(w.x - p.x) + Math.Abs(w.y - p.y))).ToList();
+			foreach ((GemInstance gem, Vector2Int plot) in Game.Inventory.OnBoard.OrderByDescending(g => g.Def.Tier).Skip(3).Take(3).ToList().Zip(plots, (g, p) => (g, p))) Game.Board.Place(gem, plot);
+		}
+		((RunLoop)Game.Run).Load($"{{\"Stage\":{round / Balance.RoundsPerStage},\"Round\":{round % Balance.RoundsPerStage},\"BestRound\":{round},\"Core\":1,\"Speed\":1}}");
 		BoardView view = World.All.SelectMany(g => g.comps).OfType<BoardView>().First();
 		typeof(BoardView).GetMethod("Rebuild", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(view, null);
 
@@ -186,7 +243,7 @@ static class ReplayTest
 
 		StringBuilder json = new();
 		string List(IEnumerable<string> items) => "[" + string.Join(",", items) + "]";
-		json.Append($"{{\"zone\":\"{zone.Id}\",\"zoneName\":{Text(zone.Name)},\"round\":{round},\"stage\":{round / 10 % 10 + 1},\"inStage\":{round % 10 + 1},\"width\":{width},\"height\":{height},\"perSecond\":{PerSecond},\"samples\":{core.Count},");
+		json.Append($"{{\"place\":\"{Game.Places?.Here?.Id}\",\"zone\":\"{zone.Id}\",\"zoneName\":{Text(zone.Name)},\"round\":{round},\"stage\":{round / Balance.RoundsPerStage % Balance.StagesPerZone + 1},\"inStage\":{round % Balance.RoundsPerStage + 1},\"width\":{width},\"height\":{height},\"perSecond\":{PerSecond},\"samples\":{core.Count},");
 		json.Append($"\"defs\":{List(defs.Select(d => $"{{\"id\":\"{d.Id}\",\"name\":{Text(d.Name)},\"body\":\"{d.Body}\",\"role\":\"{d.Role}\"}}"))},");
 		json.Append($"\"gems\":{List(stood)},");
 		json.Append($"\"pieces\":{List(pieces)},");
@@ -206,13 +263,14 @@ static class ReplayTest
 	static IEnumerable<string> Pieces(BoardView view)
 	{
 		Transform map = view.transform.GetChild(view.transform.childCount - 1);
+		Vector3 at = Game.Board.TileToWorld(default);
 		for (int i = 0; i < map.childCount; i++)
 		{
 			Transform piece = map.GetChild(i);
 			string name = piece.gameObject.name;
 			if (name == "core_cracked") continue;
 			string N(float v) => Math.Round(v, 2).ToString(CultureInfo.InvariantCulture);
-			yield return $"[\"{name}\",{N(piece.position.x)},{N(piece.position.y)},{N(piece.position.z)},{N(piece.rotation.yaw)},{N(piece.localScale.x == 0 ? 1 : piece.localScale.x)}]";
+			yield return $"[\"{name}\",{N(piece.position.x)},{N(piece.position.y)},{N(piece.position.z)},{N(piece.rotation.yaw)},{N(piece.localScale.x == 0 ? 1 : piece.localScale.x)},{(((Board)Game.Board).Marks.InPlace(new Vector2Int((int)Math.Round(piece.position.x - at.x), (int)Math.Round(piece.position.z - at.z))) ? 1 : 0)}]";
 		}
 	}
 }

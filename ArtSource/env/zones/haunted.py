@@ -43,7 +43,7 @@ def build():
     P['wall'] = top(1) + side()
     P['wall_2'] = top(4) + side() + (books([(.34, .25, .07, '#a8405a'), (.3, .22, .06, '#3f7a86'), (.32, .23, .05, '#c98d3c')], 3).at(-.16, .1) + candle(.12, .035).at(-.16, .1, .18) + books([(.26, .2, .06, '#4f6fae'), (.22, .18, .05, '#8a5aa6')], 8).at(.24, -.16)).at(0, 0, WALL_TOP)
     pad = prism(rect(1, 1), SLAB_BOTTOM, .07, OAK2, 'Wood', .03, top=OAK, edge='#b07a58') + prism(ngon(12, .45, 15), .07, BUILDABLE_TOP, dark(RUG, .1), 'Cloth', .02, top='#c65a72', edge='#ffd08a')
-    P['buildable'] = pad + inlay(.265, .34, BUILDABLE_TOP, '#ffb347', 'Glow') + many(candle(h, .032).at(x, y, .07) for x, y, h in ((-.43, -.43, .07), (.43, -.43, .1), (.43, .43, .08), (-.43, .43, .11)))
+    P['buildable'] = pad + plot_ring(BUILDABLE_TOP, '#ffb347', '#c65a72', 'Glow') + many(candle(h, .032).at(x, y, .07) for x, y, h in ((-.43, -.43, .07), (.43, -.43, .1), (.43, .43, .08), (-.43, .43, .11)))
     trunk = box(.8, .56, .34, '#4f7f8c', 'Cloth', .02) + prism([(-.28, 0), (.28, 0), (.28, .08), (.2, .17), (0, .2), (-.2, .17), (-.28, .08)], 0, .8, '#5f929e', 'Cloth', .02, bottom=True).rx(90).rz(90).at(-.4, 0, .35)
     for x in (-.26, .26): trunk += box(.08, .59, .36, OAK, 'Wood', .012).at(x, 0, 0) + prism([(-.295, 0), (.295, 0), (.295, .09), (.21, .185), (0, .218), (-.21, .185), (-.295, .09)], 0, .08, OAK, 'Wood', .012, bottom=True).rx(90).rz(90).at(x - .04, 0, .35)
     P['rock'] = trunk + many(box(.1, .1, .09, BRASS, 'Metal', .02).at(x, y, z) for x in (-.37, .37) for y in (-.25, .25) for z in (0,)) + box(.14, .05, .13, BRASS, 'Metal', .015).at(0, -.29, .27) + box(.035, .02, .05, '#2a1a2a', 'Metal', 0).at(0, -.318, .3) + box(.82, .58, .03, BRASS, 'Metal', .008).at(0, 0, .335)

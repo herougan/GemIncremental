@@ -67,9 +67,9 @@ static class PlayLongTest
 				if (Game.Run.BestRound > best + 1) Fault("the furthest round jumped");
 				best = Game.Run.BestRound;
 			};
-			GameEvents.StageCleared += s => { Stages++; if (s != started / 10 || started % 10 != 9) Fault($"stage {s} cleared after round {started}"); };
+			GameEvents.StageCleared += s => { Stages++; if (s != started / Balance.RoundsPerStage || started % Balance.RoundsPerStage != Balance.RoundsPerStage - 1) Fault($"stage {s} cleared after round {started}"); };
 			GameEvents.Defeated += () => { Defeats++; if (!open) Fault("beaten outside a round"); open = false; };
-			GameEvents.GemGained += (gem, reason) => { if (reason == GrantReason.Trophy && !firstClears.Add(started / 100)) Fault("a trophy twice"); if (reason == GrantReason.Trophy) Trophies++; };
+			GameEvents.GemGained += (gem, reason) => { if (reason == GrantReason.Trophy && !firstClears.Add(started / Balance.RoundsPerZone)) Fault("a trophy twice"); if (reason == GrantReason.Trophy) Trophies++; };
 		}
 
 		/// <summary>The player went somewhere else or the game was closed: the round that was on is off.</summary>
@@ -102,7 +102,7 @@ static class PlayLongTest
 		for (int i = 0; i < (far ? 24 : 5); i++)
 		{
 			NewDevice(100 + i);
-			int round = new[] { 0, 15, 120, 415, 1190 }[i % 5];
+			int round = new[] { 0, 15, 120, 930, 4390 }[i % 5];
 			if (round > 0) { Deep.Place(round, rich: 3); new Regular().Turn(); }
 			Monkey monkey = new(i);
 			for (int k = 0; k < (far ? 40 : 6); k++) { monkey.Play(30); Look(); Read(); Redraw(); }
@@ -159,7 +159,7 @@ static class PlayLongTest
 			player.Play(2400);
 			player.Farms = true;
 			player.Play(300);
-			ddouble rate = Run.GoldPerMinute;
+			ddouble rate = ddouble.Max(Run.GoldPerMinute, ((Offline)Game.Offline).Rate);
 			int gems = Game.Inventory.All.Count, best = Run.BestRound;
 			ddouble gold = Game.Wallet.Get(CurrencyKind.Gold);
 			Away(TimeSpan.FromDays(days));
@@ -218,9 +218,9 @@ static class PlayLongTest
 		{
 			foreach (int stage in far ? new[] { 0, 2, 4, 6, 9 } : new[] { 4, 9 })
 			{
-				int round = zone * 100 + stage * 10 + 3;
+				int round = zone * Balance.RoundsPerZone + stage * 2 * Balance.RoundsPerStage + 3;
 				NewDevice(round);
-				Deep.Place(round, slots: Math.Max(8, Math.Min(20, 4 + round / 50)), rich: 30);
+				Deep.Place(round, slots: Math.Max(8, Math.Min(20, 4 + round / 200)), rich: 30);
 				List<GemDef> all = GemLibrary.All.ToList();
 				foreach (GemInstance gem in Game.Inventory.OnBoard.ToList()) { Ground.Store(gem); Game.Inventory.Scrap(gem); }
 				while (Game.Inventory.All.Count < Game.Inventory.BoardSlots) Game.Inventory.Grant(all.OrderBy(d => used.Contains(d.Id)).ThenBy(_ => dice.Next()).First().Id, GrantReason.Other, Math.Max(1, round / 2));
@@ -241,8 +241,8 @@ static class PlayLongTest
 	/// <summary>Over the edge of the first World and on.</summary>
 	static void Edge()
 	{
-		NewDevice(1198);
-		Deep.Place(1198, rich: 1000);
+		NewDevice(4798);
+		Deep.Place(4798, rich: 1000);
 		foreach (GemInstance gem in Game.Inventory.All) gem.Level += 150;
 		Deep.Forge(ForgeId.Foundry, ("attack", 400), ("masterwork", 120));
 		Ledger ledger = new();
@@ -250,15 +250,15 @@ static class PlayLongTest
 		player.Spend(0.3);
 		int worlds = 0;
 		Run.Changed += () => worlds = Math.Max(worlds, Run.World);
-		for (int i = 0; i < 40 && Run.BestRound < (far ? 1320 : 1212); i++) { player.Play(60); Read(); }
-		T("from round 1199 into World 2", Run.BestRound > 1205 && Run.World == 1 && Run.Zone.Index == 0, $"best {Run.BestRound}, world {Run.World}, {Run.Zone.Id}");
+		for (int i = 0; i < 40 && Run.BestRound < (far ? 4920 : 4812); i++) { player.Play(60); Read(); }
+		T("from the last biome round to the first again", Run.BestRound > 4805 && ((IRunLoop)Run).Lap == 1 && Run.Zone.Index == 0, $"best {Run.BestRound}, world {Run.World}, {Run.Zone.Id}");
 		T("with the last zone's trophy", ledger.Trophies >= 1 && Game.Inventory.HasDiscovered("brimstone"));
 		App.Open(new TravelSheet());
 		Read();
-		T("the map of World 2 is there to travel", Says("Mystic Forest II"), Headless.UiSim.Texts(App.Sheet.Root));
+		T("the map of the second time round is there to travel", Says("Mystic Forest II"), Headless.UiSim.Texts(App.Sheet.Root));
 		App.Close();
 		Away(TimeSpan.FromHours(10));
-		T("and it's where they left it", Run.World == 1);
+		T("and it's where they left it", ((IRunLoop)Run).Lap == 1);
 		Look();
 	}
 

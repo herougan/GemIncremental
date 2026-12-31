@@ -10,7 +10,7 @@ namespace UnityEngine
 	public static partial class Screen { public static Rect safeArea = new(0, 0, 1920, 1080); public static float dpi = 96; }
 	public static class GUIUtility { public static string systemCopyBuffer = ""; }
 	[Flags] public enum EventModifiers { None = 0, Shift = 1, Control = 2, Alt = 4, Command = 8 }
-	public enum KeyCode { None = 0, Backspace = 8, Return = 13, Escape = 27, Space = 32, Alpha1 = 49, Alpha2, Alpha3, B = 98, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S }
+	public enum KeyCode { None = 0, Backspace = 8, Return = 13, Escape = 27, Space = 32, Alpha1 = 49, Alpha2, Alpha3, B = 98, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T }
 	public enum ScaleMode { StretchToFill, ScaleAndCrop, ScaleToFit }
 }
 
@@ -96,12 +96,13 @@ namespace UnityEngine.UIElements
 
 	public delegate void EventCallback<in TEventType>(TEventType evt);
 	public interface IEventHandler { }
-	public abstract class EventBase
+	public abstract class EventBase : IDisposable
 	{
 		public IEventHandler target { get; set; } public IEventHandler currentTarget { get; internal set; }
 		public bool isPropagationStopped { get; private set; }
 		public void StopPropagation() => isPropagationStopped = true;
 		internal virtual bool Bubbles => true;
+		public void Dispose() { }
 	}
 	public abstract class EventBase<T> : EventBase where T : EventBase<T>, new() { public static T GetPooled() => new(); }
 	public interface IPointerEvent { int pointerId { get; } Vector3 position { get; } int button { get; } string pointerType { get; } }
@@ -113,6 +114,7 @@ namespace UnityEngine.UIElements
 	}
 	public sealed class PointerDownEvent : PointerEventBase<PointerDownEvent> { } public sealed class PointerMoveEvent : PointerEventBase<PointerMoveEvent> { }
 	public sealed class PointerUpEvent : PointerEventBase<PointerUpEvent> { } public sealed class PointerCancelEvent : PointerEventBase<PointerCancelEvent> { }
+	public sealed class PointerEnterEvent : PointerEventBase<PointerEnterEvent> { internal override bool Bubbles => false; }
 	public sealed class PointerLeaveEvent : PointerEventBase<PointerLeaveEvent> { internal override bool Bubbles => false; }
 	public sealed class ClickEvent : PointerEventBase<ClickEvent> { }
 	public class PointerCaptureOutEvent : EventBase<PointerCaptureOutEvent> { public int pointerId { get; internal set; } }
@@ -120,6 +122,7 @@ namespace UnityEngine.UIElements
 	public class GeometryChangedEvent : EventBase<GeometryChangedEvent> { internal override bool Bubbles => false; public Rect oldRect { get; private set; } public Rect newRect { get; private set; } public static GeometryChangedEvent GetPooled(Rect oldRect, Rect newRect) => new() { oldRect = oldRect, newRect = newRect }; }
 	public class AttachToPanelEvent : EventBase<AttachToPanelEvent> { internal override bool Bubbles => false; } public class DetachFromPanelEvent : EventBase<DetachFromPanelEvent> { internal override bool Bubbles => false; }
 	public class ChangeEvent<T> : EventBase<ChangeEvent<T>> { public T previousValue { get; private set; } public T newValue { get; private set; } public static ChangeEvent<T> GetPooled(T previousValue, T newValue) => new() { previousValue = previousValue, newValue = newValue }; }
+	public class NavigationMoveEvent : EventBase<NavigationMoveEvent> { } public class NavigationCancelEvent : EventBase<NavigationCancelEvent> { } public class NavigationSubmitEvent : EventBase<NavigationSubmitEvent> { }
 	public static class PointerType { public static readonly string mouse = "mouse", touch = "touch", pen = "pen"; }
 
 	public abstract class CallbackEventHandler : IEventHandler
@@ -258,7 +261,7 @@ namespace UnityEngine.UIElements
 	{
 		public Clickable clickable { get; set; }
 		public event Action clicked { add => clickable.clicked += value; remove => clickable.clicked -= value; }
-		public Button() : this(null) { } public Button(Action clickEvent) { clickable = new Clickable(clickEvent); focusable = true; AddToClassList("unity-button"); }
+		public Button() : this(null) { } public Button(Action clickEvent) { clickable = new Clickable(clickEvent); focusable = true; RegisterCallback<NavigationSubmitEvent>(e => { clickable.Fire(); e.StopPropagation(); }); AddToClassList("unity-button"); }
 	}
 	public interface INotifyValueChanged<T> { T value { get; set; } void SetValueWithoutNotify(T newValue); }
 	public abstract class BaseField<T> : VisualElement, INotifyValueChanged<T>
@@ -333,7 +336,7 @@ namespace Headless
 
 		public static void Send(VisualElement target, EventBase e)
 		{
-			if (e is IPointerEvent p && e is not PointerLeaveEvent && target.OwnPanel != null && target.OwnPanel.Capture.TryGetValue(p.pointerId, out VisualElement holder)) target = holder;
+			if (e is IPointerEvent p && e is not PointerLeaveEvent && e is not PointerEnterEvent && target.OwnPanel != null && target.OwnPanel.Capture.TryGetValue(p.pointerId, out VisualElement holder)) target = holder;
 			e.target = target;
 			List<VisualElement> up = new(); for (VisualElement v = target.parent; v != null; v = v.parent) up.Add(v);
 			bool tree = e.GetType() != typeof(GeometryChangedEvent) && e.GetType() != typeof(AttachToPanelEvent) && e.GetType() != typeof(DetachFromPanelEvent);

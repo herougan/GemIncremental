@@ -8,9 +8,11 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using GemTD;
+using TowerDefence.Entity;
 using TowerDefence.Map;
 using UnityEngine;
 using Util.Maths;
@@ -27,7 +29,7 @@ static class YearTest
 	/// <summary>Who got through in the round being fought, and where the player lost how often, for finding walls.</summary>
 	static readonly Dictionary<string, int> through = new();
 	static readonly Dictionary<int, (int times, string where)> walls = new();
-	static double fought, skipped, roundSeconds = 62, startedAt;
+	static double fought, skipped, roundSeconds = 122, startedAt;
 	static Regular player;
 
 	static int Main(string[] args)
@@ -48,7 +50,10 @@ static class YearTest
 		Listen();
 		Stopwatch watch = Stopwatch.StartNew();
 		List<(int day, int best)> path = new();
-		for (int day = 1; day <= days; day++)
+		int first = 1;
+		if (Environment.GetEnvironmentVariable("FROM") is string kept) { first = int.Parse(kept.Split('_')[^1]) + 1; Resume(kept); Listen(); }
+		string keep = Environment.GetEnvironmentVariable("KEEP");
+		for (int day = first; day <= days; day++)
 		{
 			for (int session = 0; session < sessions; session++)
 			{
@@ -59,6 +64,7 @@ static class YearTest
 				Listen();
 			}
 			path.Add((day, Run.BestRound));
+			if (keep != null && day % 50 == 0) Keep($"{keep}_{day}");
 			if (days <= 10 || day <= 7 || day % 10 == 0 || day == 14 || day == 365) Report(day, watch);
 		}
 		if (args.Length > 0)
@@ -69,11 +75,19 @@ static class YearTest
 		if (args.Length > 0) foreach (var wall in walls.Values.OrderByDescending(w => w.times).Take(12)) Console.WriteLine($"  lost {wall.times} times at {wall.where}");
 		Look();
 		T("nothing went wrong on the way", Faults.Count == 0, FaultList);
-		if (days >= 3) T("three days in, near the plan", path[2].best is > 40 and < 130, $"{path[2].best} for {Balance.TargetRound(3):0}");
+		if (days >= 3 && first == 1) T("three days in, near the plan", path[2].best is > 40 and < 130, $"{path[2].best} for {Balance.TargetRound(3):0}");
 		foreach ((int day, int best) in path.Where(p => p.day is 7 or 14 or 30 or 60 or 90 or 180 or 270 or 365))
 			if (minutes == 20 && sessions == 2 && played == 1) T($"day {day} is within a tenth of the plan", Math.Abs(best / Balance.TargetRound(day) - 1) <= 0.1, $"{best} for {Balance.TargetRound(day):0}");
 		Forget();
 		return Bad;
+	}
+
+	/// <summary>Who was still standing when the last round ran out of time.</summary>
+	static string late = "";
+	static void Late()
+	{
+		if (!((RunLoop)Run).Overtime) return;
+		late = " out of time, left: " + string.Join(", ", EntityManager.GetAllEntities().OfType<TowerDefence.Entity.Monster.Monster>().Where(m => !m.HasLeftField).Take(4).Select(m => $"{m.Plan?.Name} at {EntityManager.GetTransform(m)?.position} health {(double)(m.StatBlock.Health.Current / m.GetStat(TowerDefence.Stats.StatType.Health)):0.00} targetable {m.Targetable}"));
 	}
 
 	static void Listen()
@@ -81,15 +95,35 @@ static class YearTest
 		GameEvents.Defeated += () =>
 		{
 			defeats++;
-			string where = $"{Run.GlobalRound} ({string.Join(" ", through.OrderByDescending(p => p.Value).Take(3).Select(p => $"{p.Key} {p.Value}"))})";
+			string where = $"{Run.GlobalRound}{late} ({string.Join(" ", through.OrderByDescending(p => p.Value).Take(3).Select(p => $"{p.Key} {p.Value}"))})";
 			walls[Run.GlobalRound] = (walls.GetValueOrDefault(Run.GlobalRound).times + 1, where);
 			through.Clear();
+			late = "";
 		};
 		GameEvents.RoundStarted += _ => through.Clear();
-		GameEvents.EnemyKilled += (_, _) => { if (!paying) kills++; };
+		GameEvents.EnemyKilled += (_, at) => { if (paying) return; kills++; if (fell.Count < 400) fell.Add(at); else fell[(int)kills % 400] = at; };
 		GameEvents.EnemyLeaked += (def, _) => { leaks++; through[def.Id] = through.GetValueOrDefault(def.Id) + 1; };
 		GameEvents.RoundStarted += _ => { if (!paying) startedAt = Game.Run.Speed > 0 ? Played : 0; };
 		GameEvents.RoundCleared += _ => { if (paying) return; cleared++; roundSeconds += 0.05 * ((Played - startedAt) * Game.Run.Speed + Balance.RoundBreather - roundSeconds); };
+	}
+
+	/// <summary>KEEP=/tmp/name leaves the save of every 50th day in /tmp/name_50 and so on, and FROM=/tmp/name_150 goes on from one: a change to the late game needn't wait for the early one.</summary>
+	static void Keep(string folder)
+	{
+		MetaSystems.SaveNow();
+		Directory.CreateDirectory(folder);
+		foreach (string file in Directory.GetFiles(Folder)) File.Copy(file, Path.Combine(folder, Path.GetFileName(file)), true);
+		File.WriteAllText(folder + ".now", $"{Now.Ticks} {roundSeconds:0.0}");
+	}
+
+	static void Resume(string folder)
+	{
+		Close(save: false);
+		foreach (string file in Directory.GetFiles(folder)) File.Copy(file, Path.Combine(Folder, Path.GetFileName(file)), true);
+		string[] kept = File.ReadAllText(folder + ".now").Split(' ');
+		Now = new DateTime(long.Parse(kept[0]), DateTimeKind.Utc);
+		roundSeconds = double.Parse(kept[1]);
+		Open();
 	}
 
 	static void Report(int day, Stopwatch watch)
@@ -97,7 +131,23 @@ static class YearTest
 		List<GemInstance> on = Game.Inventory.OnBoard.ToList();
 		Console.WriteLine($"  day {day,3}: round {Run.BestRound,4} (plan {Balance.TargetRound(day):0}, {Run.BestRound / Balance.TargetRound(day):0.00}), {on.Count} slots, tier {on.Average(g => g.Def.Tier):0.0}, level {on.Average(g => g.Level):0}, kinds {Game.Inventory.DiscoveredCount}, "
 			+ $"dust {Game.Wallet.Get(CurrencyKind.Dust).PrettyPrint()}, prisms {Game.Wallet.Get(CurrencyKind.Prism).PrettyPrint()}, {roundSeconds:0} s a round, tries {attempts}, leaked {leaks / Math.Max(1, kills + leaks) * 100:0}%, fought {fought / 3600:0.0} h, paid {skipped / 3600:0.0} h; {watch.Elapsed.TotalSeconds:0} s");
+		if (Split) Console.WriteLine("       doublings: " + Sources(on));
 		attempts = 0; kills = leaks = 0;
+	}
+
+	static readonly bool Split = Environment.GetEnvironmentVariable("SPLIT") != null;
+
+	/// <summary>Where the board's power comes from, in doublings, beside the health it's up against. Only what's always on: bonuses that depend on the target are left out.</summary>
+	static string Sources(List<GemInstance> on)
+	{
+		List<string> parts = new() { $"need {Math.Log2((double)Balance.HealthScale(Run.BestRound)):0.0}", $"level {on.Average(g => (g.Level - 1) * Math.Log2(Balance.GemAttackPerLevel)):0.0}", $"tier {on.Average(g => (g.Def.Tier - 1) * Math.Log2(Balance.PowerPerTier)):0.0}" };
+		foreach (Player.Forge forge in Game.Forges.Values.OfType<Player.Forge>())
+		{
+			double all = on.Average(g => forge.GetMods(g).Where(m => m.Operation == MathOperation.Multiply && m.StatType is TowerDefence.Stats.StatType.Attack or TowerDefence.Stats.StatType.AttackSpeed).Sum(m => Math.Log2((double)m.Value)));
+			if (all > 0.05) parts.Add($"{forge.Name} {all:0.0}");
+		}
+		return string.Join(", ", parts) + $"; gold x{(double)Balance.GoldGain:0.#e0}; loops {string.Join(" ", Game.Works.Machines.Select(m => $"{m.Loops:0.#e0}[{m.Fitted?.Id}{(m.Fitted == null ? 0 : Game.Works.Worth(m.Fitted)):0.0}]"))}; "
+			+ string.Join(" ", Enum.GetValues(typeof(CurrencyKind)).Cast<CurrencyKind>().Select(c => $"{c} {Game.Wallet.Get(c).PrettyPrint()}"));
 	}
 
 	/// <summary>One sitting: collect, spend, push until beaten; then let it repeat while the money comes in, and try again.</summary>
@@ -113,9 +163,12 @@ static class YearTest
 			double before = Played;
 			Pass(1);
 			fought += Played - before;
+			Late();
 			if ((shop += Played - before) >= 15) { shop = 0; Stopwatch w = Stopwatch.StartNew(); Rocks(); double r = w.Elapsed.TotalMilliseconds; player.Turn(); if (Trace) Console.WriteLine($"{Played:0} best {Run.BestRound} at {Run.GlobalRound} {Run.Phase} speed {Run.Speed} rocks {r:0} turn {w.Elapsed.TotalMilliseconds - r:0} core {Run.CoreHealth:0}"); }
 			if (Run.Phase == RunPhase.Idle) player.Turn();
 			if (defeats == lost) continue;
+			// The way back up first: ten stages down, then swept to where they were.
+			while (Played < end && (Run.Phase == RunPhase.Defeated || Run.Sweeping || Run.GlobalRound < Run.BestRound - Balance.SweepMargin)) { Pass(1); if (App.Cards.Showing) player.Turn(); }
 			lost = defeats;
 			// Beaten: some minutes of repeats, spending as it comes, then another go. Early on they go straight back in.
 			double wait = Math.Min(end - Played, Run.BestRound < 40 ? 45 : Run.BestRound < 150 ? 120 : Math.Max(240, seconds / 3));
@@ -133,6 +186,9 @@ static class YearTest
 		player.Turn();
 	}
 
+	/// <summary>Where the last few hundred fell in real fights, for the repeats.</summary>
+	static readonly List<Vector3> fell = new();
+	static int fallen;
 	static bool paying, Trace = Environment.GetEnvironmentVariable("TRACE") != null;
 	static double owed;
 	static int next;
@@ -146,8 +202,10 @@ static class YearTest
 		MetaSystems.Tick(seconds);
 		RunLoop run = (RunLoop)Game.Run;
 		if (run.FurthestStage == 0) return;
+		if (Game.Works is Works hall)
+			foreach (MachineId steady in new[] { MachineId.Wheel, MachineId.Bell }) hall.Feed(steady, hall[steady].PerMinute * seconds * run.Speed / 60);
 		(object stage, int round) = (stageField.GetValue(run), run.RoundInStage);
-		int farm = run.FurthestStage - 1;
+		int farm = Math.Min(run.Reach, run.FurthestStage - 1);
 		stageField.SetValue(run, farm);
 		paying = true;
 		for (owed += seconds * run.Speed; owed >= roundSeconds; owed -= roundSeconds)
@@ -156,10 +214,11 @@ static class YearTest
 			roundField.SetValue(run, next);
 			int g = farm * Balance.RoundsPerStage + next;
 			GameEvents.RaiseRoundStarted(g);
-			Game.Wallet.Add(CurrencyKind.Gold, WaveComposer.TotalGold(g) * (1 + Game.NodeValue(ForgeId.Treasury, "gold_gain")));
+			Game.Wallet.Add(CurrencyKind.Gold, WaveComposer.TotalGold(g) * Balance.GoldGain);
 			for (int wave = 0; wave < Balance.WavesPerRound; wave++)
-				foreach (WaveSpawn group in WaveComposer.Compose(g, wave)) for (int i = 0; i < group.Count; i++) GameEvents.RaiseEnemyKilled(group.Enemy, default);
+				foreach (WaveSpawn group in WaveComposer.Compose(g, wave)) for (int i = 0; i < group.Count; i++) GameEvents.RaiseEnemyKilled(group.Enemy, fell.Count == 0 ? default : fell[fallen++ % fell.Count]);
 			GameEvents.RaiseRoundCleared(g);
+			(Game.Works as Works)?.Spin(Game.Inventory.OnBoard.Select(o => o.Def).Distinct().ToList());
 			if (next == Balance.RoundsPerStage - 1) GameEvents.RaiseStageCleared(farm);
 		}
 		paying = false;

@@ -14,7 +14,8 @@ namespace GemTD
 
 	#region Money
 
-	public enum CurrencyKind { Gold, Dust, Prism }
+	/// <summary>The first three are money; the rest are what the machines of the Machine Hall make, and only spent there.</summary>
+	public enum CurrencyKind { Gold, Dust, Prism, Crystal, Mile, Spark, Star }
 
 	public interface IWallet
 	{
@@ -50,7 +51,7 @@ namespace GemTD
 		public Vector2Int Tile => new Vector2Int(X, Y);
 	}
 
-	public enum GrantReason { Starter, Daily, Mulligan, Quest, Achievement, Trophy, Fusion, Other }
+	public enum GrantReason { Starter, Daily, Mulligan, Quest, Achievement, Trophy, Fusion, Other, Woven }
 
 	public interface IInventory
 	{
@@ -132,8 +133,35 @@ namespace GemTD
 		IReadOnlyList<IReadOnlyList<Vector2Int>> Routes { get; }
 		/// <summary>The routes if a rock went here, or null if it's refused.</summary>
 		IReadOnlyList<IReadOnlyList<Vector2Int>> RoutesWithRock(Vector2Int tile);
+		/// <summary>The roads flyers take, one from each source.</summary>
+		IReadOnlyList<IReadOnlyList<Vector3>> SkyRoads => Array.Empty<IReadOnlyList<Vector3>>();
+		/// <summary>How many more gems ought to reach those roads, and moving that many there.</summary>
+		int SkyGap => 0;
+		bool GuardSky() => false;
+		/// <summary>There's a place next door, and no gem in it that shoots.</summary>
+		bool NextDoorEmpty => false;
+		/// <summary>Moves one of the better gems there, and says which. Null if it's best left alone.</summary>
+		GemInstance MindNextDoor() => null;
+		/// <summary>The stone or the honeypot on this tile.</summary>
+		Spot? SpotAt(Vector2Int tile) => null;
 
 		event Action Changed;
+	}
+
+	/// <summary>The small places next door: see PlaceTable.</summary>
+	public interface IPlaces
+	{
+		/// <summary>The one beside the map now, or null.</summary>
+		PlaceDef Here { get; }
+		int Level(PlaceDef place);
+		/// <summary>Fallen there since its last level, and how many the next one takes.</summary>
+		double Fallen(PlaceDef place);
+		double NextAt(PlaceDef place);
+		double Progress(PlaceDef place, PlaceGoal goal);
+		bool IsDone(PlaceDef place, PlaceGoal goal);
+		event Action Changed;
+		event Action<PlaceDef> Levelled;
+		event Action<PlaceDef, PlaceGoal, Reward> GoalDone;
 	}
 
 	public enum RunPhase { Idle, Fighting, Between, Defeated }
@@ -143,12 +171,20 @@ namespace GemTD
 		/// <summary>0-based global round being fought.</summary>
 		int GlobalRound { get; }
 		int World { get; }
+		/// <summary>How often all the biomes have been gone through before: 0 the first time.</summary>
+		int Lap => GlobalRound / Balance.RoundsPerLap;
+		/// <summary>The last stage that can be jumped to: the furthest since the last defeat.</summary>
+		int Reach => BestRound / Balance.RoundsPerStage;
+		/// <summary>Passing over rounds long outgrown, on the way back up after a defeat.</summary>
+		bool Sweeping => false;
 		ZoneDef Zone { get; }
 		int StageInZone { get; }
 		int RoundInStage { get; }
 		int WaveInRound { get; }
 		/// <summary>Furthest round ever cleared, plus one: the pacing number everything is balanced on.</summary>
 		int BestRound { get; }
+		/// <summary>What the map's size and landmarks go by.</summary>
+		int GrownTo => BestRound;
 		RunPhase Phase { get; }
 		int EnemiesLeft { get; }
 
@@ -186,7 +222,7 @@ namespace GemTD
 
 	#region Forges
 
-	public enum ForgeId { Foundry, Attunement, Architect, GemCutter, Treasury, Runeforge, Research, Sanctum }
+	public enum ForgeId { Foundry, Attunement, Architect, GemCutter, Treasury, Runeforge, Research, Sanctum, Works }
 
 	/// <summary>One upgradable line in a forge.</summary>
 	public class ForgeNode
@@ -306,6 +342,20 @@ namespace GemTD
 		TimeSpan TimeLeft(ResearchProject project);
 	}
 
+	/// <summary>The machine hall: see Works.</summary>
+	public interface IWorks : IForge
+	{
+		IReadOnlyList<Machine> Machines { get; }
+		/// <summary>Real time with the game open, in minutes.</summary>
+		void Minutes(double minutes);
+		/// <summary>Time away, in minutes of play it's worth and in all.</summary>
+		void Away(double paidMinutes, double allMinutes);
+		/// <summary>Puts one of a machine's three parts in, in place of any other.</summary>
+		bool Fit(Fitting fitting);
+		/// <summary>How many times over a part makes its machine work as things are; NaN if that can't be said yet.</summary>
+		double Worth(Fitting fitting);
+	}
+
 	#endregion Forges
 
 	#region Meta
@@ -365,12 +415,41 @@ namespace GemTD
 		event Action Changed;
 	}
 
+	/// <summary>Gems in storage sent off for hours of real time: see Errands.</summary>
+	public interface IErrands
+	{
+		bool IsOpen { get; }
+		/// <summary>How many can be out at once.</summary>
+		int Slots { get; }
+		/// <summary>Errands ever finished, and what that has made all of them worth.</summary>
+		int Done { get; }
+		double Skill { get; }
+		IReadOnlyList<Errand> Offers { get; }
+		IReadOnlyList<Errand> Away { get; }
+		bool IsAway(GemInstance gem);
+		bool IsBack(Errand errand);
+		TimeSpan TimeLeft(Errand errand);
+		IReadOnlyList<GemInstance> PartyOf(Errand errand);
+		/// <summary>What one gem adds to an errand's pay.</summary>
+		double Share(Errand errand, GemInstance gem);
+		Reward Pay(Errand errand, IEnumerable<GemInstance> party);
+		IEnumerable<GemInstance> Free { get; }
+		List<GemInstance> Best(Errand errand);
+		bool Send(Errand errand, IReadOnlyList<GemInstance> party);
+		bool Recall(Errand errand);
+		Reward Collect(Errand errand);
+		event Action Changed;
+		event Action<Errand> CameBack;
+	}
+
 	public class OfflineReport
 	{
 		public TimeSpan Away;
 		public TimeSpan Counted;
 		public ddouble Gold;
 		public ddouble Dust;
+		/// <summary>Minutes of play the time away is worth, which is what the machines go on for.</summary>
+		public double Minutes;
 	}
 
 	public interface IOffline
@@ -432,10 +511,13 @@ namespace GemTD
 		public static IRuneforge Runeforge;
 		public static IGemCutter GemCutter;
 		public static IResearchLab Research;
+		public static IWorks Works;
+		public static IPlaces Places;
 		public static IQuests Quests;
 		public static IAchievements Achievements;
 		public static IDailyGem Daily;
 		public static IOffline Offline;
+		public static IErrands Errands;
 		public static ICompendium Compendium;
 		public static ISaveSystem Save;
 		public static IAudio Audio;
@@ -458,9 +540,10 @@ namespace GemTD
 		public static void Reset()
 		{
 			Wallet = null; Inventory = null; Levels = null; Fusion = null; Board = null; Run = null; Mulligan = null;
-			Forges.Clear(); Runeforge = null; GemCutter = null; Research = null; Quests = null; Achievements = null; Daily = null;
-			Offline = null; Compendium = null; Save = null; Audio = null; Expedition = null;
+			Forges.Clear(); Runeforge = null; GemCutter = null; Research = null; Works = null; Places = null; Quests = null; Achievements = null; Daily = null;
+			Offline = null; Errands = null; Compendium = null; Save = null; Audio = null; Expedition = null;
 			EnemyField.Reset();
+			Underfoot.Clear();
 			GameEvents.Clear();
 		}
 	}
@@ -470,6 +553,8 @@ namespace GemTD
 	{
 		public static event Action<int> RoundStarted, RoundCleared, StageCleared, ZoneCleared;
 		public static event Action<EnemyDef, Vector3> EnemyKilled, EnemyLeaked;
+		/// <summary>Somebody came through the gate from the place next door.</summary>
+		public static event Action<EnemyDef> GatePassed;
 		/// <summary>An enemy is up to something: who, what (see EnemySignals), where, and for how many seconds. For warnings, sounds and the boss bar.</summary>
 		public static event Action<EnemyDef, string, Vector3, float> EnemySignal;
 		public static event Action<GemInstance, GrantReason> GemGained;
@@ -477,6 +562,7 @@ namespace GemTD
 		public static event Action<string> GemDiscovered;
 		public static event Action<IForge, ForgeNode> ForgeBought;
 		public static event Action<Rune> RuneCrafted;
+		public static event Action<Fitting> MachineFitted;
 		public static event Action<Vector2Int> RockPlaced;
 		/// <summary>An attack with nothing in flight reached from here to there, both on the ground: a beam, or one jump of a chain. For drawing and sound; HitLanded says who was hurt.</summary>
 		public static event Action<ElementType, Vector3, Vector3> LineFired;
@@ -500,6 +586,7 @@ namespace GemTD
 		public static void RaiseZoneCleared(int globalZone) => ZoneCleared?.Invoke(globalZone);
 		public static void RaiseEnemyKilled(EnemyDef def, Vector3 at) => EnemyKilled?.Invoke(def, at);
 		public static void RaiseEnemyLeaked(EnemyDef def, Vector3 at) => EnemyLeaked?.Invoke(def, at);
+		public static void RaiseGatePassed(EnemyDef def) => GatePassed?.Invoke(def);
 		public static void RaiseEnemySignal(EnemyDef def, string signal, Vector3 at, float seconds) => EnemySignal?.Invoke(def, signal, at, seconds);
 		public static void RaiseGemGained(GemInstance gem, GrantReason reason) => GemGained?.Invoke(gem, reason);
 		public static void RaiseGemFused(GemInstance gem) => GemFused?.Invoke(gem);
@@ -509,6 +596,7 @@ namespace GemTD
 		public static void RaiseGemDiscovered(string defId) => GemDiscovered?.Invoke(defId);
 		public static void RaiseForgeBought(IForge forge, ForgeNode node) => ForgeBought?.Invoke(forge, node);
 		public static void RaiseRuneCrafted(Rune rune) => RuneCrafted?.Invoke(rune);
+		public static void RaiseMachineFitted(Fitting fitting) => MachineFitted?.Invoke(fitting);
 		public static void RaiseRockPlaced(Vector2Int tile) => RockPlaced?.Invoke(tile);
 		public static void RaiseFrozenChanged(bool frozen) => FrozenChanged?.Invoke(frozen);
 		public static void RaiseDefeated() => Defeated?.Invoke();
@@ -531,11 +619,13 @@ namespace GemTD
 			RoundStarted = RoundCleared = StageCleared = ZoneCleared = null;
 			EnemyKilled = EnemyLeaked = null;
 			EnemySignal = null;
+			GatePassed = null;
 			GemGained = null;
 			GemFused = GemLevelled = GemPlaced = GemScrapped = null;
 			GemDiscovered = null;
 			ForgeBought = null;
 			RuneCrafted = null;
+			MachineFitted = null;
 			RockPlaced = null;
 			LineFired = null;
 			AreaStruck = null;

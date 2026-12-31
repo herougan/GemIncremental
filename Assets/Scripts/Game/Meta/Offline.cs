@@ -76,6 +76,7 @@ namespace GemTD
 			report.Away += away;
 			report.Counted += counted;
 			report.Gold += gold;
+			report.Minutes += counted.TotalMinutes * Efficiency;
 			report.Dust += Balance.DustPerRound(Rewards.BestRound) * (ddouble)(Balance.OfflineDustShare / Balance.RoundMinutes) * minutes;
 			Pending = report;
 		}
@@ -103,6 +104,7 @@ namespace GemTD
 			Pending = null;
 			Game.Wallet.Add(CurrencyKind.Gold, report.Gold);
 			Game.Wallet.Add(CurrencyKind.Dust, report.Dust);
+			Game.Works?.Away(report.Minutes, report.Counted.TotalMinutes);
 			tally.Add("offline");
 			(Game.Save as SaveSystem)?.Request();
 		}
@@ -119,7 +121,7 @@ namespace GemTD
 			{
 				map["pending"] = new JsonMap
 				{
-					["away"] = Pending.Away.TotalMinutes, ["counted"] = Pending.Counted.TotalMinutes, ["gold"] = Pending.Gold, ["dust"] = Pending.Dust,
+					["away"] = Pending.Away.TotalMinutes, ["counted"] = Pending.Counted.TotalMinutes, ["gold"] = Pending.Gold, ["dust"] = Pending.Dust, ["minutes"] = Pending.Minutes,
 				};
 			}
 			return Json.Write(map);
@@ -137,7 +139,7 @@ namespace GemTD
 			Pending = null;
 			if (!map.ContainsKey("pending")) return;
 			JsonMap pending = map.Map("pending");
-			Pending = new OfflineReport { Away = Minutes(pending, "away"), Counted = Minutes(pending, "counted"), Gold = pending.Big("gold"), Dust = pending.Big("dust") };
+			Pending = new OfflineReport { Away = Minutes(pending, "away"), Counted = Minutes(pending, "counted"), Gold = pending.Big("gold"), Dust = pending.Big("dust"), Minutes = pending.Number("minutes") };
 		}
 
 		static TimeSpan Minutes(JsonMap map, string key) => TimeSpan.FromMinutes(Math.Max(0, Math.Min(1e7, map.Number(key))));

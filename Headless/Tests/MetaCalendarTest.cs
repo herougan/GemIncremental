@@ -28,7 +28,7 @@ static class MetaCalendarTest
 	static void FourHundredDays()
 	{
 		Pretend p = new Pretend("year").Boot();
-		int fresh = 0, lastFresh = 0, longest = 0, early = 0, trophies = 0, tooHigh = 0, birthstones = 0;
+		int fresh = 0, lastFresh = 0, longest = 0, early = 0, trophies = 0, tooHigh = 0, birthstones = 0, complete = -1;
 		double sevenths = 0;
 		HashSet<string> stones = new(DailyTable.Birthstones.SelectMany(s => s));
 		List<int> freshByQuarter = new() { 0, 0, 0, 0 };
@@ -52,6 +52,12 @@ static class MetaCalendarTest
 				longest = Math.Max(longest, day - lastFresh);
 				lastFresh = day;
 			}
+			// The last one or none left: waiting for that is what a collection is.
+			if (GemLibrary.All.Count(d => d.Source != GemSource.Trophy && !p.Found.Contains(d.Id)) <= 1)
+			{
+				lastFresh = day;
+				if (complete < 0) complete = day;
+			}
 			if (gem.Def.Source == GemSource.Trophy) trophies++;
 			if (gem.Def.Tier > Balance.GiftTier(p.Best) + 1) tooHigh++;
 			if (promised.Contains("birthstone")) { birthstones++; if (!stones.Contains(gem.DefId)) tooHigh++; }
@@ -65,7 +71,7 @@ static class MetaCalendarTest
 		t.That("400 days, 400 gems, never two and never none", Dailies(p) == 400 && early == 0, $"{Dailies(p)} {early}");
 		t.That("the streak counts them all", Game.Daily.Streak == 400, Game.Daily.Streak);
 		t.That("no trophies, nothing out of reach", trophies == 0 && tooHigh == 0, $"{trophies} {tooHigh}");
-		t.That("new types right through the year", freshByQuarter.All(n => n >= 2) && longest <= 30, $"{string.Join(" ", freshByQuarter)}, longest wait {longest}");
+		t.That("new types right through the year", freshByQuarter.All(n => n >= 2) && longest <= 30 && (complete < 0 || complete >= 300), $"{string.Join(" ", freshByQuarter)}, longest wait {longest}, all but one found on day {complete}");
 		t.That("a birthstone nearly every month", birthstones >= 9, birthstones);
 		t.That("a moon every 28 days, worth more than twice a seventh day", moons.Count == 14 && moons.Values.All(m => m >= 3), string.Join(" ", moons.Values));
 		Console.WriteLine($"  {fresh} of 400 were new types ({string.Join("/", freshByQuarter)} a quarter), {birthstones} birthstones, {sevenths} Prisms from seventh days");

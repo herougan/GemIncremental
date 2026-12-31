@@ -106,7 +106,7 @@ namespace GemTD.UI
 		{
 			if (Game.Offline?.Pending != null) Add("offline", Offline);
 			// On the very first day the guide leads to the daily gem; a card before the first round would be in the way.
-			if (Game.Daily != null && Game.Daily.IsReady && (Game.Run == null || Game.Run.BestRound > Balance.RoundsPerStage)) Add("daily", Daily);
+			if (Game.Daily != null && Game.Daily.IsReady && (Game.Run == null || Game.Run.BestRound > Balance.RoundsPerStage / 2)) Add("daily", Daily);
 		}
 
 		/// <summary>Looked at every second: on a phone the game is mostly put aside for the night, not closed, and then nothing opens again.</summary>
@@ -123,6 +123,7 @@ namespace GemTD.UI
 			string text = report.Counted < report.Away ? $"{Fmt.Time(report.Counted)} counted of the {Fmt.Time(report.Away)} you were gone. The Treasury raises that." : $"You were gone for {Fmt.Time(report.Away)}.";
 			VisualElement felt = Ui.Box("card__felt", Ui.Box("line line--center", Ui.Icon("gold", "icon--xl"), Ui.Text(Fmt.Num(report.Gold), "card__big ml8")));
 			if (report.Dust > 0) felt.Add(Ui.Box("line line--center mt8", Ui.Icon("dust", "icon--lg"), Ui.Text(Fmt.Num(report.Dust), "h2 ml8")));
+			if (Game.Works?.Machines.Any(m => m.IsOpen) == true) felt.Add(Ui.Box("line line--center mt8", Ui.Icon("forge_works"), Ui.Text("Your machines kept turning", "ml8")));
 			return Under("offline", Card("While you were away", text, felt, Ui.Btn("Collect", "btn--go btn--wide", () =>
 			{
 				Game.Offline?.Collect();
@@ -202,7 +203,7 @@ namespace GemTD.UI
 					GemDef def = mulligan.Choices[i];
 					row.Add(Ui.Tap("pick", () => Choose(index), Glyph(def, "pick__gem"), Ui.Text(def.Name, "pick__name"), Ui.Text($"{Look.Elements(def)}, tier {def.Tier}{(Game.Expedition == null ? "" : ", level " + Game.Expedition.FoundLevel)}", "pick__sub"), Ui.Text(def.Blurb, "pick__sub pick__blurb"), Ui.Text(Use(def), "pick__sub strong mt4")));
 				}
-				more.Say(mulligan.PendingPicks > 1 ? $"{mulligan.PendingPicks} picks waiting" : Game.Expedition != null ? "One to keep for this run" : "For clearing a stage");
+				more.Say(mulligan.PendingPicks > 1 ? $"{mulligan.PendingPicks} picks waiting" : Game.Expedition != null ? "One to keep for this run" : "For coming this far");
 				reroll.text = mulligan.RerollsLeft > 0 ? $"Reroll, {mulligan.RerollsLeft} left" : "No rerolls left";
 				reroll.EnableInClassList("btn--off", mulligan.RerollsLeft <= 0);
 				Choose(-1);
@@ -214,7 +215,7 @@ namespace GemTD.UI
 			});
 			take = Ui.Btn("", "btn--wide", () =>
 			{
-				if (chosen < 0) { ui.Refuse("Tap one of the gems first"); return; }
+				if (chosen < 0) { ui.Refuse($"{ui.Press} one of the gems first"); return; }
 				int left = mulligan.PendingPicks;
 				GemInstance gem = mulligan.Pick(chosen);
 				if (gem != null) ui.Toast("gem", $"{gem.Def.Name} is in storage");
@@ -222,6 +223,7 @@ namespace GemTD.UI
 				else Close();
 			});
 			VisualElement card = Card("Pick a gem", null, more, row, Ui.Box("actions", reroll, Ui.Box("push"), Game.Expedition is Expedition run ? Ui.Btn($"Take {ExpeditionPicks.SkipDust} dust", "btn--quiet", () => { if (run.Picks.Skip()) Deal(); }) : Ui.Btn("Decide later", "btn--quiet", Close), take));
+			card.AddToClassList("card--pick");
 			Deal();
 			return card;
 		}
@@ -281,8 +283,16 @@ namespace GemTD.UI
 					Game.Run.StartRun();
 					ui.Mark(Dirty.Run);
 				});
-				return Under("defeat", Card("The Core broke", "You keep every gem, coin and upgrade. The stage starts again from its first round.", felt, Ui.Box("line", farm, again)));
+				return Under("defeat", Card("The Core broke", "You keep every gem, coin and upgrade. You fall back ten stages, and sweep through what you've outgrown.", felt, Ui.Box("line", farm, again)));
 			});
+		}
+
+		/// <summary>The round that broke the Core had flyers in it, and hardly a gem can shoot at them.</summary>
+		static bool FlyersGotBy()
+		{
+			if (Game.Board == null || Game.Run == null || Game.Board.SkyGap == 0) return false;
+			for (int wave = 0; wave < Balance.WavesPerRound; wave++) if (WaveComposer.Compose(Game.Run.GlobalRound, wave).Any(group => group.Enemy.Flying)) return true;
+			return false;
 		}
 
 		/// <summary>Things the player could do right now that would make them stronger, best first. Losing should always point somewhere.</summary>
@@ -291,6 +301,12 @@ namespace GemTD.UI
 			VisualElement To(string icon, string text, Func<Sheet> sheet) => Ui.Row(Ui.Block(icon), text, null, Ui.Icon("arrow_right"), () => { Close(); ui.Open(sheet()); }, "mt8");
 			int open = Game.Inventory == null ? 0 : Math.Min(Game.Inventory.BoardSlots - Game.Inventory.OnBoard.Count(), Game.Inventory.Stored.Count());
 			if (open > 0) yield return To("slot", $"{Fmt.Count(open, "slot is", "slots are")} empty", () => new GemsSheet());
+			if (FlyersGotBy()) yield return Ui.Row(Ui.Block("range"), "Too few gems reach the flyers", "Tap to move some under their road", Ui.Icon("arrow_right"), () =>
+			{
+				bool moved = ui.CoverSky();
+				Close();
+				if (moved) Defeated();
+			}, "mt8");
 			int picks = Game.Mulligan?.PendingPicks ?? 0;
 			if (picks > 0) yield return Ui.Row(Ui.Block("gem"), "A free gem is waiting", null, Ui.Icon("arrow_right"), () => { Close(); Pick(); }, "mt8");
 			int fusions = Game.Fusion?.Available().Count ?? 0;
@@ -299,7 +315,7 @@ namespace GemTD.UI
 			int levels = best == null ? 0 : Game.Levels.Affordable(best);
 			if (levels > 0) yield return To("level", $"{best.Def.Name} can gain {Fmt.Count(levels, "level", "levels")}", () => new GemSheet(best));
 			int forges = Game.Forges.Values.Count(ForgesSheet.HasWork);
-			if (forges > 0) yield return To("forge", $"{Fmt.Count(forges, "forge has", "forges have")} an upgrade in reach", () => new ForgesSheet());
+			if (forges > 0) yield return To("forge", $"{Fmt.Count(forges, "forge has", "forges have")} an upgrade in reach", ForgesSheet.Start);
 		}
 
 		#region Expedition

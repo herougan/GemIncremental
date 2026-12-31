@@ -10,13 +10,15 @@ static class UiScreensTest
 	static void T(string name, bool ok, string more = "") { if (!ok || more == "say") Console.WriteLine($"{(ok ? "PASS" : "FAIL")} {name} {(ok ? "" : more)}"); if (!ok) bad++; }
 
 	static readonly (string name, int w, int h, float dpi)[] Shapes = { ("phone", 1170, 2532, 460), ("landscape", 2532, 1170, 460), ("desktop", 1920, 1080, 96) };
+	/// <summary>More screens the computer's layout must fit, or fold up for: photographed on a few pages only.</summary>
+	static readonly (string name, int w, int h, float dpi)[] Others = { ("laptop", 1366, 768, 112), ("small", 1280, 720, 96), ("old", 1024, 768, 96), ("ultrawide", 3440, 1440, 110), ("deck", 1280, 800, 215), ("tablet", 2360, 1640, 264), ("upright", 1640, 2360, 264) };
 	static readonly Dictionary<string, Action> Screens = new()
 	{
 		["hud"] = () => { }, ["gems"] = () => Ui.Open(new GemsSheet()), ["gem"] = () => Ui.Open(new GemSheet(Game.Inventory?.All.FirstOrDefault() ?? new GemInstance { DefId = "opal" })), ["gem_stored"] = () => Ui.Open(new GemSheet(Game.Inventory?.All.LastOrDefault() ?? new GemInstance { DefId = "ruby" })),
 		["fuse"] = () => Ui.Open(new FuseSheet()), ["fuse_away"] = () => { Ui.Open(new FuseSheet()); Tap("One away"); }, ["fuse_tree"] = () => Ui.Open(new FuseSheet(GemLibrary.Get("frostfire"))),
-		["forges"] = () => Ui.Open(new ForgesSheet()), ["foundry"] = () => Ui.Open(ForgesSheet.For(ForgeId.Foundry)), ["attunement"] = () => Ui.Open(ForgesSheet.For(ForgeId.Attunement)), ["architect"] = () => Ui.Open(ForgesSheet.For(ForgeId.Architect)), ["cutter"] = () => Ui.Open(ForgesSheet.For(ForgeId.GemCutter)), ["treasury"] = () => Ui.Open(ForgesSheet.For(ForgeId.Treasury)), ["runeforge"] = () => Ui.Open(ForgesSheet.For(ForgeId.Runeforge)), ["rune_upgrades"] = () => { Ui.Open(ForgesSheet.For(ForgeId.Runeforge)); Tap("Upgrades"); }, ["rune_open"] = () => { if (Game.Runeforge != null) Ui.Open(new RuneforgeSheet(null, Game.Runeforge.Runes.FirstOrDefault())); }, ["rune_gem"] = () => { if (Game.Runeforge != null) Ui.Open(new RuneforgeSheet(Game.Inventory?.All[0], Game.Runeforge.Runes.LastOrDefault())); }, ["rune_wearer"] = () => { if (Game.Runeforge != null) Ui.Open(new RuneWearerSheet(Game.Runeforge.Runes.Last())); }, ["research"] = () => Ui.Open(ForgesSheet.For(ForgeId.Research)), ["sanctum"] = () => Ui.Open(ForgesSheet.For(ForgeId.Sanctum)),
-		["goals"] = () => Ui.Open(new GoalsSheet()), ["goals_week"] = () => Ui.Open(new GoalsSheet(1)), ["achievements"] = () => Ui.Open(new GoalsSheet(2)),
-		["menu"] = () => Ui.Open(new MenuSheet()), ["travel"] = () => Ui.Open(new TravelSheet()), ["collection"] = () => Ui.Open(new CollectionSheet()), ["bestiary"] = () => Ui.Open(new BestiarySheet()), ["settings"] = () => Ui.Open(new SettingsSheet()),
+		["forges"] = () => Ui.Open(new ForgesSheet()), ["foundry"] = () => Ui.Open(ForgesSheet.For(ForgeId.Foundry)), ["attunement"] = () => Ui.Open(ForgesSheet.For(ForgeId.Attunement)), ["architect"] = () => Ui.Open(ForgesSheet.For(ForgeId.Architect)), ["cutter"] = () => Ui.Open(ForgesSheet.For(ForgeId.GemCutter)), ["treasury"] = () => Ui.Open(ForgesSheet.For(ForgeId.Treasury)), ["runeforge"] = () => Ui.Open(ForgesSheet.For(ForgeId.Runeforge)), ["rune_upgrades"] = () => { Ui.Open(ForgesSheet.For(ForgeId.Runeforge)); Tap("Upgrades"); }, ["rune_open"] = () => { if (Game.Runeforge != null) Ui.Open(new RuneforgeSheet(null, Game.Runeforge.Runes.FirstOrDefault())); }, ["rune_gem"] = () => { if (Game.Runeforge != null) Ui.Open(new RuneforgeSheet(Game.Inventory?.All[0], Game.Runeforge.Runes.LastOrDefault())); }, ["rune_wearer"] = () => { if (Game.Runeforge != null) Ui.Open(new RuneWearerSheet(Game.Runeforge.Runes.Last())); }, ["research"] = () => Ui.Open(ForgesSheet.For(ForgeId.Research)), ["sanctum"] = () => Ui.Open(ForgesSheet.For(ForgeId.Sanctum)), ["works"] = () => Ui.Open(ForgesSheet.For(ForgeId.Works)),
+		["goals"] = () => Ui.Open(new GoalsSheet()), ["goals_week"] = () => Ui.Open(new GoalsSheet(1)), ["achievements"] = () => Ui.Open(new GoalsSheet(2)), ["errands"] = () => { Fake.Run.BestRound = 320; if (Game.Errands?.Offers.FirstOrDefault() is Errand first) Game.Errands.Send(first, Game.Errands.Best(first)); Ui.Open(new GoalsSheet(3)); },
+		["menu"] = () => Ui.Open(new MenuSheet()), ["travel"] = () => Ui.Open(new TravelSheet()), ["places"] = () => Ui.Open(new PlacesSheet()), ["collection"] = () => Ui.Open(new CollectionSheet()), ["bestiary"] = () => Ui.Open(new BestiarySheet()), ["settings"] = () => Ui.Open(new SettingsSheet()),
 		["card_offline"] = () => Ui.Cards.Welcome(), ["card_daily"] = () => Ui.Cards.ShowDaily(), ["card_pick"] = () => Ui.Cards.Pick(), ["card_zone"] = () => Ui.Cards.ZoneCleared(2), ["card_defeat"] = () => { if (Fake.Run != null && Game.Run != null) Fake.Run.Break(); else Ui.Cards.Defeated(); }, ["card_wipe"] = () => Ui.Cards.Wipe(), ["card_import"] = () => Ui.Cards.Import(),
 	};
 
@@ -50,7 +52,7 @@ static class UiScreensTest
 	{
 		("everything there", () => { }), ("no wallet", () => Game.Wallet = null), ("no inventory", () => Game.Inventory = null), ("no levels", () => Game.Levels = null), ("no fusion", () => Game.Fusion = null), ("no board", () => Game.Board = null), ("no run", () => Game.Run = null),
 		("no mulligan", () => Game.Mulligan = null), ("no forges", () => { Game.Forges.Clear(); Game.Runeforge = null; Game.Research = null; Game.GemCutter = null; }), ("no special forges", () => { Game.Runeforge = null; Game.Research = null; Game.GemCutter = null; }), ("no quests", () => Game.Quests = null), ("no achievements", () => Game.Achievements = null),
-		("no daily", () => Game.Daily = null), ("no offline", () => Game.Offline = null), ("no compendium", () => Game.Compendium = null), ("no save", () => Game.Save = null), ("no audio", () => Game.Audio = null), ("no camera", () => Camera.main = null), ("nothing at all", () => { GameEvents.Clear(); Game.Reset(); }),
+		("no daily", () => Game.Daily = null), ("no offline", () => Game.Offline = null), ("no compendium", () => Game.Compendium = null), ("no save", () => Game.Save = null), ("no places", () => Game.Places = null), ("no audio", () => Game.Audio = null), ("no camera", () => Camera.main = null), ("nothing at all", () => { GameEvents.Clear(); Game.Reset(); }),
 	};
 
 	static int Main(string[] args)
@@ -114,8 +116,10 @@ static class UiScreensTest
 
 	static int Dump(string folder)
 	{
+		(string Id, double Share)[] work = { ("opal", 5.2e9), ("garnet", 3.9e9), ("moonstone", 2.1e9), ("citrine", 1.6e9), ("malachite", 0.7e9) };
+		Side.Dealt = () => work.Select(w => (Game.Inventory?.All.FirstOrDefault(g => g.DefId == w.Id), (Util.Maths.ddouble)w.Share));
 		Directory.CreateDirectory(folder);
-		GemTD.UI.UiAssets.Loader = path => path.StartsWith("Icons/UI/") ? new Texture2D { name = path } : null; // gems stay drawn, as they are until their pictures exist
+		GemTD.UI.UiAssets.Loader = path => path.StartsWith("Icons/") && File.Exists($"../Assets/Resources/{path}.png") ? new Texture2D { name = path } : null;
 		// Second time round, the browser's own layout of the first pictures is here: what's placed by measuring gets measured.
 		void Write(string name)
 		{
@@ -128,15 +132,24 @@ static class UiScreensTest
 				Console.WriteLine($"{name}: field shows in {GameUi.FieldViewport.x:0.00} {GameUi.FieldViewport.y:0.00} {GameUi.FieldViewport.width:0.00} x {GameUi.FieldViewport.height:0.00}");
 			}
 			File.WriteAllText(Path.Combine(folder, name + ".html"), UiSim.Html(Ui.App));
+			File.WriteAllText(Path.Combine(folder, name + ".size"), FormattableString.Invariant($"{Ui.Units.x} {Ui.Units.y}"));
 		}
 		void Quiet() { Fake.Offline.Pending = null; Fake.Daily.IsReady = false; }
 		foreach (var shape in Shapes)
 		{
 			foreach (var (name, open) in Screens)
 			{
-				if (shape.name != "phone" && !new[] { "hud", "gem", "fuse", "foundry", "goals", "card_pick", "cutter", "card_daily", "card_defeat", "card_zone", "card_offline", "card_wipe", "menu", "forges" }.Contains(name)) continue;
+				if (shape.name == "landscape" && !new[] { "hud", "gem", "fuse", "foundry", "goals", "card_pick", "cutter", "card_daily", "card_defeat", "card_zone", "card_offline", "card_wipe", "menu", "forges" }.Contains(name)) continue;
 				Boot(shape, () => { open(); Give(); }, false, name.StartsWith("card_") ? null : Quiet);
-				UiSim.Pass(Ui.App, 400); Write($"{shape.name}_{name}");
+				UiSim.Pass(Ui.App, shape.name == "desktop" && !name.StartsWith("card_") ? 1200 : 400); Write($"{shape.name}_{name}");
+			}
+		}
+		foreach (var shape in Others)
+		{
+			foreach (string name in new[] { "hud", "gem", "collection", "card_pick" })
+			{
+				Boot(shape, () => { Screens[name](); Give(); }, false, name.StartsWith("card_") ? null : Quiet);
+				UiSim.Pass(Ui.App, 1200); Write($"{shape.name}_{name}");
 			}
 		}
 		Boot(Shapes[0], Give, true, Quiet); UiSim.Pass(Ui.App, 400); Write("phone_day_one");

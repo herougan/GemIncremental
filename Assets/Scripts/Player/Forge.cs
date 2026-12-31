@@ -11,9 +11,9 @@ using Util.Maths;
 namespace Player
 {
 	/// <summary>
-	/// What all eight upgrade systems share: a table of NodeRows, buying levels, and turning what's been
+	/// What all nine upgrade systems share: a table of NodeRows, buying levels, and turning what's been
 	/// bought into bonuses. A forge is mostly its table; only what a table can't say (runes, real time,
-	/// one line per gem type) is code in the subclass. Foundry sits beside this file; the other seven are in
+	/// one line per gem type) is code in the subclass. Foundry sits beside this file; the others are in
 	/// Game/Forges, and ForgeSet holds one of each.
 	///
 	/// A bonus reaches a gem by one of two roads, and a row takes only one of them (see NodeRow):

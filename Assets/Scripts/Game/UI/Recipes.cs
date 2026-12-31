@@ -12,7 +12,7 @@ namespace GemTD.UI
 		{
 			Dictionary<string, int> owned = new();
 			if (Game.Inventory == null) return owned;
-			foreach (GemInstance gem in Game.Inventory.All) if (!gem.Locked) owned[gem.DefId] = owned.TryGetValue(gem.DefId, out int n) ? n + 1 : 1;
+			foreach (GemInstance gem in Game.Inventory.All) if (!gem.Locked && Game.Errands?.IsAway(gem) != true) owned[gem.DefId] = owned.TryGetValue(gem.DefId, out int n) ? n + 1 : 1;
 			return owned;
 		}
 

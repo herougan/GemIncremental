@@ -60,31 +60,31 @@ namespace GemTD
 		{
 			new NodeRow
 			{
-				Id = "lineage", Name = "Lineage", Description = "A gem inherits part of the best mastery among the gems it's fused from.", Currency = CurrencyKind.Dust, UnlockRound = 80, MaxLevel = 10,
+				Id = "lineage", Name = "Lineage", Description = "A gem inherits part of the best mastery among the gems it's fused from.", Currency = CurrencyKind.Dust, UnlockRound = 81, MaxLevel = 10,
 				Text = "{0} of an ingredient's mastery",
 				Price = Price.Elites(12, 1.7), Curve = Curve.Linear(0.05),
 			},
 			new NodeRow
 			{
-				Id = "twin_cut", Name = "Twin Cut", Description = "Copies of the same gem on the board strengthen each other.", Currency = CurrencyKind.Dust, UnlockRound = 365, MaxLevel = 40,
+				Id = "twin_cut", Name = "Twin Cut", Description = "Copies of the same gem on the board strengthen each other.", Currency = CurrencyKind.Dust, UnlockRound = 760, MaxLevel = 40,
 				Text = "+{0} attack for each other copy", Stat = StatType.Attack, Per = Share.PerTwin,
 				Price = Price.Elites(25, 1.2), Curve = Curve.Linear(0.01),
 			},
 			new NodeRow
 			{
-				Id = "fine_tools", Name = "Fine Tools", Description = "Mastery costs less.", Currency = CurrencyKind.Dust, UnlockRound = 665, MaxLevel = 25,
+				Id = "fine_tools", Name = "Fine Tools", Description = "Mastery costs less.", Currency = CurrencyKind.Dust, UnlockRound = 2165, MaxLevel = 25,
 				Text = "-{0} mastery cost",
 				Price = Price.Elites(40, 1.3), Curve = Curve.Linear(0.02),
 			},
 			new NodeRow
 			{
-				Id = "grand_cut", Name = "Grand Cut", Description = "Gems whose type has all three marks hit harder.", Currency = CurrencyKind.Dust, UnlockRound = 935,
+				Id = "grand_cut", Name = "Grand Cut", Description = "Gems whose type has all three marks hit harder.", Currency = CurrencyKind.Dust, UnlockRound = 3765,
 				Text = "+{0} attack for fully marked gems", Stat = StatType.Attack, Per = gem => Game.GemCutter?.Rank(gem.DefId) >= MarkLevels.Length ? 1 : 0,
 				Price = Price.Elites(60, 1.18), Curve = Curve.Linear(0.05, 10, 0.25),
 			},
 			new NodeRow
 			{
-				Id = "signature", Name = "Signature", Description = "Every mark a gem's type has earned makes it hit harder.", Currency = CurrencyKind.Dust, UnlockRound = 975,
+				Id = "signature", Name = "Signature", Description = "Every mark a gem's type has earned makes it hit harder.", Currency = CurrencyKind.Dust, UnlockRound = 3945,
 				Text = "+{0} attack for each mark", Stat = StatType.Attack, Per = gem => Game.GemCutter?.Rank(gem.DefId) ?? 0,
 				Price = Price.Elites(60, 1.18), Curve = Curve.Linear(0.03, 10, 0.1),
 			},

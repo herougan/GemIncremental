@@ -14,7 +14,7 @@ HORIZONTAL = {'left': 'flex-start', 'center': 'center', 'right': 'flex-end'}
 def data(path):
     folder, leaf = os.path.split(os.path.join(resources, path))
     name = next(f for f in os.listdir(folder) if os.path.splitext(f)[0] == leaf and not f.endswith('.meta'))
-    kind = {'ttf': 'font/ttf', 'png': 'image/png'}[name.rsplit('.', 1)[1]]
+    kind = {'ttf': 'font/ttf', 'png': 'image/png', 'jpg': 'image/jpeg'}[name.rsplit('.', 1)[1]]
     return f'data:{kind};base64,' + base64.b64encode(open(os.path.join(folder, name), 'rb').read()).decode()
 
 
@@ -46,5 +46,5 @@ def convert(path):
 def scope(s):
     if s == ':root': return s
     if s == '.app': return '#app.app'
-    if re.match(r'\.(tall|wide|short|calm)\b', s): return '#app' + s
+    if re.match(r'\.(tall|wide|desk|short|calm|snug)\b', s): return '#app' + s
     return f'#app {s}, body > {s}' if s in ('.drag', '.why') else '#app ' + s

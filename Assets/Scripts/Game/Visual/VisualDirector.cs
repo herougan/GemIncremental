@@ -229,7 +229,11 @@ namespace GemTD
 			if (wanted == pathsShown && !pathsDue) return;
 			pathsDue = false;
 			pathsShown = wanted;
-			if (wanted) Marks.ShowPaths(board, board.Routes);
+			if (wanted)
+			{
+				Marks.ShowPaths(board, board.Routes);
+				Marks.ShowSky(board.SkyRoads);
+			}
 			else Marks.HidePaths();
 		}
 

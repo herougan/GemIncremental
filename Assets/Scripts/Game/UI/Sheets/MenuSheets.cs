@@ -24,6 +24,7 @@ namespace GemTD.UI
 				Add(Ui.Row(Ui.Block(open ? "expedition" : "lock"), "Expedition", open ? "A run through three acts with one Core. Your main game goes on without you" : $"Opens when you clear round {Balance.ExpeditionOpensAt}", open ? Ui.Icon("arrow_right") : null, open ? () => Owner.Leave(Mode.Expedition) : null, open ? "" : "row--asleep"));
 			}
 			if (Game.Run != null) Go("travel", "Travel", "Go back to any stage you've reached", () => new TravelSheet());
+			if (PlacesSheet.AreOpen) Go("map", "Places next door", PlacesSheet.Sum(), () => new PlacesSheet());
 			if (GemLibrary.All.Count > 0) Go("collection", "Collection", $"{Game.Inventory?.DiscoveredCount ?? 0} of {GemLibrary.All.Count} gems found", () => new CollectionSheet());
 			if (EnemyLibrary.All.Count > 0) Go("bestiary", "Bestiary", BestiarySheet.Met(), () => new BestiarySheet());
 			Go("settings", "Settings", "Sound, motion, numbers, your save", () => new SettingsSheet());
@@ -53,7 +54,7 @@ namespace GemTD.UI
 			IRunLoop run = Game.Run;
 			if (run == null || ZoneLibrary.All.Count == 0) { Add(Ui.Empty("travel", "There's nowhere to go yet.")); return; }
 			int here = run.GlobalRound / Balance.RoundsPerStage, furthest = run.BestRound / Balance.RoundsPerStage;
-			int world = furthest / (Balance.StagesPerZone * Balance.ZoneCount) * Balance.ZoneCount;
+			int world = furthest / (Balance.StagesPerZone * Balance.ZoneCount) * Balance.ZoneCount; // the first biome of this lap
 			if (open < 0) open = here / Balance.StagesPerZone;
 			for (int i = 0; i < ZoneLibrary.All.Count; i++)
 			{
@@ -66,6 +67,7 @@ namespace GemTD.UI
 					continue;
 				}
 				bool cleared = furthest >= first + Balance.StagesPerZone;
+				if (i % Balance.ZonesPerWorld == 0) Add(Ui.Section($"World {(world + i) / Balance.ZonesPerWorld + 1}"));
 				VisualElement head = Ui.Row(Ui.Block(cleared ? "check" : "push"), name, here / Balance.StagesPerZone == zone ? "You are here" : cleared ? "Cleared" : def.Blurb, zone == open ? null : Ui.Icon("arrow_right"), zone == open ? null : () => { open = zone; Rebuild(); });
 				Add(head);
 				if (zone != open) continue;
@@ -77,6 +79,9 @@ namespace GemTD.UI
 					Button button = Ui.Btn(reached ? $"{s + 1}" : "", "stage " + (stage == here ? "btn--go" : reached ? "" : "btn--off"), () =>
 					{
 						if (!reached) { Owner.Refuse("Clear the stage before it first"); return; }
+						if (stage > run.Reach) { Owner.Refuse("Climb back up to it first"); return; }
+						// Pushing from an earlier stage would only sweep straight back up, so whoever goes back stays to farm.
+						run.Farming = stage < run.Reach;
 						if (!run.GoToStage(stage)) { Owner.Refuse("You can't go there now"); return; }
 						Owner.Toast("travel", $"{name}, stage {stage % Balance.StagesPerZone + 1}");
 						Owner.Close();
@@ -96,6 +101,7 @@ namespace GemTD.UI
 		GemDef chosen;
 
 		protected override string Title => "Collection";
+		public override bool Broad => true;
 		public override string Tab => "menu";
 		protected override string Note => $"{Game.Inventory?.DiscoveredCount ?? 0} of {GemLibrary.All.Count} found";
 		protected override Func<Sheet> Back => () => new MenuSheet();
@@ -106,13 +112,25 @@ namespace GemTD.UI
 		{
 			if (GemLibrary.All.Count == 0) { Add(Ui.Empty("collection", "Nothing to collect yet.")); return; }
 			int most = GemLibrary.All.Max(g => g.Tier);
+			if (Owner.Desk)
+			{
+				// Room for all of it at once, with whichever was picked last explained above.
+				Tools.Add(About(chosen ??= GemLibrary.All.FirstOrDefault(Found) ?? GemLibrary.All[0]));
+				for (int t = 1; t <= most; t++) Shelf(t);
+				return;
+			}
 			Tools.Add(Ui.Seg(Enumerable.Range(1, most).Select(t => "Tier " + t).Select((t, i) => i == 0 ? t : t.Substring(5)).ToArray(), tier, i => { tier = i; chosen = null; Rebuild(); Body.scrollOffset = default; }));
-			List<GemDef> gems = GemLibrary.All.Where(g => g.Tier == tier + 1).ToList();
 			if (chosen != null) Add(About(chosen));
-			Add(Ui.Section($"Tier {tier + 1}", $"{gems.Count(Found)} of {gems.Count}"));
+			Shelf(tier + 1);
+		}
+
+		void Shelf(int tier)
+		{
+			List<GemDef> gems = GemLibrary.All.Where(g => g.Tier == tier).ToList();
+			Add(Ui.Section($"Tier {tier}", $"{gems.Count(Found)} of {gems.Count}"));
 			VisualElement grid = Add(Ui.Box("flow"));
 			foreach (GemDef def in gems)
-				grid.Add(Ui.Tap("cell", () => { chosen = def; Rebuild(); Body.scrollOffset = default; }, new GemWell(def == chosen ? "well--sel" : "").Show(def, !Found(def)), Ui.Text(Found(def) ? def.Name : "Not found", "cell__name")));
+				grid.Add(Ui.Tap("cell", () => { chosen = def; Rebuild(); if (!Owner.Desk) Body.scrollOffset = default; }, new GemWell(def == chosen ? "well--sel" : "").Show(def, !Found(def)), Ui.Text(Found(def) ? def.Name : "Not found", "cell__name")));
 		}
 
 		static VisualElement About(GemDef def)
@@ -132,6 +150,7 @@ namespace GemTD.UI
 		int zone = -1;
 
 		protected override string Title => "Bestiary";
+		public override bool Broad => true;
 		public override string Tab => "menu";
 		protected override string Note => Met();
 		protected override Func<Sheet> Back => () => new MenuSheet();
@@ -152,7 +171,8 @@ namespace GemTD.UI
 				Tools.Add(Ui.Box("line", Ui.IconBtn("back", "", () => Turn(-1)), Ui.Text(now.Name, "h2 center grow"), Ui.IconBtn("arrow_right", "", () => Turn(1))));
 			}
 			string id = zones.Count > 0 ? zones[zone].Id : null;
-			foreach (EnemyDef def in EnemyLibrary.All.Where(e => id == null || e.Zone == id)) Add(Line(def));
+			VisualElement list = Add(Ui.Box("pairs"));
+			foreach (EnemyDef def in EnemyLibrary.All.Where(e => id == null || e.Zone == id)) list.Add(Line(def));
 		}
 
 		static VisualElement Line(EnemyDef def)

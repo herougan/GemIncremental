@@ -23,7 +23,7 @@ Passing here means the logic is right. It does not prove how Unity renders or im
 |---|---|
 | Gem model | `Art/Gems/<gem id>.fbx` (origin at the base centre, 1 unit = 1 tile, gem floats over a plinth, +Z forward, child named `Gem` spins) |
 | Enemy model | `Art/Enemies/<enemy id>.fbx` (origin at the feet, height 0.5 to 1.0; elite up to 1.4; boss up to 2.0) |
-| Environment | `Art/Env/<zone id>/{floor,wall,buildable,rock,source,prop_1..n}.fbx`, `Art/Env/common/{core,...}.fbx` |
+| Environment | `Art/Env/<zone id>/{floor,wall,buildable,rock,source,prop_1..n}.fbx`, `Art/Env/common/{core,...}.fbx`, `Art/Env/<place id>/{floor,wall,buildable,rock,source,gate,prop_1..4}.fbx` for the places next door |
 | Projectile | `Art/Projectiles/<element>.fbx` |
 | Gem and enemy thumbnails | `Icons/Gems/<id>.png`, `Icons/Enemies/<id>.png` (256 px, transparent) |
 | UI icons | `Icons/UI/<name>.png` |

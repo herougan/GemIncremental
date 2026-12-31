@@ -25,7 +25,7 @@ class Regular
 	public double Every = 5;
 	public System.Random Dice = new(7);
 
-	public int Defeats, Fusions, Moves, Claims;
+	public int Defeats, Fusions, Moves, Claims, Errands;
 	int inARow;
 	double farmUntil;
 	readonly HashSet<object> heard = new();
@@ -75,6 +75,7 @@ class Regular
 	{
 		var card = global::Play.App.Cards.Layer;
 		string name = global::Play.App.Cards.Name;
+		if (global::Play.Tap("Too few gems reach the flyers", card)) return true;
 		if (global::Play.Tap("Collect", card) || global::Play.Tap("Take it", card) || global::Play.Tap("Decide later", card) || global::Play.Tap("Try again", card)) return true;
 		var go = global::Play.Buttons(card).FirstOrDefault(b => b.ClassListContains("btn--go"));
 		if (go != null) { global::Play.Tap(go); return true; }
@@ -89,6 +90,9 @@ class Regular
 		foreach (Goal goal in Game.Quests.Daily.Concat(Game.Quests.Weekly).Concat(Game.Achievements.All).Where(g => g.IsDone && !g.Claimed).ToList())
 			if (Game.Quests.Claim(goal) || Game.Achievements.Claim(goal)) Claims++;
 		for (int i = 0; i < 40 && Game.Quests.Journey is { IsDone: true } step; i++) Game.Quests.Claim(step);
+		foreach (Errand errand in Game.Errands.Away.Where(Game.Errands.IsBack).ToList()) if (Game.Errands.Collect(errand) != null) Errands++;
+		while (Game.Errands.IsOpen && Game.Errands.Away.Count < Game.Errands.Slots && Game.Errands.Offers.OrderByDescending(o => o.Def.Hours > 20 ? 0 : o.Def.Hours).FirstOrDefault() is Errand next)
+			if (!Game.Errands.Send(next, Game.Errands.Best(next))) break;
 		while (Game.Mulligan.PendingPicks > 0)
 		{
 			int best = Enumerable.Range(0, Game.Mulligan.Choices.Count).OrderByDescending(i => Game.Mulligan.Choices[i].Tier).ThenBy(i => Game.Inventory.HasDiscovered(Game.Mulligan.Choices[i].Id)).First();
@@ -122,6 +126,7 @@ class Regular
 		IInventory bag = Game.Inventory;
 		if (bag.OnBoard.Count() < bag.BoardSlots) ((Board)Game.Board).AutoFill();
 		GemInstance weakest = bag.OnBoard.OrderBy(Worth).FirstOrDefault(), best = bag.Stored.Concat(bag.Overflow).OrderByDescending(Worth).FirstOrDefault();
+		if (!Hoards && Game.Board.NextDoorEmpty) Game.Board.MindNextDoor();
 		if (weakest != null && best != null && Worth(best) > Worth(weakest) + 0.05) Game.Board.Place(best, weakest.Tile);
 	}
 
@@ -156,6 +161,7 @@ class Regular
 			}
 			if (!bought) break;
 		}
+		Refit();
 		IRuneforge smith = Game.Runeforge;
 		if (smith.Runes.Count < smith.RuneCapacity && smith.CraftCost <= Game.Wallet.Get(CurrencyKind.Dust) * 0.3) smith.Craft();
 		foreach (Rune rune in smith.Runes.Where(r => smith.WornBy(r) == null).OrderByDescending(r => r.Rarity).Take(3).ToList())
@@ -165,6 +171,21 @@ class Regular
 			if (!smith.Socket(gem, rune)) global::Play.Fault("a free socket that won't take a free rune");
 		}
 		if (smith.Runes.Count > smith.RuneCapacity - 3) foreach (Rune rune in smith.Runes.Where(r => smith.WornBy(r) == null).OrderBy(r => r.Rarity).Take(3).ToList()) smith.Melt(rune);
+	}
+
+	double refitted;
+	/// <summary>Puts in whichever part does the most just now, and looks again every quarter of an hour.</summary>
+	void Refit()
+	{
+		if (Game.Works == null) return;
+		bool again = global::Play.Total - refitted > 900;
+		if (again) refitted = global::Play.Total;
+		foreach (Machine machine in Game.Works.Machines.Where(m => m.IsOpen && (again || m.Fitted == null)))
+		{
+			double Worth(Fitting fitting) => fitting == null ? 0 : Game.Works.Worth(fitting) is var worth && double.IsNaN(worth) ? 1 : worth;
+			Fitting best = Fittings.For(machine.Id).OrderByDescending(Worth).First();
+			if (Worth(best) > Worth(machine.Fitted) * 1.15) Game.Works.Fit(best);
+		}
 	}
 
 	void Scrap()
@@ -231,8 +252,8 @@ static class Deep
 		Board board = global::Play.Ground;
 		RunLoop run = (RunLoop)Game.Run;
 		foreach (GemInstance gem in Game.Inventory.OnBoard.ToList()) board.Store(gem);
-		run.Load($"{{\"Stage\":{round / 10},\"Round\":{round % 10},\"BestRound\":{round},\"Core\":1,\"Speed\":1}}");
-		((ISaveable)Game.Mulligan).Load($"{{\"StagesPaid\":{round / 10},\"RepeatsSince\":{(global::Play.Now.Ticks)}}}");
+		run.Load($"{{\"Stage\":{round / Balance.RoundsPerStage},\"Round\":{round % Balance.RoundsPerStage},\"BestRound\":{round},\"Core\":1,\"Speed\":1}}");
+		((ISaveable)Game.Mulligan).Load($"{{\"StagesPaid\":{round / Balance.RoundsPerStage},\"RepeatsSince\":{(global::Play.Now.Ticks)}}}");
 
 		int most = slots > 0 ? slots : Math.Clamp(4 + round / 65, 4, 20);
 		int tier = Balance.GiftTier(round);

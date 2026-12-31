@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Incremental.Currency;
 using TowerDefence.Manager;
 using Util.Maths;
@@ -14,6 +15,9 @@ namespace GemTD
 	{
 		Currency gold;
 		readonly Currency dust = new("Dust", "D"), prisms = new("Prisms", "P");
+		/// <summary>What the machines make, from Crystal on.</summary>
+		readonly Currency[] made = Enumerable.Range((int)CurrencyKind.Crystal, Kinds - (int)CurrencyKind.Crystal).Select(k => new Currency(((CurrencyKind)k).ToString(), ((CurrencyKind)k).ToString().Substring(0, 1))).ToArray();
+		const int Kinds = (int)CurrencyKind.Star + 1;
 
 		/// <summary>All the gold ever earned, for achievements and quests: spending doesn't lower it.</summary>
 		public ddouble GoldEarned { get; private set; }
@@ -27,6 +31,11 @@ namespace GemTD
 			Adopt(EngineGold ?? new Currency("Gold", "G"));
 			dust.Changed += () => Changed?.Invoke(CurrencyKind.Dust);
 			prisms.Changed += () => Changed?.Invoke(CurrencyKind.Prism);
+			for (int i = 0; i < made.Length; i++)
+			{
+				CurrencyKind kind = CurrencyKind.Crystal + i;
+				made[i].Changed += () => Changed?.Invoke(kind);
+			}
 		}
 
 		static Currency EngineGold => GameManager.Instance != null ? GameManager.Instance.Player?.Gold : null;
@@ -35,6 +44,7 @@ namespace GemTD
 		{
 			if (kind == CurrencyKind.Dust) return dust;
 			if (kind == CurrencyKind.Prism) return prisms;
+			if (kind >= CurrencyKind.Crystal) return made[kind - CurrencyKind.Crystal];
 
 			Currency engine = EngineGold;
 			if (engine != null && engine != gold)
@@ -94,10 +104,12 @@ namespace GemTD
 
 		public string SaveKey => "wallet";
 
-		public string Save() => Json.Write(new JsonMap
+		public string Save()
 		{
-			["gold"] = Get(CurrencyKind.Gold), ["dust"] = dust.Amount, ["prisms"] = prisms.Amount, ["goldEarned"] = GoldEarned,
-		});
+			JsonMap map = new() { ["gold"] = Get(CurrencyKind.Gold), ["dust"] = dust.Amount, ["prisms"] = prisms.Amount, ["goldEarned"] = GoldEarned };
+			foreach (Currency currency in made) if (currency.Amount > 0) map[currency.Name.ToLowerInvariant()] = currency.Amount;
+			return Json.Write(map);
+		}
 
 		public void Load(string json)
 		{
@@ -105,6 +117,7 @@ namespace GemTD
 			GoldEarned = map.Big("goldEarned");
 			dust.Set(map.Big("dust"));
 			prisms.Set(map.Big("prisms"));
+			foreach (Currency currency in made) currency.Set(map.Big(currency.Name.ToLowerInvariant()));
 			Of(CurrencyKind.Gold).Set(map.Big("gold", json == null ? (ddouble)Balance.StartingGold : default(ddouble)));
 		}
 

@@ -231,7 +231,9 @@ namespace GemTD
 
 		#region Position
 
-		public Vector3 Position => Body.transform.position;
+		/// <summary>Where it is, or where it was last seen: it's listed for a moment after its body has gone.</summary>
+		public Vector3 Position => Body != null ? seen = Body.transform.position : seen;
+		Vector3 seen;
 
 		public static float FlatDistance(Vector3 a, Vector3 b)
 		{
@@ -247,6 +249,7 @@ namespace GemTD
 		{
 			Age += dt;
 			SinceHit += dt;
+			if (Underfoot.HasStones && !Body.Airborne) Feel();
 			Haste.Tick(dt);
 			DamageTaken.Tick(dt);
 
@@ -268,6 +271,17 @@ namespace GemTD
 				if (HasLeft) return;
 			}
 			Refresh();
+		}
+
+		Vector2Int underfoot = new(int.MinValue, 0);
+		int stonesHad;
+
+		void Feel()
+		{
+			Vector2Int tile = Underfoot.TileOf(Position);
+			if (tile == underfoot) return;
+			underfoot = tile;
+			Underfoot.SteppedOn(this, tile, ref stonesHad);
 		}
 
 		const float RegenEvery = 0.25f;

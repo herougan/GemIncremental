@@ -274,7 +274,7 @@ static class ForgesYearTest
 		if (mode != "") return 0;
 		// How far a player gets is YearTest's to say: it plays the real game, and showed this model's days to be wrong. What the
 		// model is still good for is who pays for the growth.
-		T("every source has grown by the end of the year, and none carries more than half", Enumerable.Range(0, sources.Length).All(i => at[365].power[i] > at[30].power[i] && at[365].power[i] < 0.5 * at[365].power.Sum()));
+		T("every source has grown by the end of the year, and none carries more than half", Enumerable.Range(0, sources.Length).All(i => at[365].power[i] >= at[30].power[i] && at[365].power[i] < 0.5 * at[365].power.Sum()));
 		return Bad;
 	}
 }

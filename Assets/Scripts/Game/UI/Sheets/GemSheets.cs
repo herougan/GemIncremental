@@ -15,6 +15,7 @@ namespace GemTD.UI
 		protected override string Title => "Gems";
 		protected override string Note => Game.Inventory == null ? null : $"{Game.Inventory.Stored.Count()} of {Game.Inventory.StorageSlots} stored";
 		public override string Tab => "gems";
+		public override bool Stays => true;
 		protected override Dirty Rebuilds => Dirty.Gems | Dirty.Board;
 
 		protected override void Fill()
@@ -84,6 +85,7 @@ namespace GemTD.UI
 			Runes();
 			Levels();
 			Uses(def);
+			if (Game.Errands?.Away.FirstOrDefault(e => Game.Errands.IsAway(gem) && e.Party.Contains(gem.Uid)) is Errand errand) Add(Ui.Row(Ui.Block(errand.Def.Icon), "Out on an errand", $"{errand.Def.Title}. Placing it brings it home early.", Ui.Btn("See", "", () => Owner.Open(new GoalsSheet(3)))));
 			Actions();
 		}
 
@@ -217,6 +219,7 @@ namespace GemTD.UI
 
 		protected override string Title => "Fuse";
 		public override string Tab => "fuse";
+		public override bool Stays => true;
 		protected override Dirty Rebuilds => Dirty.Gems | Dirty.Board;
 
 		protected override void Fill()

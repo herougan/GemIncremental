@@ -7,7 +7,7 @@ using Util.Maths;
 
 namespace GemTD.UI
 {
-	/// <summary>The eight forges, with what each has for the player right now.</summary>
+	/// <summary>The nine forges, with what each has for the player right now.</summary>
 	public class ForgesSheet : Sheet
 	{
 		protected override string Title => "Forges";
@@ -19,8 +19,33 @@ namespace GemTD.UI
 			ForgeId.Runeforge when Game.Runeforge != null => new RuneforgeSheet(),
 			ForgeId.Research when Game.Research != null => new ResearchSheet(),
 			ForgeId.GemCutter when Game.GemCutter != null => new CutterSheet(),
+			ForgeId.Works when Game.Works != null => new WorksSheet(),
 			_ => new ForgeSheet(id),
 		};
+
+		public static bool AreLit => Game.Forges.Count > 0 && (Game.Run?.BestRound ?? 0) >= 1;
+
+		static ForgeId last = ForgeId.Foundry;
+		/// <summary>Where the forges begin: on a computer all of them are a click apart, so it's the one seen last.</summary>
+		public static Sheet Start() => Owner != null && Owner.Desk && Game.Forges.ContainsKey(last) ? For(last) : new ForgesSheet();
+
+		/// <summary>All nine in a row, the open one lit, a dot on each that's worth a visit.</summary>
+		public static VisualElement Row(ForgeId open, List<Action> dots)
+		{
+			last = open;
+			dots.Clear();
+			VisualElement row = Ui.Box("strip");
+			foreach (IForge forge in Game.Forges.Values.OrderBy(f => f.Id))
+			{
+				VisualElement dot = Ui.Box("strip__dot");
+				row.Add(Ui.Tap(forge.Id == open ? "strip__item strip__item--on" : "strip__item", () => { if (forge.Id != open) Owner.Open(For(forge.Id)); }, Ui.Icon(Look.Icon(forge.Id), "icon--lg"), dot)
+					.Tip(() => (forge.Name, Line(forge, InReach(forge)))));
+				void Tell() => dot.Show(HasWork(forge));
+				Tell();
+				dots.Add(Tell);
+			}
+			return row;
+		}
 
 		// One level is all that's asked, so no working out how many would go. The lab is the exception: it also has to have a place left.
 		static bool Buyable(IForge forge, ForgeNode node) => !node.IsMaxed && forge.IsUnlocked(node)
@@ -28,7 +53,10 @@ namespace GemTD.UI
 		static int InReach(IForge forge) => forge.Nodes.Count(n => Buyable(forge, n));
 
 		/// <summary>Worth a visit: something can be bought, and for research, there's a free place to put it.</summary>
-		public static bool HasWork(IForge forge) => forge is IResearchLab lab ? lab.Running.Count < lab.QueueSlots && InReach(forge) > 0 : InReach(forge) > 0;
+		public static bool HasWork(IForge forge) => forge is IResearchLab lab ? lab.Running.Count < lab.QueueSlots && InReach(forge) > 0 : InReach(forge) > 0 || Unfitted(forge) != null;
+
+		/// <summary>A machine still waiting for its first part.</summary>
+		static Machine Unfitted(IForge forge) => (forge as IWorks)?.Machines.FirstOrDefault(m => m.IsOpen && m.Fitted == null);
 
 		protected override void Fill()
 		{
@@ -43,8 +71,8 @@ namespace GemTD.UI
 				{
 					int n = InReach(forge);
 					sub.Say(Line(forge, n));
-					badge.Show(n > 0 && HasWork(forge));
-					badge.Say(n > 99 ? "99" : n.ToString());
+					badge.Show(HasWork(forge));
+					badge.Say(n > 99 ? "99" : Math.Max(1, n).ToString());
 				}
 				Tell();
 				tiles.Add(Tell);
@@ -63,6 +91,7 @@ namespace GemTD.UI
 				if (lab.Running.Count < lab.QueueSlots) return "Room for another project";
 				return "Next one done in " + Fmt.Time(lab.TimeLeft(lab.Running[0]));
 			}
+			if (Unfitted(forge) is Machine bare) return $"{bare.Name} needs a part";
 			if (inReach > 0) return $"{Fmt.Count(inReach, "upgrade", "upgrades")} in reach";
 			// Nothing affordable: name the price to save for, so the visit still tells something.
 			ForgeNode next = forge.Nodes.Where(n => !n.IsMaxed && forge.IsUnlocked(n)).OrderBy(n => (double)MathsLib.Log10(forge.Cost(n))).FirstOrDefault();
@@ -82,7 +111,12 @@ namespace GemTD.UI
 		protected IForge Forge => Game.Forges.TryGetValue(id, out IForge forge) ? forge : null;
 		protected override string Title => Forge?.Name ?? "Forge";
 		public override string Tab => "forges";
-		protected override Func<Sheet> Back => () => new ForgesSheet();
+		// On a computer the others are in the row above.
+		protected override Func<Sheet> Back => Owner.Desk ? null : () => new ForgesSheet();
+		public override bool Stays => Back == null;
+		protected override VisualElement Strip() => Game.Forges.Count > 1 ? ForgesSheet.Row(id, dots) : null;
+		readonly List<Action> dots = new();
+		public override void Second() { if (Owner.Desk) foreach (Action dot in dots) dot(); }
 
 		int shown;
 		/// <summary>Rows update in place; only when another node opens does the list change.</summary>
@@ -280,8 +314,154 @@ namespace GemTD.UI
 
 		public override void Second()
 		{
+			base.Second();
 			if (Lab != null && Lab.Running.Count != running) { Rebuild(); return; }
 			foreach (Action clock in clocks) clock();
+		}
+	}
+
+	/// <summary>The machine hall: every machine with how far round it is, and under it what makes it better.</summary>
+	public class WorksSheet : ForgeSheet
+	{
+		// Which machine is opened up. It stays that way until the game is closed, like the step.
+		static MachineId open;
+		readonly List<Action> dials = new();
+		int standing;
+
+		public WorksSheet() : base(ForgeId.Works) { }
+
+		static IWorks Hall => Game.Works;
+		static int Standing => Hall.Machines.Count(m => m.IsOpen);
+		/// <summary>With more machines than this they're picked from a grid, or the one that's open would be lost in a long list.</summary>
+		const int Listed = 4;
+
+		/// <summary>The hall with this machine opened up.</summary>
+		public static Sheet At(MachineId machine) { open = machine; return ForgesSheet.For(ForgeId.Works); }
+
+		protected override void Fill()
+		{
+			dials.Clear();
+			if (Hall == null) { Missing(); return; }
+			standing = Standing;
+			if (standing == 0) { Add(Ui.Empty("forge_works", $"An empty hall, for now. The first machine arrives at {Stage(Hall.Machines[0].UnlockRound)}.")); return; }
+			if (!Hall.Machines.First(m => m.Id == open).IsOpen) open = Hall.Machines[0].Id;
+			Tools.Add(Ui.Seg(new[] { "x1", "x10", "Max" }, step, i => { step = i; Refresh(Dirty.Money); }));
+			Purse();
+			if (standing > Listed) Add(Ui.Box("hall", Hall.Machines.Where(m => m.IsOpen).Select(Choice).ToArray()));
+			foreach (Machine machine in Hall.Machines)
+			{
+				if (!machine.IsOpen || (standing > Listed && machine.Id != open)) continue;
+				Add(Face(machine));
+				if (machine.Id != open) continue;
+				Parts(machine);
+				Nodes(Hall.Nodes.Where(n => Works.MachineOf(n) == machine.Id));
+			}
+			Machine next = Hall.Machines.FirstOrDefault(m => !m.IsOpen);
+			if (next != null) Add(Ui.Row(Ui.Icon("lock"), $"{next.Name} arrives at {Stage(next.UnlockRound)}", "Counts " + next.Counts, null, null, "row--asleep"));
+		}
+
+		/// <summary>What the machines have made. The bar at the top of the screen has no room for it.</summary>
+		void Purse()
+		{
+			VisualElement line = Ui.Box("flow mb8");
+			foreach (Machine machine in Hall.Machines)
+			{
+				if (machine.Product is not CurrencyKind kind || !machine.IsOpen) continue;
+				Label have = Ui.Text("", "strong ml8");
+				line.Add(Ui.Box("line mt4", Ui.Icon(Look.Icon(kind)), have, Ui.Box("ml8")));
+				Keep(() => have.Say(Fmt.Num(Game.Wallet?.Get(kind) ?? 0)));
+			}
+			if (line.childCount > 0) Add(line);
+		}
+
+		/// <summary>A machine in the grid: its picture, how often it has gone round and how far round it is.</summary>
+		VisualElement Choice(Machine machine)
+		{
+			Label loops = Ui.Text("", "part__value part__value--fill");
+			VisualElement meter = Ui.Meter(0, true), bare = Ui.Box("strip__dot");
+			void Tell()
+			{
+				loops.Say(machine.Loops > 0 ? "x" + Fmt.Num(machine.Loops) : "New");
+				Ui.SetMeter(meter[0], machine.PerMinute > machine.Size() * 60 ? 1 : machine.Fraction);
+				bare.Show(machine.Fitted == null);
+			}
+			Tell();
+			dials.Add(Tell);
+			Keep(Tell);
+			return Ui.Box("hall__slot", Ui.Tap(machine.Id == open ? "hall__machine hall__machine--on" : "hall__machine", () => { if (open == machine.Id) return; open = machine.Id; Rebuild(); },
+				Ui.Box("line", Ui.Icon(machine.Icon), loops), Ui.Box("mt4", meter), bare).Tip(() => (machine.Name, "Counts " + machine.Counts + ".")));
+		}
+
+		VisualElement Face(Machine machine)
+		{
+			Label count = Ui.Text("", "row__sub"), brings = Ui.Text("", "row__next"), loops = Ui.Text("", "level");
+			VisualElement meter = Ui.Meter(0, true);
+			void Tell()
+			{
+				double size = machine.Size();
+				// A machine that goes round many times a second would only flicker: say how fast instead.
+				bool racing = machine.PerMinute > size * 60;
+				count.Say(racing ? $"{Fmt.Num(machine.PerMinute / size / 60)} times a second" : $"{Fmt.Num(Math.Floor(machine.Progress))} of {Fmt.Num(Math.Ceiling(size))} {machine.Counts}");
+				Ui.SetMeter(meter[0], racing ? 1 : machine.Fraction);
+				loops.Say(machine.Loops > 0 ? $"{Fmt.Num(machine.Loops)} {(machine.Loops == 1 ? "loop" : "loops")}" : "New");
+				if (machine.Id == MachineId.Dial && Hall is Works hall)
+					count.Say(count.text + (hall.Moonlight >= 1 ? $", x{1 + Balance.DialPlaying:0} while you play for the next {Fmt.Num(Math.Floor(hall.Moonlight))}" : ", at its own pace until it has rested"));
+				if (machine.Id == MachineId.Box && Hall is Works box) count.Say(count.text + $", {Fmt.Count(box.CleanRun, "clean round", "clean rounds")} in a row");
+				brings.Say(Brings(machine));
+			}
+			Tell();
+			dials.Add(Tell);
+			Keep(Tell);
+			VisualElement text = Ui.Box("row__text", Ui.Box("line", Ui.Text(machine.Name, "row__name"), loops), machine.Id == open ? Ui.Text(machine.Description, "row__sub") : null, count, brings);
+			return Ui.Tap(machine.Id == open ? "box row--sel" : "box", () => { if (open == machine.Id) return; open = machine.Id; Rebuild(); },
+				Ui.Box("line", Ui.Block(machine.Icon, machine.Id == open), text), Ui.Box("mt8", meter));
+		}
+
+		/// <summary>The three parts it takes, one at a time, each with what it would do for this player just now.</summary>
+		void Parts(Machine machine)
+		{
+			Add(Ui.Section("Choose a part", machine.Fitted == null ? "Free" : "Swapping empties the machine"));
+			foreach (Fitting fitting in Fittings.For(machine.Id))
+			{
+				Label worth = Ui.Text("", "level");
+				void Tell()
+				{
+					double times = Hall.Worth(fitting);
+					worth.Say(machine.Id == MachineId.Bell && Hall is Works hall ? $"{Fmt.Num(hall.TurnsFor(fitting.Rings))} more a ring" : fitting.Does != null ? "" : double.IsNaN(times) ? "Not seen yet" : $"x{times:0.00} now");
+				}
+				Tell();
+				dials.Add(Tell);
+				bool on = machine.Fitted == fitting;
+				VisualElement text = Ui.Box("row__text", Ui.Box("line", Ui.Text(fitting.Name, "row__name"), worth), Ui.Text(fitting.Description, "row__sub"), fitting.Does == null ? null : Ui.Text(fitting.Does, "row__next"));
+				Add(Ui.Tap(on ? "row row--sel" : "row", () =>
+				{
+					if (on || !Hall.Fit(fitting)) return;
+					Owner.Toast(machine.Icon, $"{fitting.Name} fitted");
+					Rebuild();
+				}, Ui.Icon(on ? "check" : machine.Icon), text));
+			}
+			Add(Ui.Section("Upgrades"));
+		}
+
+		static string Brings(Machine machine)
+		{
+			if (machine.Product is CurrencyKind kind) { ddouble yield = machine.Yield(); return $"Each loop: {Fmt.Num(yield)} {Look.Name(kind, yield == 1)}"; }
+			if (machine.Id == MachineId.Dial && Hall is Works hall) return $"Each loop: +{Fmt.Percent(hall.MoonGift)} attack, for good. Now x{Fmt.Num(hall.MoonPower)}";
+			if (Hall is Works late)
+			{
+				if (machine.Id == MachineId.Bell) return $"Each ring: {late[late.Rung].Name} goes round {Fmt.Num(late.RingTurns)} more";
+				if (machine.Id == MachineId.Box) return $"All machines make {Fmt.Percent(late.BoxGift)} more. {Fmt.Percent(late.BoxNext)} at {Fmt.Num(Math.Pow(2, Math.Floor(Math.Log(1 + machine.Loops, 2)) + 1) - 1)} loops";
+				if (machine.Id == MachineId.Loom) return machine.Fitted?.Id == "loom_dust" ? $"Each loop: {Rewards.DustRounds(Balance.LoomDust).Text}" : $"Each loop: {Rewards.FittingGem().Text.Replace("A tier", "a tier")}";
+			}
+			return Hall.Machines[(int)MachineId.Press].IsOpen ? "Each loop drives the Crystal Press" : $"The Crystal Press will run on its loops, from {Stage(Balance.PressRound)}";
+		}
+
+		public override void Second()
+		{
+			base.Second();
+			if (Hall == null) return;
+			if (Standing != standing) { Rebuild(); return; }
+			foreach (Action dial in dials) dial();
 		}
 	}
 

@@ -406,11 +406,11 @@ static class AudioTest
 		T("one put away is noticed", After(() => bag.Gems[0].OnBoard = false).SequenceEqual(new[] { "gem_store" }));
 		T("one spent in a fusion isn't mistaken for it", After(() => { bag.Gems[1].OnBoard = false; GameEvents.RaiseGemFused(Gem("ruby")); }).SequenceEqual(new[] { "fuse_small" }));
 		Run(2);
-		run.RoundInStage = 9;
-		T("a captain on the last wave of a stage", After(() => run.WaveInRound = 4).SequenceEqual(new[] { "boss_arrive" }) && audio.Playing == "zone_forest");
+		run.RoundInStage = Balance.RoundsPerStage - 1;
+		T("a captain on the last wave of a stage", After(() => run.WaveInRound = Balance.WavesPerRound - 1).SequenceEqual(new[] { "boss_arrive" }) && audio.Playing == "zone_forest");
 		run.WaveInRound = 0; Run(2);
-		run.StageInZone = 9;
-		After(() => run.WaveInRound = 4);
+		run.StageInZone = Balance.StagesPerZone - 1;
+		After(() => run.WaveInRound = Balance.WavesPerRound - 1);
 		T("the zone boss brings its own music", audio.Playing == "boss");
 		run.Phase = RunPhase.Between; Run(0.1);
 		T("which leaves with it", audio.Playing == "zone_forest");

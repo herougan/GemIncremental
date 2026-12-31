@@ -4,6 +4,8 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using Util.Maths;
 
+using PointerType = UnityEngine.UIElements.PointerType; // IMGUI has one too
+
 namespace GemTD.UI
 {
 	/// <summary>The small parts everything is built from. Class names are gem.uss's.</summary>
@@ -40,6 +42,17 @@ namespace GemTD.UI
 		}
 
 		public static VisualElement Icon(string name, string classes = "") => new Icon().Of(name, classes);
+
+		/// <summary>A few words when the mouse rests on it.</summary>
+		public static T Tip<T>(this T element, Func<(string, string)> say) where T : VisualElement
+		{
+			element.RegisterCallback<PointerEnterEvent>(e => { if (e.pointerType == PointerType.mouse) GameUi.Instance?.Tips.Rest(element, say); });
+			element.RegisterCallback<PointerLeaveEvent>(e => GameUi.Instance?.Tips.Leave(element));
+			return element;
+		}
+
+		/// <summary>The key that does the same. Only shown where there's a keyboard.</summary>
+		public static VisualElement Key(string key) => Text(key, "key");
 
 		#region Buttons
 
@@ -179,7 +192,7 @@ namespace GemTD.UI
 			["core"] = "Core", ["rock"] = "Rock", ["streak"] = "", ["boss"] = "!",
 		};
 		/// <summary>These have colours of their own.</summary>
-		static readonly HashSet<string> Coloured = new() { "gold", "dust", "prism" };
+		static readonly HashSet<string> Coloured = new() { "gold", "dust", "prism", "crystal", "mile", "spark", "starlight" };
 
 		public Icon() { pickingMode = PickingMode.Ignore; }
 

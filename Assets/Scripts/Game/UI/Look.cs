@@ -30,10 +30,11 @@ namespace GemTD.UI
 
 		/// <summary>Gold is a currency too, so elements have a name of their own.</summary>
 		public static string Icon(ElementType element) => "element_" + (element switch { ElementType.Toxic => "poison", ElementType.Air => "wind", _ => element.ToString().ToLowerInvariant() });
-		public static string Icon(CurrencyKind kind) => kind.ToString().ToLowerInvariant();
+		/// <summary>"star" is the shape that marks a gem's tier, so the money has a name of its own.</summary>
+		public static string Icon(CurrencyKind kind) => kind == CurrencyKind.Star ? "starlight" : kind.ToString().ToLowerInvariant();
 		public static string Icon(ForgeId forge) => "forge_" + forge.ToString().ToLowerInvariant();
 
-		public static string Name(CurrencyKind kind, bool one = false) => kind == CurrencyKind.Prism && !one ? "prisms" : kind.ToString().ToLowerInvariant();
+		public static string Name(CurrencyKind kind, bool one = false) => kind.ToString().ToLowerInvariant() + (one || kind is CurrencyKind.Gold or CurrencyKind.Dust ? "" : "s");
 
 		/// <summary>Stats a gem sheet shows, in order: icon, name, how to write the value.</summary>
 		public static readonly (StatType Stat, string Icon, string Name, Func<Util.Maths.ddouble, string> Show)[] Stats =
@@ -56,6 +57,21 @@ namespace GemTD.UI
 			"distance" => "Aims at whoever is closest to your Core",
 			"proximity" => "Aims at whoever is nearest to it",
 			_ => null,
+		};
+
+		/// <summary>A gem in two lines, for the mouse to rest on.</summary>
+		public static (string, string) About(GemInstance gem)
+		{
+			if (gem == null) return ("", "");
+			string does = Game.Levels == null || gem.Def.Shape == AttackShape.Support ? "" : $"\n{Fmt.Num(Game.Levels.DamagePerSecond(gem))} damage a second";
+			return ($"{gem.Def.Name}, level {gem.Level}", $"Tier {gem.Def.Tier}, {Elements(gem.Def).ToLowerInvariant()}{does}\n{gem.Def.Blurb}");
+		}
+
+		public static (string Name, string From) Purse(CurrencyKind kind) => kind switch
+		{
+			CurrencyKind.Gold => ("Gold", "From every monster beaten, and while you're away. Levels gems and most of the forges."),
+			CurrencyKind.Dust => ("Dust", "From elites, bosses, goals and scrapped gems."),
+			_ => ("Prisms", "From achievements, goals and your streak. Opens board slots and storage."),
 		};
 
 		static readonly string[] Rarities = { "Common", "Uncommon", "Rare", "Epic", "Legendary" };

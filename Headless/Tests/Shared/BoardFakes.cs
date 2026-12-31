@@ -150,7 +150,7 @@ static class BoardFakes
 	{
 		List<WaveSpawn> groups = new() { new WaveSpawn { Enemy = Walker, Count = 5 + globalRound % 10 / 3, Period = 1f, Offset = 0.5f } };
 		if (globalRound >= 2 && wave % 2 == 1) groups.Add(new WaveSpawn { Enemy = Runner, Count = 3, Period = 0.7f, Offset = 3f });
-		if (wave == 4) groups.Add(new WaveSpawn { Enemy = Brute, Count = 1, Offset = 2f });
+		if (wave == Balance.WavesPerRound - 1) groups.Add(new WaveSpawn { Enemy = Brute, Count = 1, Offset = 2f });
 		return groups;
 	}
 

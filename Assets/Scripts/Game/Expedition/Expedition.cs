@@ -123,7 +123,7 @@ namespace GemTD
 		public int Echoes => (int)Math.Round(run.Echoes * Balance.HeatEchoes(run.Heat));
 
 		// The rest of the game asks where it is in rounds. The zone comes out right, and a boss room looks like the end of one.
-		int Stage => ZoneIndex(Zone.Id) * Balance.StagesPerZone + (run.Seed & 0xffff) / 7 % Math.Max(1, Zone.Maps.Length);
+		int Stage => ZoneIndex(Zone.Id) * Balance.StagesPerZone + (run.Seed & 0xffff) / 7 % Math.Max(1, Zone.Maps.Length) * Balance.StagesPerZone / Math.Max(1, Zone.Maps.Length);
 		static int ZoneIndex(string id) { for (int i = 0; i < ZoneLibrary.All.Count; i++) if (ZoneLibrary.All[i].Id == id) return i; return 0; }
 		public int GlobalRound => Stage * Balance.RoundsPerStage;
 		public int World => 0;
@@ -131,6 +131,8 @@ namespace GemTD
 		public int RoundInStage => Running && Room == RoomKind.Boss ? Balance.RoundsPerStage - 1 : 0;
 		public int WaveInRound => Room is RoomKind.Boss or RoomKind.Elite && wavesSent == Waves ? Balance.WavesPerRound - 1 : Math.Min(Balance.WavesPerRound - 2, Math.Max(0, wavesSent - 1));
 		public int BestRound => GlobalRound;
+		/// <summary>Whole maps from the start, a little larger each act, and with one more stone for the enemies in each.</summary>
+		public int GrownTo => run.Act == 0 ? Balance.MapWholeRound : Balance.StoneRounds[Math.Min(run.Act, Balance.StoneRounds.Length) - 1];
 
 		public int Waves => ExpeditionWaves.Count(Room);
 		/// <summary>From 1 once the first is on its way.</summary>
@@ -562,7 +564,7 @@ namespace GemTD
 			if (Field != null) Field.SpawnWave(coming[wavesSent], 0);
 			wavesSent++;
 			sinceWave = 0;
-			timer = Balance.EarlyWaveSeconds;
+			timer = Balance.ExpeditionEarlyWave;
 			Changed?.Invoke();
 		}
 
@@ -583,8 +585,8 @@ namespace GemTD
 			bool clear = Field == null || Field.MonstersAlive == 0;
 			if (wavesSent < Waves)
 			{
-				timer = clear ? timer - dt : Balance.EarlyWaveSeconds;
-				if (timer <= 0 || sinceWave >= Balance.WaveSeconds) SendWave();
+				timer = clear ? timer - dt : Balance.ExpeditionEarlyWave;
+				if (timer <= 0 || sinceWave >= Balance.ExpeditionWaveSeconds) SendWave();
 			}
 			else if (clear) WinFight();
 			else if (sinceWave > Balance.OvertimeAfter) HurtCore(CoreMaxHealth * Balance.OvertimeDrain * dt);

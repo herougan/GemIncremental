@@ -29,7 +29,9 @@ namespace GemTD.UI
 			if (gem == null) return this;
 			level.Show(true);
 			level.Say(gem.Level.ToString());
-			fresh.Show(marks && gem.IsNew);
+			bool gone = marks && Game.Errands?.IsAway(gem) == true;
+			fresh.Say(gone ? "Out" : "New");
+			fresh.Show(gone || (marks && gem.IsNew));
 			placed.Show(marks && gem.OnBoard);
 			locked.Show(marks && gem.Locked);
 			return this;
@@ -218,6 +220,7 @@ namespace GemTD.UI
 
 		static readonly (string, string)[] Hints =
 		{
+			("crush_", "machine_crushinator"), ("press_", "machine_press"), ("wheel_", "machine_wheel"), ("bench_", "machine_bench"), ("dial_", "machine_dial"), ("orrery_", "machine_orrery"), ("star_", "machine_orrery"), ("bell_", "machine_bell"), ("box_", "machine_box"), ("loom_", "machine_loom"),
 			("speed", "attack_speed"), ("crit_d", "crit_damage"), ("crit", "crit"), ("range", "range"), ("attack", "attack"), ("slot", "slot"), ("storage", "storage"), ("rock", "rock"), ("stone", "rock"),
 			("core", "core"), ("rune", "rune"), ("gold", "gold"), ("dust", "dust"), ("offline", "offline"), ("mulligan", "gem"), ("fus", "fuse"), ("socket", "rune"),
 		};

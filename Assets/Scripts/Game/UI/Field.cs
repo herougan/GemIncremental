@@ -5,6 +5,8 @@ using TowerDefence.Stats;
 using UnityEngine;
 using UnityEngine.UIElements;
 
+using PointerType = UnityEngine.UIElements.PointerType; // IMGUI has one too
+
 namespace GemTD.UI
 {
 	/// <summary>
@@ -49,11 +51,32 @@ namespace GemTD.UI
 			why.Show(false);
 			Surface.RegisterCallback<PointerDownEvent>(Pressed);
 			// A mouse can look before it presses.
-			Surface.RegisterCallback<PointerMoveEvent>(e => { if (Rocks && press == null && e.pointerType == PointerType.mouse) Preview(e.position); });
+			Surface.RegisterCallback<PointerMoveEvent>(e => { if (press != null || e.pointerType != PointerType.mouse) return; if (Rocks) Preview(e.position); else Look(e.position); });
+			Surface.RegisterCallback<PointerLeaveEvent>(e => LookAway());
+		}
+
+		GemInstance looked;
+
+		/// <summary>The mouse over a gem on the field: its reach and what it is, before anything is clicked.</summary>
+		void Look(Vector2 at)
+		{
+			GemInstance gem = ui.Desk && !Busy && PanelToTile(at, out Vector2Int tile) ? Game.Board?.GemAt(tile) : null;
+			if (gem == looked) return;
+			LookAway();
+			looked = gem;
+			Overlay.Looked = gem;
+			if (gem != null) ui.Tips.Say(new Rect(at.x - 24, at.y - 36, 48, 72), UI.Look.About(gem));
+		}
+
+		void LookAway()
+		{
+			if (looked == null) return;
+			looked = Overlay.Looked = null;
+			ui.Tips.Hide();
 		}
 
 		/// <summary>The status pill's text while a tool is in hand.</summary>
-		public string Prompt => Holding != null ? $"Tap a lit tile for {Holding.Def.Name}" : Rocks ? "Tap the path to lay a rock, or a rock to lift it" : null;
+		public string Prompt => Holding != null ? $"{ui.Press} a lit tile for {Holding.Def.Name}" : Rocks ? $"{ui.Press} the path to lay a rock, or a rock to lift it" : null;
 
 		#region Pointer
 
@@ -68,6 +91,8 @@ namespace GemTD.UI
 
 		void Pressed(PointerDownEvent e)
 		{
+			LookAway();
+			if (e.button == 1) { if (Busy) StopTools(); else ui.Close(); ui.Flush(); return; } // the right button puts things away
 			if (e.button != 0) return;
 			Vector2 at = e.position;
 			GemInstance gem = Holding == null && !Rocks && PanelToTile(at, out Vector2Int tile) ? Game.Board?.GemAt(tile) : null;
@@ -206,12 +231,18 @@ namespace GemTD.UI
 
 		void Tap(Vector2 at)
 		{
-			if (Game.Board == null || !PanelToTile(at, out Vector2Int tile)) return;
+			if (Game.Board != null && PanelToTile(at, out Vector2Int tile)) TapTile(tile, Overlay.Snap(at));
+		}
+
+		/// <summary>snapped: the lit tile nearest to where the finger came down, for a finger that just missed one.</summary>
+		public void TapTile(Vector2Int tile, Vector2Int? snapped = null)
+		{
+			if (Game.Board == null) return;
 			if (Rocks) { Rock(tile); return; }
 			if (Holding != null)
 			{
 				GemInstance gem = Holding;
-				if (Place(gem, Overlay.Snap(at) ?? tile)) StopTools();
+				if (Place(gem, snapped ?? tile)) StopTools();
 				return;
 			}
 			GemInstance there = Game.Board.GemAt(tile);
@@ -220,6 +251,30 @@ namespace GemTD.UI
 		}
 
 		#endregion Pointer
+
+		#region Controller
+
+		/// <summary>The controller's cursor is here now, or gone.</summary>
+		public void PointAt(Vector2Int? tile)
+		{
+			Overlay.Cursor = tile;
+			if (tile is not Vector2Int at) { why.Show(false); return; }
+			if (Holding != null) Overlay.Point(at, Game.Board.WhyNotPlace(Holding, at) == null);
+			else if (Rocks && TileToPanel(at, out Vector2 spot)) Preview(at, spot);
+		}
+
+		/// <summary>Picks up the gem on this tile; on an empty plot, asks which gem goes there.</summary>
+		public void Grab(Vector2Int tile)
+		{
+			if (Holding != null) { StopTools(); return; }
+			GemInstance gem = Game.Board?.GemAt(tile);
+			if (gem == null) { ui.Open(new GemsSheet()); return; }
+			Hold(gem);
+			PointAt(tile);
+			Game.Audio?.Sfx("gem_pickup");
+		}
+
+		#endregion Controller
 
 		#region Doing
 
@@ -267,8 +322,14 @@ namespace GemTD.UI
 		void Preview(Vector2 at)
 		{
 			bool on = PanelToTile(at, out Vector2Int tile);
-			Overlay.Trial(on ? tile : null);
-			Explain(on && !Game.Board.HasRock(tile) ? Game.Board.WhyNotRock(tile) : null, at);
+			if (on) Preview(tile, at);
+			else { Overlay.Trial(null); why.Show(false); }
+		}
+
+		void Preview(Vector2Int tile, Vector2 at)
+		{
+			Overlay.Trial(tile);
+			Explain(!Game.Board.HasRock(tile) ? Game.Board.WhyNotRock(tile) : null, at);
 		}
 
 		void Rock(Vector2Int tile)
@@ -378,7 +439,14 @@ namespace GemTD.UI
 		}
 
 		public GemInstance About { get => about; set { if (about != value) { about = value; MarkDirtyRepaint(); } } }
-		bool Busy => offered != null || about != null || rocks;
+		GemInstance looked;
+		/// <summary>The gem under the mouse.</summary>
+		public GemInstance Looked { set { if (looked != value) { looked = value; MarkDirtyRepaint(); } } }
+		bool Busy => offered != null || about != null || looked != null || rocks || cursor != null;
+
+		Vector2Int? cursor;
+		/// <summary>The tile a controller is on.</summary>
+		public Vector2Int? Cursor { get => cursor; set { if (cursor != value) { cursor = value; MarkDirtyRepaint(); } } }
 
 		/// <summary>Lights every tile this gem may go to.</summary>
 		public void Offer(GemInstance gem)
@@ -456,6 +524,7 @@ namespace GemTD.UI
 			painter.lineCap = LineCap.Round;
 
 			if (about != null) Reach(painter, Game.Board.TileToWorld(about.Tile), RangeOf(about));
+			if (looked != null && looked != about && looked.OnBoard) Reach(painter, Game.Board.TileToWorld(looked.Tile), RangeOf(looked));
 			if (offered != null)
 			{
 				foreach (Vector2Int tile in good)
@@ -471,6 +540,7 @@ namespace GemTD.UI
 				}
 			}
 			if (rocks) DrawRocks(painter);
+			if (cursor is Vector2Int here && offered == null) Tile(painter, here, 0.02f, Look.Fade(Look.Frost, 0.18f), Look.Frost);
 		}
 
 		void DrawRocks(Painter2D painter)

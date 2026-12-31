@@ -38,7 +38,7 @@ namespace GemTD
 			Dictionary<string, List<GemInstance>> free = new();
 			foreach (GemInstance gem in inventory.All)
 			{
-				if (gem.Locked) continue;
+				if (gem.Locked || Game.Errands?.IsAway(gem) == true) continue;
 				if (!free.TryGetValue(gem.DefId, out List<GemInstance> same)) free[gem.DefId] = same = new List<GemInstance>();
 				same.Add(gem);
 			}
@@ -91,7 +91,7 @@ namespace GemTD
 			return chosen;
 		}
 
-		bool IsFree(GemInstance gem) => !gem.Locked && inventory.All.Contains(gem);
+		bool IsFree(GemInstance gem) => !gem.Locked && Game.Errands?.IsAway(gem) != true && inventory.All.Contains(gem);
 
 		#endregion What can be made
 

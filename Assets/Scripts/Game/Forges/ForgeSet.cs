@@ -26,6 +26,7 @@ namespace GemTD
 		public readonly Runeforge Runeforge = new();
 		public readonly ResearchLab Research = new();
 		public readonly Sanctum Sanctum = new();
+		public readonly Works Works = new();
 
 		/// <summary>In the order a menu should list them.</summary>
 		public IReadOnlyList<Forge> All { get; }
@@ -34,7 +35,7 @@ namespace GemTD
 		IInventory inventory;
 		ISaveSystem save;
 
-		public ForgeSet() => All = new Forge[] { Foundry, Attunement, Architect, GemCutter, Treasury, Runeforge, Research, Sanctum };
+		public ForgeSet() => All = new Forge[] { Foundry, Attunement, Architect, GemCutter, Treasury, Runeforge, Research, Sanctum, Works };
 
 		public void Install()
 		{
@@ -50,6 +51,7 @@ namespace GemTD
 			Game.Runeforge = Runeforge;
 			Game.GemCutter = GemCutter;
 			Game.Research = Research;
+			Game.Works = Works;
 
 			// Whatever a Share can read: a gem's level or place, its neighbours, rocks, discoveries, zones cleared.
 			GameEvents.GemLevelled += OnGem;

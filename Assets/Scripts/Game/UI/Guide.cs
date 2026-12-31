@@ -49,7 +49,7 @@ namespace GemTD.UI
 				case "fuse": case "fuse_3": case "tier_3": return "fuse";
 				case "mulligan": return "pick";
 				case "daily": case "quest": case "achievements": case "streak_7": return "goals";
-				case "foundry": case "attunement": case "sanctum": case "treasury": case "architect": case "cutter": case "rune": case "research": case "eight": return "forges";
+				case "foundry": case "attunement": case "sanctum": case "treasury": case "architect": case "cutter": case "rune": case "research": case "eight": case "machine": return "forges";
 				case "speed": return "speed";
 				case "farm": return "farm";
 				default: return null;
@@ -126,8 +126,19 @@ namespace GemTD.UI
 			float left = visible ? at.x + at.width / 2 - width / 2 : ui.Units.x / 2 - width / 2;
 			if (visible && !ui.Tall && at.x > ui.Units.x * 0.7f) { left = at.x - width - gap; bottom = at.y + at.height; }
 			say.style.left = Math.Clamp(left, ui.Safe.Left + 12, Math.Max(ui.Safe.Left + 12, ui.Units.x - ui.Safe.Right - width - 12));
-			say.style.bottom = Math.Max(8, ui.Units.y - bottom);
-			tucked.style.right = ui.Tall ? 10 + ui.Safe.Right : 110 + ui.Safe.Right;
+			if (visible && ui.Desk && at.y < 200)
+			{
+				// Nothing fits above a tab at the top of the screen.
+				say.style.bottom = StyleKeyword.Null;
+				say.style.top = at.y + at.height + gap;
+				say.style.left = Math.Clamp(at.x + at.width / 2 - width / 2, 12, Math.Max(12, ui.Units.x - ui.Safe.Right - width - 12));
+			}
+			else
+			{
+				say.style.top = StyleKeyword.Null;
+				say.style.bottom = Math.Max(8, ui.Units.y - bottom);
+			}
+			tucked.style.right = ui.Tall ? 10 + ui.Safe.Right : (ui.Desk ? ui.PanelWidth + 26 : 110) + ui.Safe.Right;
 			tucked.style.top = ui.Safe.Top + (ui.Tall ? 118 : 70);
 		}
 	}

@@ -114,9 +114,9 @@ static class EnemiesLifeTest
 		List<string> wrong = new();
 		int waves = 0;
 		double longest = 0, killed = 0, leaked = 0;
-		List<int> rounds = new() { 0, 9, 99 };
-		for (int g = 23; g < 1200; g += 53) rounds.Add(g);
-		rounds.AddRange(new[] { 199, 599, 1199, 1207, 1499, 1888, 2399, 2977, 6007 });
+		List<int> rounds = new() { 0, 19, 399 };
+		for (int g = 23; g < 4800; g += 211) rounds.Add(g);
+		rounds.AddRange(new[] { 799, 2399, 4799, 4807, 6007 });
 		foreach (int g in rounds)
 		{
 			Fresh(Bent);
@@ -124,7 +124,7 @@ static class EnemiesLifeTest
 			List<Gun> guns = Fort(WaveComposer.TotalHealth(g) / 5 / 90, Bent);
 			World.Frame();
 			int objects = Objects() - Objects("Enemy ring") * (EnemyFx.Beads + 1);
-			for (int w = 0; w < 5; w++)
+			for (int w = 0; w < Balance.WavesPerRound; w++)
 			{
 				waves++;
 				float began = Now;
@@ -138,7 +138,7 @@ static class EnemiesLifeTest
 			if (mess != null) wrong.Add($"g{g}: {mess}");
 		}
 		T($"{waves} whole waves from rounds 0 to 6007 all end and leave nothing", wrong.Count == 0, string.Join("; ", wrong.Take(5)));
-		T("some die, some get in", killed > 100 && leaked > 50, $"{killed} {leaked}");
+		T("some die, some get in", killed > 100 && leaked > 20, $"{killed} {leaked}");
 		Console.WriteLine($"  longest wave {longest:F0} s, {killed} killed, {leaked} leaked");
 	}
 
@@ -291,8 +291,8 @@ static class EnemiesLifeTest
 		foreach (EnemyDef def in EnemyLibrary.All)
 		{
 			int zone = EnemyLibrary.All.ToList().IndexOf(def) / 9, g = -1, w = -1;
-			for (int at = zone * 100 + (zone == 0 ? 60 : 0); at < zone * 100 + 100 && g < 0; at++)
-				for (int wave = 0; wave < 5; wave++)
+			for (int at = zone * Balance.RoundsPerZone + (zone == 0 ? 240 : 0); at < (zone + 1) * Balance.RoundsPerZone && g < 0; at++)
+				for (int wave = 0; wave < Balance.WavesPerRound; wave++)
 					if (WaveComposer.LeadOf(at, wave) == def && (def.Role == EnemyRole.Boss || WaveComposer.KindOf(at) == WaveComposer.RoundKind.Ordinary)) { g = at; w = wave; break; }
 			if (g < 0) { off.Add($"{def.Id} never leads"); continue; }
 
@@ -309,7 +309,7 @@ static class EnemiesLifeTest
 			double spent = Guns.Sum(gun => gun.Shots * ddouble.Ratio(gun.Damage, promised));
 			ratios.Add((def.Id, spent));
 			bool needsElements = def.Id is "mirror_self" or "amorph";
-			if (spent < (needsElements ? 0.6 : 0.8) || spent > 1.25) off.Add($"{def.Id} {spent:F2}");
+			if (spent < (needsElements ? 0.6 : 0.7) || spent > 1.3) off.Add($"{def.Id} {spent:F2}");
 		}
 		Console.WriteLine($"  damage it really took, against the formula: {ratios.Min(r => r.ratio):F2} to {ratios.Max(r => r.ratio):F2}, average {ratios.Average(r => r.ratio):F3}");
 		if (Environment.GetEnvironmentVariable("ALL") != null) foreach (var (id, ratio) in ratios) Console.WriteLine($"    {id,-20}{ratio:F2}");

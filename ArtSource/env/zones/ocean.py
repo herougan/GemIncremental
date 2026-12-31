@@ -50,7 +50,7 @@ def build():
     for i in range(5):
         w = [.62, .86, .9, .86, .62][i]
         pad += box(w, .17, .06, DECK if i % 2 else '#d9a06a', 'Wood', .014).at(0, -.352 + .176 * i, BUILDABLE_TOP - .06)
-    P['buildable'] = pad + inlay(.265, .34, BUILDABLE_TOP, BRASS, 'Glow') + many(lathe([(.05, .06), (.03, .12), (.018, .1), (0, .1)], 5, '#fff0dc', 'Wood', cols=['#f0d9c4', '#fff6e6', '#6d4a5c']).at(x, y) for x, y in ((-.44, -.4), (.42, .43), (.45, .33)))
+    P['buildable'] = pad + plot_ring(BUILDABLE_TOP, BRASS, DECK, 'Glow') + many(lathe([(.05, .06), (.03, .12), (.018, .1), (0, .1)], 5, '#fff0dc', 'Wood', cols=['#f0d9c4', '#fff6e6', '#6d4a5c']).at(x, y) for x, y in ((-.44, -.4), (.42, .43), (.45, .33)))
     barn = lambda x, y, z, r, rx, rz: lathe([(r, 0), (r * .55, r * .9), (r * .35, r * .7), (0, r * .7)], 5, '#fff0dc', 'Stone', cols=['#e6d6c8', '#fffaf0', '#5a4a60']).rx(rx).rz(rz).at(x, y, z)
     P['rock'] = chunk(.82, .76, .6, '#5a6f9c', 71, 14, .045, crown='#7f94bd') + barn(-.2, -.3, .3, .07, 60, -20) + barn(-.08, -.35, .22, .05, 70, 0) + barn(-.26, -.26, .16, .05, 70, -30) + prism(star(5, .15, .065), 0, .035, ORANGE, 'Stone', .016).rx(62).rz(14).at(.18, -.32, .33) + tuft(4, .13, '#5fd0a0', 3, .03, .028).at(.33, -.24)
     hull = Part()

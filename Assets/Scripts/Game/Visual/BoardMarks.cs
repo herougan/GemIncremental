@@ -8,13 +8,13 @@ namespace GemTD
 	public class BoardMarks
 	{
 		// Paths lie on the floor. The ring crosses plots as well, so it lies just over those.
-		const float PathHeight = ZonePalette.FloorTop + 0.045f, DetourHeight = PathHeight + 0.015f, RangeHeight = ZonePalette.BuildableTop + 0.03f;
+		const float PathHeight = ZonePalette.FloorTop + 0.045f, DetourHeight = PathHeight + 0.015f, RangeHeight = ZonePalette.BuildableTop + 0.03f, SkyHeight = 0.75f;
 		const float ArrowWidth = 0.4f;
 
-		static readonly Color pathColour = new Color(1, 1, 1, 0.5f), detourColour = ElementStyle.Hex(0xFFB03A, 0.8f);
+		static readonly Color pathColour = new Color(1, 1, 1, 0.5f), detourColour = ElementStyle.Hex(0xFFB03A, 0.8f), skyColour = ElementStyle.Hex(0x9CDCFF, 0.35f);
 
 		readonly Transform parent;
-		readonly List<LineRenderer> path = new(), detour = new();
+		readonly List<LineRenderer> path = new(), detour = new(), sky = new();
 		MeshRenderer range;
 
 		public BoardMarks(Transform parent) => this.parent = parent;
@@ -66,7 +66,38 @@ namespace GemTD
 		}
 
 		public void ShowPaths(IBoard board, IReadOnlyList<IReadOnlyList<Vector2Int>> routes) => Lay(path, board, routes, pathColour, PathHeight);
-		public void HidePaths() => Hide(path, 0);
+		public void HidePaths()
+		{
+			Hide(path, 0);
+			Hide(sky, 0);
+		}
+
+		/// <summary>The roads flyers take, high over everything.</summary>
+		public void ShowSky(IReadOnlyList<IReadOnlyList<Vector3>> roads)
+		{
+			int used = 0;
+			foreach (IReadOnlyList<Vector3> road in roads)
+			{
+				LineRenderer line = Next(sky, ref used);
+				if (line == null) break;
+				line.positionCount = road.Count;
+				for (int i = 0; i < road.Count; i++) line.SetPosition(i, new Vector3(road[i].x, SkyHeight, road[i].z));
+				line.startColor = line.endColor = skyColour;
+				line.enabled = true;
+			}
+			Hide(sky, used);
+		}
+
+		LineRenderer Next(List<LineRenderer> lines, ref int used)
+		{
+			if (used == lines.Count)
+			{
+				LineRenderer made = Make();
+				if (made == null) return null;
+				lines.Add(made);
+			}
+			return lines[used++];
+		}
 
 		/// <summary>How they'd walk with a rock in place. Null or empty hides it.</summary>
 		public void ShowDetour(IBoard board, IReadOnlyList<IReadOnlyList<Vector2Int>> routes) => Lay(detour, board, routes, detourColour, DetourHeight);
@@ -87,13 +118,8 @@ namespace GemTD
 				foreach (IReadOnlyList<Vector2Int> route in routes)
 				{
 					if (route == null || route.Count < 2) continue;
-					if (used == lines.Count)
-					{
-						LineRenderer made = Make();
-						if (made == null) break;
-						lines.Add(made);
-					}
-					LineRenderer line = lines[used++];
+					LineRenderer line = Next(lines, ref used);
+					if (line == null) break;
 					line.positionCount = route.Count;
 					for (int i = 0; i < route.Count; i++)
 					{

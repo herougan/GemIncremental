@@ -14,7 +14,7 @@ static class BoardMapTest
 	{
 		string[] order = { "forest", "orchard", "desert", "hive", "ocean", "marble", "ice", "haunted", "security", "techno", "false_beings", "hell" };
 		T("twelve zones, in order", ZoneLibrary.All.Select(z => z.Id).SequenceEqual(order) && ZoneLibrary.All.Select((z, i) => z.Index == i && (int)z.Biome == i).All(x => x));
-		T("round 1100 opens the last zone, and World 2 starts over", ZoneLibrary.ForRound(1100).Id == "hell" && ZoneLibrary.ForRound(1200).Id == "forest");
+		T("round 4400 opens the last biome, and after it the first comes round again", ZoneLibrary.ForRound(4400).Id == "hell" && ZoneLibrary.ForRound(4800).Id == "forest");
 
 		bool valid = true, routes = true, plots = true, spots = true, open = true, rocks = true, gentle = true;
 		foreach (ZoneDef zone in ZoneLibrary.All)

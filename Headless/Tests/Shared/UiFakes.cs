@@ -12,6 +12,7 @@ namespace UiFakes
 		public static bool Did(string start) => Log.Any(l => l.StartsWith(start));
 		public static DateTime Now = new(2026, 12, 25, 9, 0, 0, DateTimeKind.Utc);
 
+		public static Places Places;
 		public static Wallet Wallet; public static Inventory Inventory; public static Run Run; public static Board Board; public static Mulligan Mulligan; public static Quests Quests; public static Daily Daily; public static Offline Offline; public static Save Save; public static Audio Audio; public static Runeforge Runeforge; public static Lab Lab; public static Cutter Cutter;
 
 		/// <summary>day 1: one gem, nothing else yet. Otherwise a player three and a half weeks in.</summary>
@@ -22,7 +23,7 @@ namespace UiFakes
 			Game.Wallet = Wallet = new Wallet(); Game.Inventory = Inventory = new Inventory(); Game.Levels = new Levels(); Game.Fusion = new Fusion(); Game.Board = Board = new Board(); Game.Run = Run = new Run(); Game.Mulligan = Mulligan = new Mulligan();
 			foreach (ForgeId id in Enum.GetValues(typeof(ForgeId))) Game.Forges[id] = id switch { ForgeId.Runeforge => Runeforge = new Runeforge(), ForgeId.Research => Lab = new Lab(), ForgeId.GemCutter => Cutter = new Cutter(), _ => new Forge(id) };
 			Game.Runeforge = Runeforge; Game.Research = Lab; Game.GemCutter = Cutter;
-			Game.Quests = Quests = new Quests(); Game.Achievements = new Achievements(); Game.Daily = Daily = new Daily(); Game.Offline = Offline = new Offline(); Game.Compendium = new Compendium(); Game.Save = Save = new Save(); Game.Audio = Audio = new Audio();
+			Game.Quests = Quests = new Quests(); Game.Achievements = new Achievements(); Game.Daily = Daily = new Daily(); Game.Offline = Offline = new Offline(); if (!dayOne) { Game.Errands = new Errands(new GameCalendar(), new Tally()); Errand first = Game.Errands.Offers.FirstOrDefault(); if (first != null) Game.Errands.Send(first, Game.Errands.Best(first)); } Game.Compendium = new Compendium(); if (!dayOne) Game.Places = Places = new Places(); Game.Save = Save = new Save(); Game.Audio = Audio = new Audio();
 			if (dayOne)
 			{
 				Wallet.Have[CurrencyKind.Gold] = 64; Inventory.Own("ruby", 1).IsNew = true; Run.GlobalRound = Run.BestRound = 0; Run.Phase = RunPhase.Idle; Run.MaxSpeed = 1; Run.WaveInRound = 0; Run.CoreHealth = Run.CoreMaxHealth = 20; Inventory.BoardSlots = 4; Mulligan.PendingPicks = 0; Offline.Pending = null; Daily.IsReady = true; Daily.Streak = 0; Runeforge.All.Clear(); Lab.Now.Clear();
@@ -85,7 +86,7 @@ namespace UiFakes
 
 	public class Wallet : IWallet
 	{
-		public readonly Dictionary<CurrencyKind, ddouble> Have = new() { [CurrencyKind.Gold] = 0, [CurrencyKind.Dust] = 0, [CurrencyKind.Prism] = 0 };
+		public readonly Dictionary<CurrencyKind, ddouble> Have = new() { [CurrencyKind.Gold] = 0, [CurrencyKind.Dust] = 0, [CurrencyKind.Prism] = 0, [CurrencyKind.Crystal] = 0, [CurrencyKind.Mile] = 0, [CurrencyKind.Spark] = 0, [CurrencyKind.Star] = 0 };
 		public event Action<CurrencyKind> Changed;
 		public ddouble Get(CurrencyKind kind) => Have[kind]; public bool CanAfford(CurrencyKind kind, ddouble amount) => Have[kind] >= amount;
 		public void Add(CurrencyKind kind, ddouble amount) { Have[kind] += amount; Changed?.Invoke(kind); }
@@ -144,6 +145,10 @@ namespace UiFakes
 
 	public class Board : IBoard
 	{
+		public int SkyGap { get; set; }
+		public bool NextDoorEmpty { get; set; }
+		public GemInstance MindNextDoor() { NextDoorEmpty = false; return Game.Inventory.OnBoard.First(); }
+		public bool GuardSky() { bool gap = SkyGap > 0; SkyGap = 0; return gap; }
 		public static readonly string[] Rows = { "wwwwwwwwwwww", "wbbbbbbbbbSw", "wbbfffffffff", "wbffffbbbbfw", "wbfbbbbbbbfw", "wbffbbfffffw", "wbbfbbfbbbbw", "wbffffffbbbw", "wbfbbbbfffbw", "wbffbbbbbfbw", "wbbfffbbffbw", "wwbbbffffbbw", "wbbbbbbbffbw", "wbffffffffbw", "wbCbbbbbbbbw", "wwwwwwwwwwww" };
 		public Board()
 		{
@@ -174,13 +179,13 @@ namespace UiFakes
 	public class Run : IRunLoop
 	{
 		public event Action Changed; public void Raise() => Changed?.Invoke();
-		public int GlobalRound { get; set; } = 236; public int World => GlobalRound / Balance.RoundsPerWorld; public ZoneDef Zone => ZoneLibrary.All.Count == 0 ? null : ZoneLibrary.ForRound(GlobalRound); public int StageInZone => GlobalRound / 10 % 10; public int RoundInStage => GlobalRound % 10; public int WaveInRound { get; set; } = 3;
+		public int GlobalRound { get; set; } = 236; public int World => GlobalRound / Balance.RoundsPerWorld; public ZoneDef Zone => ZoneLibrary.All.Count == 0 ? null : ZoneLibrary.ForRound(GlobalRound); public int StageInZone => GlobalRound / Balance.RoundsPerStage % Balance.StagesPerZone; public int RoundInStage => GlobalRound % Balance.RoundsPerStage; public int WaveInRound { get; set; } = 3;
 		public int BestRound { get; set; } = 236; public RunPhase Phase { get; set; } = RunPhase.Fighting; public int EnemiesLeft { get; set; } = 12; public double CoreHealth { get; set; } = 34; public double CoreMaxHealth { get; set; } = 38;
 		bool frozen; public bool Frozen { get => frozen; set { if (frozen == value) return; frozen = value; Fake.Log.Add(value ? "freeze" : "resume"); GameEvents.RaiseFrozenChanged(value); Changed?.Invoke(); } }
 		int speed = 2; public int Speed { get => speed; set { speed = Math.Clamp(value, 1, MaxSpeed); Fake.Log.Add("speed " + speed); Changed?.Invoke(); } } public int MaxSpeed { get; set; } = 3;
 		bool farming; public bool Farming { get => farming; set { farming = value; Fake.Log.Add(value ? "farm" : "push"); Changed?.Invoke(); } }
 		public void StartRun() { Phase = RunPhase.Fighting; CoreHealth = CoreMaxHealth; Fake.Log.Add("start run"); Changed?.Invoke(); }
-		public bool GoToStage(int globalStage) { if (globalStage * 10 > BestRound) return false; GlobalRound = globalStage * 10; Phase = RunPhase.Idle; Fake.Log.Add("go to stage " + globalStage); Changed?.Invoke(); return true; }
+		public bool GoToStage(int globalStage) { if (globalStage * Balance.RoundsPerStage > BestRound) return false; GlobalRound = globalStage * Balance.RoundsPerStage; Phase = RunPhase.Idle; Fake.Log.Add("go to stage " + globalStage); Changed?.Invoke(); return true; }
 		public ddouble GoldPerMinute => 2.1e7; public void Break() { Phase = RunPhase.Defeated; CoreHealth = 0; GameEvents.RaiseDefeated(); Changed?.Invoke(); }
 	}
 
@@ -194,7 +199,7 @@ namespace UiFakes
 
 	public class Forge : IForge
 	{
-		static readonly Dictionary<ForgeId, (string, string, string)> Names = new() { [ForgeId.Foundry] = ("Foundry", "Makes every gem better", "attack,attack_speed,crit_chance,crit_damage,range"), [ForgeId.Attunement] = ("Attunement Altar", "One element at a time", "fire,ice,nature,electric,dark"), [ForgeId.Architect] = ("Architect's Table", "Room for more", "slots,storage,rocks,mulligan_choices,cornerstone"), [ForgeId.GemCutter] = ("Gem Cutter", "Master one gem at a time", "lineage"), [ForgeId.Treasury] = ("Treasury", "More from everything", "gold,offline_rate,dust"), [ForgeId.Runeforge] = ("Runeforge", "Strike a rune, set it in a gem", "rune_capacity,rune_luck"), [ForgeId.Research] = ("Research Lab", "Good things take time", "attack_theory,core_theory,fusion_theory,gold_theory"), [ForgeId.Sanctum] = ("Core Sanctum", "Keeps the Core standing", "core_health,core_mend,thorns") };
+		static readonly Dictionary<ForgeId, (string, string, string)> Names = new() { [ForgeId.Foundry] = ("Foundry", "Makes every gem better", "attack,attack_speed,crit_chance,crit_damage,range"), [ForgeId.Attunement] = ("Attunement Altar", "One element at a time", "fire,ice,nature,electric,dark"), [ForgeId.Architect] = ("Architect's Table", "Room for more", "slots,storage,rocks,mulligan_choices,cornerstone"), [ForgeId.GemCutter] = ("Gem Cutter", "Master one gem at a time", "lineage"), [ForgeId.Treasury] = ("Treasury", "More from everything", "gold,offline_rate,dust"), [ForgeId.Runeforge] = ("Runeforge", "Strike a rune, set it in a gem", "rune_capacity,rune_luck"), [ForgeId.Research] = ("Research Lab", "Good things take time", "attack_theory,core_theory,fusion_theory,gold_theory"), [ForgeId.Sanctum] = ("Core Sanctum", "Keeps the Core standing", "core_health,core_mend,thorns"), [ForgeId.Works] = ("Machine Hall", "Every loop counts", "crush_size,press_power") };
 		static readonly Dictionary<string, (string, string)> Lines = new() { ["attack"] = ("Heavier Facets", "attack"), ["attack_speed"] = ("Quick Settings", "attack speed"), ["crit_chance"] = ("Keen Edges", "crit chance"), ["crit_damage"] = ("Deep Cuts", "crit damage"), ["range"] = ("Clear Sight", "range"), ["slots"] = ("Plinths", "board slots"), ["storage"] = ("Cabinets", "storage"), ["rocks"] = ("Quarry", "rocks"), ["mulligan_choices"] = ("Wider Tray", "gems to pick from"), ["cornerstone"] = ("Cornerstones", "attack beside a rock") };
 		public Forge(ForgeId id) { Id = id; Name = Names[id].Item1; Tagline = Names[id].Item2; int i = 0; foreach (string n in Names[id].Item3.Split(',')) Lineup.Add(Make(n, 12 * ++i)); }
 		public readonly List<ForgeNode> Lineup = new();
@@ -264,6 +269,21 @@ namespace UiFakes
 	}
 	public class Offline : IOffline { public OfflineReport Pending { get; set; } = new() { Away = TimeSpan.FromMinutes(624), Counted = TimeSpan.FromHours(8), Gold = 4.12e8, Dust = 380 }; public void Collect() { if (Pending == null) return; Fake.Log.Add("collect"); Game.Wallet?.Add(CurrencyKind.Gold, Pending.Gold); Pending = null; } }
 	public class Compendium : ICompendium { public event Action Changed; int N(string id) => EnemyLibrary.All.ToList().FindIndex(e => e.Id == id); public long Kills(string id) => 21700 / (N(id) + 1); public int Level(string id) => 9 - N(id) / 4; public double DamageBonus(string id) => 0.02 * Level(id); public bool IsSeen(string id) => N(id) < 29 && N(id) % 9 != 5; public void Raise() => Changed?.Invoke(); }
+	public class Places : IPlaces
+	{
+		public PlaceDef Here { get; set; } = PlaceTable.All[0];
+		public Dictionary<string, int> Levels = new() { ["garden"] = 7, ["market"] = 2 };
+		public HashSet<string> Finished = new() { "garden_rocks", "garden_level" };
+		public int Level(PlaceDef place) => Levels.GetValueOrDefault(place.Id);
+		public double Fallen(PlaceDef place) => Level(place) == 0 ? 0 : NextAt(place) * 0.4;
+		public double NextAt(PlaceDef place) => Math.Round(250 * Math.Pow(1.4, Level(place)));
+		public double Progress(PlaceDef place, PlaceGoal goal) => IsDone(place, goal) ? goal.Target : Math.Floor(goal.Target * 0.6);
+		public bool IsDone(PlaceDef place, PlaceGoal goal) => Finished.Contains(goal.Id);
+		public event Action Changed; public event Action<PlaceDef> Levelled; public event Action<PlaceDef, PlaceGoal, Reward> GoalDone;
+		public void Raise() => Changed?.Invoke();
+		public void LevelUp() { Levels[Here.Id] = Level(Here) + 1; Levelled?.Invoke(Here); Changed?.Invoke(); }
+		public void Finish(PlaceGoal goal) { Finished.Add(goal.Id); GoalDone?.Invoke(Here, goal, goal.Reward()); Changed?.Invoke(); }
+	}
 	public class Save : ISaveSystem { public void Register(ISaveable part) { } public void SaveNow() => Fake.Log.Add("save"); public bool Load() => true; public void Wipe() => Fake.Log.Add("wipe"); public string Export() => "GEMTD1:abc"; public bool Import(string text) { bool ok = text.StartsWith("GEMTD1:"); Fake.Log.Add("import " + ok); return ok; } }
 	public class Audio : IAudio { public readonly List<string> Played = new(); public void Music(string name) { } public void Sfx(string name, float volume = 1) => Played.Add(name); public float MusicVolume { get; set; } = 0.6f; public float SfxVolume { get; set; } = 0.8f; }
 }
