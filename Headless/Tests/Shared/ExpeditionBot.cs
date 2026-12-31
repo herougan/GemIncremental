@@ -44,7 +44,7 @@ class ExpeditionBot
 			case ExpeditionStep.Fight: Fight(); break;
 			case ExpeditionStep.Shop: Shop(); break;
 			case ExpeditionStep.Camp:
-				if (E.CoreHealth < E.CoreMaxHealth * 0.7) E.Rest(); else E.Train();
+				if (E.CoreHealth < E.CoreMaxHealth * 0.7) E.Rest(); else if (E.Act == 0 || Careless) E.Train(); else E.Cut();
 				break;
 			case ExpeditionStep.Curio:
 				for (int i = 0; i < E.Curio.Choices.Length; i++) if (E.Choose(Careless ? E.Curio.Choices.Length - 1 - i : i)) break;
@@ -74,6 +74,12 @@ class ExpeditionBot
 			{
 				string best = Careless ? E.RelicOffer[Dice.Next(E.RelicOffer.Count)] : E.RelicOffer.OrderByDescending(RelicWorth).First();
 				if (!E.TakeRelic(best)) { Play.Fault("a relic that can't be taken"); return; }
+			}
+			else if (E.CutOffer.Count > 0)
+			{
+				GemInstance star = Careless ? Game.Inventory.All[Dice.Next(Game.Inventory.All.Count)] : Game.Inventory.OnBoard.OrderByDescending(Worth).FirstOrDefault() ?? Game.Inventory.All.FirstOrDefault();
+				string cut = Careless ? E.CutOffer[Dice.Next(E.CutOffer.Count)] : E.CutOffer.OrderByDescending(id => CutLibrary.Get(id).Effects.Sum(f => f.Value * (f.Per?.Invoke(star) ?? 1))).First();
+				if (!(star == null ? E.SkipCut() : E.TakeCut(cut, star))) { Play.Fault("a cut that can't be taken"); return; }
 			}
 			else
 			{
@@ -171,6 +177,11 @@ class ExpeditionBot
 			Pass(1);
 			Fought++;
 			if (i % 5 == 0) Improve();
+			// One a wave at the most, once the field is full; a careless one forgets they're there.
+			if (!Careless && E.Flasks.Count > 0 && i % 6 == 5 && EnemyField.Count >= 5 && (E.Room != RoomKind.Fight || E.Flasks.Count >= E.FlaskSlots || E.Notes.Leaked))
+			{
+				for (int f = 0; f < E.Flasks.Count; f++) if (E.UseFlask(f)) break;
+			}
 		}
 		if (E.Phase == RunPhase.Fighting) Play.Fault("a fight that never ends");
 		Fights.Add((depth, room, E.Step == ExpeditionStep.Over && !E.Won ? before : before - E.CoreHealth, Fought - began, what));
@@ -179,7 +190,7 @@ class ExpeditionBot
 	void Shop()
 	{
 		if (E.CoreHealth < E.CoreMaxHealth * 0.5) while (E.CoreHealth < E.CoreMaxHealth * 0.8 && E.BuyHealing()) { }
-		foreach (ShopItem item in E.Shop.OrderByDescending(i => i.Relic != "" ? 3 : GemWorth(GemLibrary.Get(i.Gem))).ToList()) E.Buy(item);
+		foreach (ShopItem item in E.Shop.OrderByDescending(i => i.Relic != "" ? 3 : i.Flask != "" ? 1.4 : GemWorth(GemLibrary.Get(i.Gem))).ToList()) E.Buy(item);
 		if (!E.Leave()) Play.Fault("can't leave the shop");
 	}
 }

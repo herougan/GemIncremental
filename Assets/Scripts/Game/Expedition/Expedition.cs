@@ -170,7 +170,8 @@ namespace GemTD
 		public int StageInZone => Running && Room == RoomKind.Boss ? Balance.StagesPerZone - 1 : 0;
 		public int RoundInStage => Running && Room == RoomKind.Boss ? Balance.RoundsPerStage - 1 : 0;
 		public int WaveInRound => Room is RoomKind.Boss or RoomKind.Elite && wavesSent == Waves ? Balance.WavesPerRound - 1 : Math.Min(Balance.WavesPerRound - 2, Math.Max(0, wavesSent - 1));
-		public int BestRound => GlobalRound;
+		/// <summary>Past everything the main game opens by its rounds: in here every gem turns up and every tier can be fused from the start.</summary>
+		public int BestRound => Balance.RoundsPerLap;
 		/// <summary>Whole maps from the start, a little larger each act, and with one more stone for the enemies in each.</summary>
 		public int GrownTo => run.Act == 0 ? Balance.MapWholeRound : Balance.StoneRounds[Math.Min(run.Act, Balance.StoneRounds.Length) - 1];
 
@@ -201,7 +202,8 @@ namespace GemTD
 			return SetOut(satchel, heat, WordBook.SeedOf(word), word);
 		}
 
-		internal bool SetOut(string satchel, int heat, int seed, string word = "")
+		/// <summary>From a bare number, for tests. Runs without a word earn none.</summary>
+		public bool SetOut(string satchel, int heat, int seed, string word = "")
 		{
 			if (Running) return false;
 			Satchel with = Hall.OpenSatchels.FirstOrDefault(s => s.Id == satchel);
@@ -634,6 +636,7 @@ namespace GemTD
 			Hall.Reached("best_relics", run.Relics.Count);
 			// A bigger Core comes with the extra in it. A smaller one only spills what no longer fits.
 			CoreHealth = Math.Clamp(CoreHealth + Math.Max(0, CoreMaxHealth - before), 1, CoreMaxHealth);
+			while (board.RocksPlaced > board.RockLimit && board.RemoveRock(board.Rocks[^1])) { }
 			EntityManager.MarkEnhancementsDirty();
 		}
 

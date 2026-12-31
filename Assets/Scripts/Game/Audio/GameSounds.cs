@@ -195,7 +195,7 @@ namespace GemTD
 		{
 			fanfare = 3;
 			// Farming the last stage clears its zone again and again; the big moment is only for the first time.
-			firstClear = (GemTD.Game.Run == null || GemTD.Game.Run.BestRound <= (globalZone + 1) * Balance.RoundsPerZone) && celebrated.Add(globalZone);
+			firstClear = GemTD.Game.Expedition != null || (GemTD.Game.Run == null || GemTD.Game.Run.BestRound <= (globalZone + 1) * Balance.RoundsPerZone) && celebrated.Add(globalZone);
 		}
 
 		void PlayFanfare()

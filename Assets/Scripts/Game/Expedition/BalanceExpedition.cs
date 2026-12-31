@@ -27,8 +27,10 @@ namespace GemTD
 		#region Fights
 
 		/// <summary>Enemy health at a depth (rooms from the start, 0 to 26), next to the first fight's.</summary>
-		public static double ExpeditionHealth(int depth) => Math.Pow(ExpeditionHealthGrowth, depth) * (1 + 0.05 * depth);
+		public static double ExpeditionHealth(int depth) => Math.Pow(ExpeditionHealthGrowth, depth) * (1 + 0.05 * depth) * (depth < ExpeditionRows ? 1 + ExpeditionEarly * depth / ExpeditionRows : 1 + ExpeditionLater);
 		public static double ExpeditionHealthGrowth = 1.20;
+		/// <summary>On top of that: up to the first over the first act, and the second from then on. By then there are relics, cuts and fused gems.</summary>
+		public static double ExpeditionEarly = 0.15, ExpeditionLater = 0.6;
 		public static double ExpeditionAttack(int depth) => 1 + 0.045 * depth;
 		/// <summary>Gold for a wave, next to the first fight's. Levels cost a third more each time, so this has to grow as well.</summary>
 		public static double ExpeditionGold(int depth) => Math.Pow(ExpeditionGoldGrowth, depth);
@@ -42,7 +44,7 @@ namespace GemTD
 		public static double ExpeditionWaveFirst = 13, ExpeditionWaveLast = 18;
 		/// <summary>The very first fight, met with three gems and nothing else, is this much of its size.</summary>
 		public static double FirstFight = 0.65;
-		public static double EliteWaveSize = 1.3, BossWaveSize = 2.7;
+		public static double EliteWaveSize = 1.3, BossWaveSize = 2.1;
 		/// <summary>Enemies quicker than this (tiles a second) count for more of a wave, by how much quicker to this power.</summary>
 		public static double ExpeditionWalk = 1.2, ExpeditionHaste = 1.2;
 		/// <summary>What the rank and file do to the Core, next to elites and bosses: a few getting through should hurt, not end it.</summary>
@@ -120,8 +122,9 @@ namespace GemTD
 
 		#region Heat and echoes
 
+		public static double HeatHealthEach = 0.15;
 		public const int MostHeat = 15;
-		public static double HeatHealth(int heat) => 1 + 0.13 * heat;
+		public static double HeatHealth(int heat) => 1 + HeatHealthEach * heat;
 		/// <summary>From this heat on: elites carry a modifier; shops charge more; camps mend less; ordinary waves may carry one too; the boss does; picks lose a reroll; the Core is smaller; most fights have an omen; fights leave less dust; and bring a wave more.</summary>
 		public const int HeatElites = 2, HeatPrices = 3, HeatCamps = 5, HeatWaves = 7, HeatBosses = 9, HeatRerolls = 11, HeatCore = 12, HeatOmens = 13, HeatDust = 14, HeatWaveMore = 15;
 		public const double HeatCoreLost = 4, HeatDustKept = 0.7;

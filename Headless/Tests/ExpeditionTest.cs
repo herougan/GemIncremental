@@ -43,7 +43,7 @@ static class ExpeditionTest
 		T("there are enough relics of each kind to offer three", new[] { RelicRarity.Common, RelicRarity.Rare, RelicRarity.Boss, RelicRarity.Cursed }.All(k => RelicLibrary.All.Count(r => r.Rarity == k) >= 4));
 		T("hall and satchel ids are unique", ExpeditionHall.Rows.Select(r => r.Id).Distinct().Count() == ExpeditionHall.Rows.Length && ExpeditionHall.Satchels.Select(r => r.Id).Distinct().Count() == ExpeditionHall.Satchels.Length);
 		T("satchels hold real gems and relics", ExpeditionHall.Satchels.All(s => s.Gems.All(g => GemLibrary.TryGet(g, out _)) && RelicLibrary.TryGet(s.Relic, out _)));
-		T("a satchel opens for each level", ExpeditionHall.Rows.First(r => r.Id == "satchels").MaxLevel == ExpeditionHall.Satchels.Length - 1);
+		T("a satchel opens for each level", ExpeditionHall.Rows.First(r => r.Id == "satchels").MaxLevel == ExpeditionHall.Satchels.Count(s => s.Feat == null) - 1);
 		T("curio ids are unique", CurioLibrary.All.Select(c => c.Id).Distinct().Count() == CurioLibrary.All.Count);
 		string[] missing = RelicLibrary.All.Select(r => r.Icon).Concat(ExpeditionHall.Rows.Select(r => r.Icon)).Concat(CurioLibrary.All.Select(c => c.Icon)).Distinct().Where(i => !IconExists(i)).ToArray();
 		T("every icon named exists", missing.Length == 0, string.Join(", ", missing));
@@ -110,7 +110,7 @@ static class ExpeditionTest
 					var waves = ExpeditionWaves.Compose(77, zone.Id, act, row, 1, room, heat);
 					var again = ExpeditionWaves.Compose(77, zone.Id, act, row, 1, room, heat);
 					same &= waves.SelectMany(w => w).Select(g => (g.Enemy.Id, g.Count, g.HealthFactor)).SequenceEqual(again.SelectMany(w => w).Select(g => (g.Enemy.Id, g.Count, g.HealthFactor)));
-					bool ok = waves.Count == ExpeditionWaves.Count(room) && waves.All(w => w.Count > 0 && w.All(g => g.Count > 0 && g.HealthFactor > 0 && !double.IsInfinity(g.HealthFactor) && g.AttackFactor > 0 && g.GoldFactor > 0));
+					bool ok = waves.Count == ExpeditionWaves.Count(room, null, heat) && waves.All(w => w.Count > 0 && w.All(g => g.Count > 0 && g.HealthFactor > 0 && !double.IsInfinity(g.HealthFactor) && g.AttackFactor > 0 && g.GoldFactor > 0));
 					ok &= room != RoomKind.Boss || waves.Last().Count(g => g.Enemy.Role == EnemyRole.Boss) == 1;
 					ok &= room != RoomKind.Elite || waves.Last().Any(g => g.Enemy.Role == EnemyRole.Elite);
 					if (!ok) worst = $"{zone.Id} act {act} row {row} {room}";
@@ -211,7 +211,7 @@ static class ExpeditionTest
 		T("the enemies wait to be let in", E.Coming.Count == Balance.FightWaves && E.Phase == RunPhase.Idle && E.EnemiesLeft == 0);
 		double gold = (double)Game.Wallet.Get(CurrencyKind.Gold);
 		Win();
-		T("winning pays gold and dust", (double)Game.Wallet.Get(CurrencyKind.Gold) > gold && Game.Wallet.Get(CurrencyKind.Dust) == Balance.FightDust, Game.Wallet.Get(CurrencyKind.Gold).PrettyPrint());
+		T("winning pays gold and dust", (double)Game.Wallet.Get(CurrencyKind.Gold) > gold && Game.Wallet.Get(CurrencyKind.Dust) == Balance.FightDust + (E.LastDare == null ? 0 : E.DarePays), Game.Wallet.Get(CurrencyKind.Gold).PrettyPrint());
 		T("and a pick of three, before anything else", E.Picks.PendingPicks == 1 && E.Picks.Choices.Count == 3 && E.WhyNotEnter(1) != null);
 		string first = string.Join(",", E.Picks.Choices.Select(c => c.Id));
 		T("one reroll", E.Picks.Reroll() && string.Join(",", E.Picks.Choices.Select(c => c.Id)) != first && !E.Picks.Reroll());
