@@ -144,6 +144,8 @@ namespace GemTD
 				(3, "Third Time Round", 1, 0), (7, "A Whole Week", 1, 2), (14, "Fortnight's Notice", 1, 0), (30, "Part of the Furniture", 2, 4), (100, "Triple Digits", 3, 5), (200, "Long Haul", 4, 6), (355, "Another Trip Round the Sun", 8, 7)));
 			rows.AddRange(Family("errands", "goals:day", "Finish {0} daily quests", "quest",
 				(10, "Helpful", 1, 0), (240, "Reliable", 1, 0), (500, "Never Says No", 2, 0), (860, "Employee of the Year", 4, 6)));
+			rows.AddRange(Family("outings", "errands", "Bring your gems home from {0} errands", "travel",
+				(5, "Home by Supper", 1, 0), (60, "Old Hands at It", 1, 0), (300, "Seen It All", 2, 0)));
 			rows.AddRange(Family("weeklies", "goals:week", "Finish {0} weekly quests", "quest",
 				(5, "Week In, Week Out", 1, 0), (75, "Standing Appointment", 3, 5)));
 			rows.Add(One("offline.1", "offline", 250, "Money for Nothing", "Collect offline earnings 250 times", "offline", 2));

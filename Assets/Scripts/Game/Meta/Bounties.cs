@@ -44,7 +44,7 @@ namespace GemTD
 			bool captain = round % Balance.RoundsPerStage == Balance.RoundsPerStage - 1;
 			double worth = def.Role == EnemyRole.Boss ? Balance.BossDust : def.Role != EnemyRole.Elite ? 0 : captain ? Balance.CaptainDust : Balance.EliteDust;
 			if (worth <= 0) return;
-			wallet.Add(CurrencyKind.Dust, Balance.DustScale(round) * (ddouble)(worth * (1 + Game.NodeValue(ForgeId.Treasury, "boss_dust"))));
+			wallet.Add(CurrencyKind.Dust, Balance.DustScale(round) * (ddouble)(worth * (1 + Game.NodeValue(ForgeId.Treasury, "boss_dust")) * (1 + Places.Gift(PlaceTable.Market))));
 		}
 
 		void PayFirstClear(int globalStage)

@@ -284,6 +284,8 @@ static class MetaGoalsTest
 		Goal week = Game.Quests.Weekly[0];
 		for (int i = 0; i < 6000 && !week.IsDone; i++) Do(p, KeyOf(week));
 		Game.Quests.Claim(week);
+		Board(p, new List<GemInstance>());
+		Errand errand = Game.Errands.Offers[0]; Game.Errands.Send(errand, Game.Errands.Best(errand)); p.Wait(errand.Def.Hours + 1); Game.Errands.Collect(errand);
 		p.Tick();
 
 		Tally tally = MetaSystems.Tally;

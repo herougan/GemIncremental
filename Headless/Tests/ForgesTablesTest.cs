@@ -13,7 +13,7 @@ static class ForgesTablesTest
 
 		T("nine forges are installed", Game.Forges.Count == 9 && Enum.GetValues(typeof(ForgeId)).Cast<ForgeId>().All(id => Game.Forges[id].Id == id));
 		foreach (Player.Forge forge in bench.Set.All)
-			T($"{forge.Name} has 4 to 14 nodes, or 20 if it shows one machine at a time, not counting gem types", forge.Nodes.Count >= 4 && forge.Nodes.Count <= (forge is Works ? 20 : 14), forge.Nodes.Count.ToString());
+			T($"{forge.Name} has 4 to 14 nodes, or 26 if it shows one machine at a time, not counting gem types", forge.Nodes.Count >= 4 && forge.Nodes.Count <= (forge is Works ? 26 : 14), forge.Nodes.Count.ToString());
 
 		var agreed = new Dictionary<ForgeId, string[]>
 		{

@@ -34,7 +34,7 @@ static class UiFlowTest
 
 	static int Main()
 	{
-		Placing(); Rocks(); Running(); Levelling(); Fusing(); TwoWays(); ForgesAndRunes(); Coming(); Goals(); Saves(); Refreshing(); Desk(); Looks(); Guiding(); Scenes();
+		Placing(); Rocks(); Running(); NextDoor(); Levelling(); Fusing(); TwoWays(); ForgesAndRunes(); Coming(); Goals(); OnErrands(); Saves(); Refreshing(); Desk(); Looks(); Guiding(); Scenes();
 		Console.WriteLine(bad == 0 ? "PASS all" : $"{bad} failed"); return bad;
 	}
 
@@ -113,6 +113,20 @@ static class UiFlowTest
 		ui.Open(new TravelSheet()); Tap("2", ui.Sheet.Root); T("travel goes to a stage already reached", Fake.Log.Contains("go to stage 1"), string.Join(", ", Fake.Log)); T("and closes behind it", ui.Sheet == null);
 	}
 
+	static void NextDoor()
+	{
+		Boot(); ui.Open(new PlacesSheet());
+		T("the places next door are listed with their level and gift", Has("The Paper Garden", ui.Sheet.Root) && Has("Level 7", ui.Sheet.Root) && Has("+70% Gold from every kill", ui.Sheet.Root), UiSim.Texts(ui.Sheet.Root));
+		T("one not met yet says from where", Has("From ", ui.Sheet.Root) && !Has("The Observatory", ui.Sheet.Root), UiSim.Texts(ui.Sheet.Root));
+		Fake.Places.LevelUp(); UiSim.Pass(ui.App, 200); T("a new level is told, and shows", Has("The Paper Garden is level 8") && Has("Level 8", ui.Sheet.Root), UiSim.Texts(ui.App));
+		Fake.Places.Finish(PlaceTable.All[0].Goals[1]); UiSim.Pass(ui.App, 200); T("so is a goal, with what it paid", Has("Gate Shut: "), UiSim.Texts(ui.App));
+		Fake.Places.Here = PlaceTable.Get("hothouse"); Fake.Places.Raise(); UiSim.Pass(ui.App, 2700); T("a place met for the first time says what it is", Has("There's a gate to The Hothouse"), UiSim.Texts(ui.App));
+		ui.Close(); UiSim.Key(ui.App, KeyCode.N); T("N opens them", ui.Sheet is PlacesSheet);
+		Boot(); Fake.Board.NextDoorEmpty = true; Fake.Places.Raise(); UiSim.Pass(ui.App, 1200); T("an empty place next door is pointed out", Has("No gem stands there"), UiSim.Texts(ui.App));
+		UiSim.Click(Buttons().First(b => Has("Send one", b))); UiSim.Pass(ui.App, 200); T("one click sends a gem", !Fake.Board.NextDoorEmpty && Has(" now stands in The Paper Garden") && !Has("No gem stands there"), UiSim.Texts(ui.App));
+		Boot(true); UiSim.Key(ui.App, KeyCode.N); T("on day one there are none", ui.Sheet is not PlacesSheet);
+	}
+
 	static void Levelling()
 	{
 		Boot(); GemInstance opal = Own("opal"); ui.Open(new GemSheet(opal)); CostButton raise = UiSim.Everything(ui.Sheet.Root).OfType<CostButton>().First();
@@ -178,7 +192,17 @@ static class UiFlowTest
 	static void Goals()
 	{
 		Boot(before: () => Fake.Daily.IsReady = true); ui.Cards.Dismiss(); ui.Open(new GoalsSheet()); T("goals show today's gem ready", Has("It's here")); Tap("Take all 2"); T("take all takes what's done and nothing else", Fake.Log.Contains("claim d1") && Fake.Log.Contains("claim d2") && !Fake.Log.Contains("claim d3")); T("and they're marked", !Has("Take all"));
-		Tap("Achievements"); Tap("Take"); T("an achievement is taken", Fake.Log.Contains("claim a4"));
+		Tap("Awards"); Tap("Take"); T("an achievement is taken", Fake.Log.Contains("claim a4"));
+	}
+
+	static void OnErrands()
+	{
+		Boot(before: () => Fake.Run.BestRound = 320); IErrands errands = Game.Errands; T("errands are open for this player", errands != null && errands.IsOpen);
+		foreach (Errand gone in errands.Away.ToList()) errands.Recall(gone);
+		ui.Cards.Dismiss(); ui.Open(new GoalsSheet()); Tap("Errands"); T("three ask", errands.Offers.All(o => Has(o.Def.Title)));
+		Tap("Choose"); T("choosing shows who could go", Has(errands.Free.First().Def.Name)); Tap("Send"); T("they're off", errands.Away.Count == 1 && Has("Call back"));
+		Errand first = errands.Away[0]; Fake.Now += TimeSpan.FromHours(first.Def.Hours + 0.1); for (int i = 0; i < 4; i++) UiSim.Pass(ui.App, 1100); ui.Flush();
+		T("back, with something to take", Has("Back") && Has("Take")); Tap("Take"); T("taken", errands.Away.Count == 0 && errands.Done == 1);
 	}
 
 	static void Saves()

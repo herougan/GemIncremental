@@ -59,14 +59,14 @@ static class BoardLandmarksTest
 				if (TheBoard.Map.GetTile(spot.Tile).Type != TileType.Floor) wrong.Add($"{at}: a {spot.Kind} off the path");
 				if (TheBoard.WhyNotRock(spot.Tile) != spot.Says || TheBoard.PlaceRock(spot.Tile)) wrong.Add($"{at}: a rock on a {spot.Kind}");
 			}
-			if (marks.Garden is RectInt garden)
+			if (marks.NextDoor is RectInt garden)
 			{
 				gardens++;
 				(Vector2Int from, Vector2Int to) = marks.Gate.Value;
-				if (!marks.InGarden(from) || marks.InGarden(to) || TheBoard.Map.GetTile(to).Type != TileType.Floor) wrong.Add(at + ": the gate leads nowhere");
+				if (!marks.InPlace(from) || marks.InPlace(to) || TheBoard.Map.GetTile(to).Type != TileType.Floor) wrong.Add(at + ": the gate leads nowhere");
 				if (TheBoard.WhyNotRock(from) == null || TheBoard.WhyNotRock(to) == null) wrong.Add(at + ": a rock in the gate");
-				if (TheBoard.Routes.Count(r => marks.InGarden(r[0])) != 1 || !marks.InGarden(TheBoard.Routes[^1][0])) wrong.Add(at + ": not one way through the garden, last");
-				int plots = TheBoard.Map.GetTilesOfType(TileType.Buildable).Count(t => marks.InGarden(t.Position));
+				if (TheBoard.Routes.Count(r => marks.InPlace(r[0])) != 1 || !marks.InPlace(TheBoard.Routes[^1][0])) wrong.Add(at + ": not one way through the garden, last");
+				int plots = TheBoard.Map.GetTilesOfType(TileType.Buildable).Count(t => marks.InPlace(t.Position));
 				if (plots < 6) wrong.Add($"{at}: only {plots} plots in the garden");
 			}
 			foreach (TileData tile in TheBoard.Map.AllTiles())
@@ -145,7 +145,7 @@ static class BoardLandmarksTest
 		Landmarks marks = TheBoard.Marks;
 		int last = TheBoard.Routes.Count - 1;
 		MonsterController walker = Send(Walker, last);
-		T("the garden's come in at its own gate", marks.InGarden(TheBoard.WorldToTile(walker.transform.position)) && Underfoot.GoldFactor(walker.monster) == Balance.GardenGold);
+		T("the garden's come in at its own gate", marks.InPlace(TheBoard.WorldToTile(walker.transform.position)) && Underfoot.GoldFactor(walker.monster) == Balance.GardenGold);
 		bool inside = true, gap = false;
 		Vector2Int cameOut = default;
 		for (int i = 0; i < 4000 && !walker.monster.HasLeftField; i++)
@@ -154,15 +154,15 @@ static class BoardLandmarksTest
 			if (walker.monster.HasLeftField) break;
 			Vector2Int at = TheBoard.WorldToTile(walker.transform.position);
 			gap |= !marks.IsGround(at);
-			if (inside && !marks.InGarden(at)) { inside = false; cameOut = at; walker.PushBack(3); gap |= !marks.IsGround(TheBoard.WorldToTile(walker.transform.position)); }
+			if (inside && !marks.InPlace(at)) { inside = false; cameOut = at; walker.PushBack(3); gap |= !marks.IsGround(TheBoard.WorldToTile(walker.transform.position)); }
 		}
 		T("and go through it into the big map, never across the gap", !inside && !gap && cameOut == marks.Gate.Value.to && walker.monster.HasLeftField, $"{cameOut}");
 		T("where they're worth what anyone is", Underfoot.GoldFactor(Send(Walker).monster) == 1);
 
 		// Layouts next door are kept like any other.
 		GemInstance gem = Bag.Gems[0];
-		Vector2Int plot = Tiles(TileType.Buildable).First(marks.InGarden);
-		Vector2Int rock = Tiles(TileType.Floor).First(t => marks.InGarden(t) && TheBoard.WhyNotRock(t) == null);
+		Vector2Int plot = Tiles(TileType.Buildable).First(marks.InPlace);
+		Vector2Int rock = Tiles(TileType.Floor).First(t => marks.InPlace(t) && TheBoard.WhyNotRock(t) == null);
 		T("gems and rocks go in the garden", TheBoard.Place(gem, plot) && TheBoard.PlaceRock(rock));
 		int gemName = marks.ToName(plot), rockName = marks.ToName(rock);
 		Enter(0, 300);
@@ -179,7 +179,7 @@ static class BoardLandmarksTest
 		{
 			World.Frame();
 			foreach (MonsterController enemy in Enemies())
-				if (met.Add(enemy)) { all++; if (TheBoard.Marks.InGarden(TheBoard.WorldToTile(enemy.transform.position))) garden++; }
+				if (met.Add(enemy)) { all++; if (TheBoard.Marks.InPlace(TheBoard.WorldToTile(enemy.transform.position))) garden++; }
 		}
 		T("some of every wave comes through the garden", garden > 0 && garden <= all * 0.45, $"{garden} of {all}");
 	}

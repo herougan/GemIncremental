@@ -7,8 +7,10 @@ const $ = id => document.getElementById(id);
 const free = { x: .175, y: .0978, w: .53, h: .8167 };
 const scenes = [
   { id: "forest", name: "First evening", sky: "#bfe3bd", say: "Round 15, five gems. The map starts this small and grows as you go, fastest in the first 200 rounds." },
-  { id: "garden", name: "The garden next door", sky: "#f3cf9f", say: "Round 641. Enemies that get through the small Japanese garden come out of a gate into the big map. Everyone visits the honeypot first, and the stone on the road shields whoever steps on it." },
+  { id: "garden", name: "The Paper Garden", sky: "#f3cf9f", say: "Round 641. Enemies that get through the small Japanese garden come out of a gate into the big map. Everyone visits the honeypot first, and the stone on the road shields whoever steps on it." },
+  { id: "market", name: "The Night Market", sky: "#ffd79c", say: "Round 1,051. Each of the five small places next door has its own rule and goals. Here, whoever falls among the stalls drops a little Dust." },
   { id: "marble", name: "Months in", sky: "#dfe3ee", say: "Round 2,101, in Marble and Gold. Ten slots of high-tier gems against enemies with more health than you can write out." },
+  { id: "observatory", name: "The late game", sky: "#cfd6ee", say: "Round 3,311, in the Security Zone. Twelve gems on the board, all nine machines going round, and the spare gems out on errands." },
 ];
 const paint = { Fire: "#ff7a3c", Ice: "#8fdcff", Water: "#4aa8ff", Nature: "#74dd5a", Electric: "#ffe14a", Dark: "#b06bff", Light: "#fff4b8", Earth: "#d09a5a", Metal: "#cfd8e3", Poison: "#b7e34a" };
 
@@ -41,7 +43,7 @@ function piece(key) {
   copy.position.set(0, 0, 0);
   return copy;
 }
-const env = p => (p[6] && kit.getObjectByName("garden__" + p[0])) ? "garden__" + p[0] : ["" + film.zone, "common", "garden"].map(f => f + "__" + p[0]).find(k => kit.getObjectByName(k));
+const env = p => (p[6] && kit.getObjectByName(film.place + "__" + p[0])) ? film.place + "__" + p[0] : ["" + film.zone, "common", film.place].map(f => f + "__" + p[0]).find(k => kit.getObjectByName(k));
 const put = (object, x, z, y = 0) => { object.position.set(x, y, -z); world.add(object); return object; };
 
 async function open(scene) {

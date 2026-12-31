@@ -29,25 +29,27 @@ namespace GemTD
 
 	/// <summary>
 	/// What a map has besides path and plots: stones that help enemies, the honeypot they can't resist, the roads through
-	/// the air, and the garden next door with the gate its enemies come through.
+	/// the air, and the small place next door (PlaceTable) with the gate its enemies come through.
 	///
 	/// All of it is worked out from the map itself, the same way every time, and by tiles that are there at every size
 	/// from then on: a map growing never moves anything.
 	/// </summary>
 	public class Landmarks
 	{
-		/// <summary>The map with the garden beside it, if there is one.</summary>
+		/// <summary>The map with the place next door beside it, if there is one.</summary>
 		public MapGrid Map { get; private set; }
 		public readonly List<Spot> Spots = new();
 		public Vector2Int? Lure { get; private set; }
-		/// <summary>The garden's way out, and where in the main map that leads.</summary>
+		/// <summary>Next door's way out, and where in the main map that leads.</summary>
 		public (Vector2Int from, Vector2Int to)? Gate { get; private set; }
-		public RectInt? Garden { get; private set; }
+		public RectInt? NextDoor { get; private set; }
+		/// <summary>Which place that is, or null.</summary>
+		public PlaceDef Place { get; private set; }
 
 		readonly MapSize size;
 		readonly int width;
 
-		public Landmarks(MapSize size, string drawn, int bestRound, bool withGarden)
+		public Landmarks(MapSize size, string drawn, int bestRound, PlaceDef place)
 		{
 			this.size = size;
 			width = size.Width;
@@ -60,7 +62,7 @@ namespace GemTD
 			}
 			// The rest waits for the map to be whole, so there's room, and so that what's chosen on it is always there.
 			bool grown = bestRound >= Balance.MapWholeRound;
-			if (grown && withGarden && Here(LandingOn(whole), whole) is Vector2Int landing) AddGarden(landing);
+			if (grown && place != null && Here(LandingOn(whole), whole) is Vector2Int landing) AddPlace(place, landing);
 			else Map = size.Load();
 			if (!grown) return;
 			SpotKind[] kinds = { SpotKind.Quick, SpotKind.Ward, SpotKind.Mend };
@@ -84,8 +86,8 @@ namespace GemTD
 		}
 
 		/// <summary>Part of a place, rather than of the gap between the two.</summary>
-		public bool IsGround(Vector2Int tile) => tile.x < width ? tile.y < size.Height : InGarden(tile);
-		public bool InGarden(Vector2Int tile) => Garden is RectInt garden && garden.Contains(tile);
+		public bool IsGround(Vector2Int tile) => tile.x < width ? tile.y < size.Height : InPlace(tile);
+		public bool InPlace(Vector2Int tile) => NextDoor is RectInt there && there.Contains(tile);
 
 		#region Choosing
 
@@ -130,7 +132,7 @@ namespace GemTD
 			return lures[drawn] = best;
 		}
 
-		/// <summary>Beside the garden, and about as far from the Core as the other ways in, without being one of them.</summary>
+		/// <summary>On the side the place next door is, and about as far from the Core as the other ways in, without being one of them.</summary>
 		static Vector2Int? LandingOn(MapSize size)
 		{
 			MapGrid map = size.Load();
@@ -151,51 +153,41 @@ namespace GemTD
 
 		#endregion Choosing
 
-		#region The garden
+		#region Next door
 
-		/// <summary>About a fifth of a full map. 'G' is the gate; the rest is as in ZoneTable.</summary>
-		static readonly string[] garden =
+		void AddPlace(PlaceDef place, Vector2Int landing)
 		{
-			".....BS",
-			".B#B...",
-			"...B.#.",
-			"G..B...",
-			".B.....",
-			"...B.B.",
-		};
-
-		void AddGarden(Vector2Int landing)
-		{
-			string[] rows = size.Text.Split('\n');
-			int left = width + 1, top = (rows.Length - garden.Length) / 2;
-			Garden = new RectInt(left, top, garden[0].Length, garden.Length);
+			string[] rows = size.Text.Split('\n'), plan = place.Rows;
+			int left = width + 1, top = (rows.Length - plan.Length) / 2;
+			Place = place;
+			NextDoor = new RectInt(left, top, plan[0].Length, plan.Length);
 			for (int y = 0; y < rows.Length; y++)
 			{
 				int row = y - top;
-				bool here = row >= 0 && row < garden.Length;
-				rows[y] += "#" + (here ? garden[row].Replace('G', '.') : new string('#', garden[0].Length));
-				if (here && garden[row].IndexOf('G') is int x && x >= 0) Gate = (new Vector2Int(left + x, y), landing);
+				bool here = row >= 0 && row < plan.Length;
+				rows[y] += "#" + (here ? plan[row].Replace('G', '.') : new string('#', plan[0].Length));
+				if (here && plan[row].IndexOf('G') is int x && x >= 0) Gate = (new Vector2Int(left + x, y), landing);
 			}
 			Map = MapGenerator.LoadMap(string.Join("\n", rows));
 		}
 
-		#endregion The garden
+		#endregion Next door
 
 		#region Names
 
-		/// <summary>A number for a tile that stays the same when the map grows. The garden's are below zero, by their place in it.</summary>
-		public int ToName(Vector2Int tile) => InGarden(tile) ? -1 - ((tile.y - Garden.Value.y) * 100 + tile.x - Garden.Value.x) : size.ToName(tile);
+		/// <summary>A number for a tile that stays the same when the map grows. Next door's are below zero, by their place in it.</summary>
+		public int ToName(Vector2Int tile) => InPlace(tile) ? -1 - ((tile.y - NextDoor.Value.y) * 100 + tile.x - NextDoor.Value.x) : size.ToName(tile);
 
 		public bool TryFind(int name, out Vector2Int tile)
 		{
 			if (name >= 0) return size.TryFind(name, out tile);
 			tile = default;
-			if (Garden is not RectInt garden) return false;
-			tile = new Vector2Int(garden.x + (-1 - name) % 100, garden.y + (-1 - name) / 100);
-			return garden.Contains(tile);
+			if (NextDoor is not RectInt there) return false;
+			tile = new Vector2Int(there.x + (-1 - name) % 100, there.y + (-1 - name) / 100);
+			return there.Contains(tile);
 		}
 
-		public bool Has(Vector2Int tile) => tile.x < width || InGarden(tile);
+		public bool Has(Vector2Int tile) => tile.x < width || InPlace(tile);
 
 		#endregion Names
 
@@ -275,11 +267,14 @@ namespace GemTD
 		/// <summary>The road through the air from this way in, or null where there's none.</summary>
 		public static List<Node> SkyFrom(Vector2Int source) => skies.TryGetValue(source, out List<Node> road) ? road : null;
 
+		/// <summary>The place next door this spot is in, or null.</summary>
+		public static PlaceDef PlaceAt(Vector3 at) => marks?.NextDoor != null && marks.InPlace(TileOf(at)) ? marks.Place : null;
+
 		/// <summary>What the one who fell here pays extra: the garden is worth defending.</summary>
 		public static double GoldFactor(TowerDefence.Entity.IEntity fallen)
 		{
-			if (marks?.Garden == null || EnemyFactory.UnitOf(fallen) is not EnemyUnit unit || unit.Body == null) return 1;
-			return marks.InGarden(TileOf(unit.Position)) ? Balance.GardenGold : 1;
+			if (marks?.NextDoor == null || EnemyFactory.UnitOf(fallen) is not EnemyUnit unit || unit.Body == null) return 1;
+			return PlaceAt(unit.Position)?.Id == PlaceTable.Garden ? Balance.GardenGold : 1;
 		}
 
 		public static Vector2Int TileOf(Vector3 at) => new(Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.z));

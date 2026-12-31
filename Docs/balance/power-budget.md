@@ -29,11 +29,14 @@ Furthest round, one simulated run each. Target is `Balance.TargetRound`.
 | Day | 7 | 30 | 90 | 180 | 270 | 340 | 365 | Reaches the last biome (4,400) |
 |---|---|---|---|---|---|---|---|---|
 | Target | 130 | 430 | 1270 | 2500 | 3700 | 4289 | 4500 | day 353 |
-| Average, 2 x 20 min | 148 | 429 | 1382 | 2399 | 3532 | 4471 | 4890 | day 334 |
+| Average, 2 x 20 min | 148 | 418 | 1402 | 2442 | 3550 | 4523 | 4897 | about day 332 |
 | Light, 2 x 5 min on 85% of days | 80 | 248 | 856 | 1881 | 2721 | 3439 | 3699 | not in the first year |
 | Dedicated, 2 x 90 min | 187 | 640 | 1861 | 3400 | over 4709 | | | about day 236 |
 
-All three were run from the first day with the machine parts in (30 Dec); the dedicated one was stopped at day 250. The average run is within the 10% tolerance from day 14 on; day 7 is 14% ahead.
+The average row is from 31 Dec, with errands and the nine machines in, put together from runs that went on from one another's saves (day 7 is from the run before). Days 80 and 90 are 13% and 10% ahead of plan, and day 7 is 14%; the rest is within 10%. The other two rows are from 30 Dec, before errands and the late machines, and the dedicated run was stopped at day 250.
+
+## The places next door
+Their gifts are kept small on purpose. Farming comfortably with one gem there brings down about 200 in five minutes, so the busiest player might reach level 15 in one place: +225% attack in the Hothouse, 1.7 doublings, 17 rounds. At the wall one gem there brings nobody down; that takes several, which the big map then misses. The bot in `YearTest` sends one gem and gets next to nothing out of it, because it farms without fighting, so the year above is next to without them.
 
 ## Why it's shaped like this
 - **Gold alone must not carry the late game.** A doubling of Gold buys well under a doubling of power. Above one, power pays for itself and the year collapses into weeks.

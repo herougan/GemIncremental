@@ -51,7 +51,7 @@ namespace GemTD
 		public Vector2Int Tile => new Vector2Int(X, Y);
 	}
 
-	public enum GrantReason { Starter, Daily, Mulligan, Quest, Achievement, Trophy, Fusion, Other }
+	public enum GrantReason { Starter, Daily, Mulligan, Quest, Achievement, Trophy, Fusion, Other, Woven }
 
 	public interface IInventory
 	{
@@ -138,10 +138,30 @@ namespace GemTD
 		/// <summary>How many more gems ought to reach those roads, and moving that many there.</summary>
 		int SkyGap => 0;
 		bool GuardSky() => false;
+		/// <summary>There's a place next door, and no gem in it that shoots.</summary>
+		bool NextDoorEmpty => false;
+		/// <summary>Moves one of the better gems there, and says which. Null if it's best left alone.</summary>
+		GemInstance MindNextDoor() => null;
 		/// <summary>The stone or the honeypot on this tile.</summary>
 		Spot? SpotAt(Vector2Int tile) => null;
 
 		event Action Changed;
+	}
+
+	/// <summary>The small places next door: see PlaceTable.</summary>
+	public interface IPlaces
+	{
+		/// <summary>The one beside the map now, or null.</summary>
+		PlaceDef Here { get; }
+		int Level(PlaceDef place);
+		/// <summary>Fallen there since its last level, and how many the next one takes.</summary>
+		double Fallen(PlaceDef place);
+		double NextAt(PlaceDef place);
+		double Progress(PlaceDef place, PlaceGoal goal);
+		bool IsDone(PlaceDef place, PlaceGoal goal);
+		event Action Changed;
+		event Action<PlaceDef> Levelled;
+		event Action<PlaceDef, PlaceGoal, Reward> GoalDone;
 	}
 
 	public enum RunPhase { Idle, Fighting, Between, Defeated }
@@ -393,6 +413,33 @@ namespace GemTD
 		event Action Changed;
 	}
 
+	/// <summary>Gems in storage sent off for hours of real time: see Errands.</summary>
+	public interface IErrands
+	{
+		bool IsOpen { get; }
+		/// <summary>How many can be out at once.</summary>
+		int Slots { get; }
+		/// <summary>Errands ever finished, and what that has made all of them worth.</summary>
+		int Done { get; }
+		double Skill { get; }
+		IReadOnlyList<Errand> Offers { get; }
+		IReadOnlyList<Errand> Away { get; }
+		bool IsAway(GemInstance gem);
+		bool IsBack(Errand errand);
+		TimeSpan TimeLeft(Errand errand);
+		IReadOnlyList<GemInstance> PartyOf(Errand errand);
+		/// <summary>What one gem adds to an errand's pay.</summary>
+		double Share(Errand errand, GemInstance gem);
+		Reward Pay(Errand errand, IEnumerable<GemInstance> party);
+		IEnumerable<GemInstance> Free { get; }
+		List<GemInstance> Best(Errand errand);
+		bool Send(Errand errand, IReadOnlyList<GemInstance> party);
+		bool Recall(Errand errand);
+		Reward Collect(Errand errand);
+		event Action Changed;
+		event Action<Errand> CameBack;
+	}
+
 	public class OfflineReport
 	{
 		public TimeSpan Away;
@@ -463,10 +510,12 @@ namespace GemTD
 		public static IGemCutter GemCutter;
 		public static IResearchLab Research;
 		public static IWorks Works;
+		public static IPlaces Places;
 		public static IQuests Quests;
 		public static IAchievements Achievements;
 		public static IDailyGem Daily;
 		public static IOffline Offline;
+		public static IErrands Errands;
 		public static ICompendium Compendium;
 		public static ISaveSystem Save;
 		public static IAudio Audio;
@@ -487,8 +536,8 @@ namespace GemTD
 		public static void Reset()
 		{
 			Wallet = null; Inventory = null; Levels = null; Fusion = null; Board = null; Run = null; Mulligan = null;
-			Forges.Clear(); Runeforge = null; GemCutter = null; Research = null; Works = null; Quests = null; Achievements = null; Daily = null;
-			Offline = null; Compendium = null; Save = null; Audio = null;
+			Forges.Clear(); Runeforge = null; GemCutter = null; Research = null; Works = null; Places = null; Quests = null; Achievements = null; Daily = null;
+			Offline = null; Errands = null; Compendium = null; Save = null; Audio = null;
 			EnemyField.Reset();
 			Underfoot.Clear();
 			GameEvents.Clear();
@@ -500,6 +549,8 @@ namespace GemTD
 	{
 		public static event Action<int> RoundStarted, RoundCleared, StageCleared, ZoneCleared;
 		public static event Action<EnemyDef, Vector3> EnemyKilled, EnemyLeaked;
+		/// <summary>Somebody came through the gate from the place next door.</summary>
+		public static event Action<EnemyDef> GatePassed;
 		/// <summary>An enemy is up to something: who, what (see EnemySignals), where, and for how many seconds. For warnings, sounds and the boss bar.</summary>
 		public static event Action<EnemyDef, string, Vector3, float> EnemySignal;
 		public static event Action<GemInstance, GrantReason> GemGained;
@@ -531,6 +582,7 @@ namespace GemTD
 		public static void RaiseZoneCleared(int globalZone) => ZoneCleared?.Invoke(globalZone);
 		public static void RaiseEnemyKilled(EnemyDef def, Vector3 at) => EnemyKilled?.Invoke(def, at);
 		public static void RaiseEnemyLeaked(EnemyDef def, Vector3 at) => EnemyLeaked?.Invoke(def, at);
+		public static void RaiseGatePassed(EnemyDef def) => GatePassed?.Invoke(def);
 		public static void RaiseEnemySignal(EnemyDef def, string signal, Vector3 at, float seconds) => EnemySignal?.Invoke(def, signal, at, seconds);
 		public static void RaiseGemGained(GemInstance gem, GrantReason reason) => GemGained?.Invoke(gem, reason);
 		public static void RaiseGemFused(GemInstance gem) => GemFused?.Invoke(gem);
@@ -563,6 +615,7 @@ namespace GemTD
 			RoundStarted = RoundCleared = StageCleared = ZoneCleared = null;
 			EnemyKilled = EnemyLeaked = null;
 			EnemySignal = null;
+			GatePassed = null;
 			GemGained = null;
 			GemFused = GemLevelled = GemPlaced = GemScrapped = null;
 			GemDiscovered = null;

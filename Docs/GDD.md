@@ -79,6 +79,9 @@ The first eight are open from the first day, each with its cheapest node afforda
 | Apprentice's Bench | 150 | 100 upgrades bought | Sparks |
 | Moon Dial | 190 | 60 real minutes, played or not; a minute of play counts as 6, for up to 4 hours a day | A little attack on every gem for good, more for each biome behind you, and a turn of each machine above |
 | Orrery | 600 | 500 loops of any machine | Stars |
+| Echo Bell | 1,500 | 4,000 critical hits | Sends one other machine round, as often as half a minute of play does |
+| Music Box | 2,200 | 120 notes; a round nobody gets through plays as many as the clean rounds in a row, up to 20 | All machines yield 15% more each time its loops double |
+| Loom | 3,200 | 250 threads; every kind of gem that lands a hit in a round spins one | A gem fit for your rounds |
 
 Each machine takes **one part out of three**, and each part rewards another way to play. The sheet shows what each would be worth right now. Swapping is free but empties the machine.
 
@@ -90,16 +93,48 @@ Each machine takes **one part out of three**, and each part rewards another way 
 | Bench | Gem levels teach double and forges half; the other way round; each fusion is a fifth of a loop |
 | Dial | Played minutes count 10% more; minutes away 5% more; drives the other machines twice |
 | Orrery | Crushinator and Press loops count double; Wheel, Bench and Dial loops three times; more stars per kind of gem discovered |
+| Echo Bell | Its rope: to the Crushinator, the Wheel or the Bench |
+| Music Box | A run counts for more up to 40 rounds; a leak halves the run and doesn't end it; a stage's last round counts three times |
+| Loom | A thread per element as well; two threads for tier 6 and up; weaves Dust and no gems |
 
 The Dial is what makes the year a year: its bonus compounds by the hour, so it carries steady progress for someone who comes daily. Playing turns it faster, so three hours a day move the whole year along, but only for so many minutes a day (they come back by the clock), so never leaving is worth little more.
 
 A passive system beside them: **Compendium** (kill counts give damage against that enemy and its zone). Each zone boss also leaves a **trophy gem**, twelve in all, which twelve fusions can use in place of their usual ingredients.
 
+## Errands
+From round 300, gems in storage can be sent off for **hours of real time**: the one system whose clock the player picks. Three errands ask each day; up to three gems go on each. One can be out at a time, then two (round 900), three (2,300) and four (3,700).
+
+| Errand | Takes | Brings | From round |
+|---|---|---|---|
+| Berry Picking | 1 h | A little Dust | 300 |
+| The Old Quarry | 4 h | Dust | 300 |
+| Lost Luggage | 8 h | Gold | 300 |
+| Loose Screws | 8 h | What the machine furthest behind makes | 600 |
+| A Gem Alone | 20 h, every four days | A gem that fits | 300 |
+| To the Summit | 3 days, every two weeks | Prisms | 1,800 |
+| The Far Shore | 5 days, every two weeks | A gem a tier above | 3,600 |
+
+- Each gem adds 10% per tier to the pay, and counts double if it has the element that's asked for.
+- Finishing errands makes all of them pay a little more, for good (after 10, 30, 60, 100 and so on).
+- A gem that's out isn't offered for fusing. Placing it brings it home early; nothing is ever lost.
+- What it adds up to over a year is in `Docs/balance/reward-budget.md`: about a quarter of the Dust.
+
 ## Map
 - Hand-made maps for each biome, fields wide enough that rocks matter, one or two sources. Each starts small and opens row by row as the furthest round rises, fastest up to round 200.
 - **Honeypot** (from round 100): every walker goes there first and lingers, so the player can build around it.
 - **Stones** (from rounds 240, 800 and 2,000) hurry, shield or mend whoever steps on them. Nothing can be built on them.
-- **The garden next door**: a small Japanese map on each biome's second map. A quarter of a wave comes through it, falls for more Gold there, and what gets through enters the big map by a gate. Towers go on Buildable tiles. Rocks go on Floor tiles.
+- **The places next door**: beside each biome's second map lies a small one, about a fifth of its size. A quarter of a wave comes through it, and what gets through enters the big map by a gate. There are five, met one after another over the year. Each has its own rule while it's there, levels earned by who falls in it (each level gives something everywhere, for good), and three goals: one of its own, ten rounds with nobody through the gate, and level 5.
+
+| Place | First met at round | Rule | Each level gives | Its own goal |
+|---|---|---|---|---|
+| The Paper Garden | 201 | Whoever falls there pays half as much Gold again | 10% Gold from kills | Four rocks lying there |
+| The Night Market | 1,001 | Whoever falls there drops a little Dust | 10% Dust from elites and bosses | Ten elites or bosses |
+| The Hothouse | 1,401 | Gems there hit half as hard again | 15% attack | Five gems there at once |
+| The Clockworks | 1,801 | Whoever falls there counts three times for the Machine Hall | 5% from every machine | 300 fallen in one stage |
+| The Observatory | 2,601 | Gems there reach 30% further | 10% critical damage | Thirty flyers |
+
+  Automatic placement leaves them alone, since a gem there is one less on the big map. While none stands there, the left column offers to send the second strongest.
+- Towers go on Buildable tiles. Rocks go on Floor tiles.
 - A rock is refused if any source would lose its last route, or if a living walker would be sealed in, or on an occupied tile. Placing one re-routes living walkers from where they stand. Flyers ignore rocks and walls and keep to their own roads through the air.
 
 ## Controls

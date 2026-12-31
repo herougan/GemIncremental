@@ -74,6 +74,7 @@ namespace GemTD
 			// and rocks fit, and how tough the Core is, is theirs to say.
 			foreach (ISaveable part in new ISaveable[] { Board, Run, Mulligan }) Game.Save?.Register(part);
 			Board.Attach();
+			(Game.Places as Places)?.Attach(Board);
 			Run.Attach();
 			Manager<EntityWaveManager>(); // After Run has its ear to the ground: see RunLoop.OnReached.
 			Mulligan.Attach();

@@ -74,8 +74,8 @@ namespace GemTD
 
 			Zone = zone;
 			size = now;
-			// The garden belongs to the second of a biome's maps.
-			marks = new Landmarks(size, drawn, Game.Run?.BestRound ?? 0, MapIndexFor(zone, globalStage) == 1);
+			// The place next door belongs to the second of a biome's maps.
+			marks = new Landmarks(size, drawn, Game.Run?.BestRound ?? 0, MapIndexFor(zone, globalStage) == 1 ? PlaceTable.ForZone(zone) : null);
 			Map = marks.Map;
 			mapKey = key;
 			rocks.Clear();
@@ -93,19 +93,19 @@ namespace GemTD
 			if (EntityWaveManager.Instance != null) EntityWaveManager.Instance.SetRoutes(InTurn(routes.Select(r => ToNodes(r)).ToList()));
 		}
 
-		/// <summary>The main ways in take turns, and now and then somebody comes through the garden.</summary>
+		/// <summary>The main ways in take turns, and now and then somebody comes through the place next door.</summary>
 		List<List<Node>> InTurn(List<List<Node>> all)
 		{
-			if (marks.Garden == null) return all;
-			List<List<Node>> main = all.Where(r => !marks.InGarden(r[0].GridPosition)).ToList(), turns = new();
-			while (turns.Count < Balance.GardenShare - 1) turns.AddRange(main);
-			turns.AddRange(all.Where(r => marks.InGarden(r[0].GridPosition)));
+			if (marks.NextDoor == null) return all;
+			List<List<Node>> main = all.Where(r => !marks.InPlace(r[0].GridPosition)).ToList(), turns = new();
+			while (turns.Count < Balance.PlaceShare - 1) turns.AddRange(main);
+			turns.AddRange(all.Where(r => marks.InPlace(r[0].GridPosition)));
 			return turns;
 		}
 
-		/// <summary>One from each way in, the garden's last.</summary>
+		/// <summary>One from each way in, next door's last.</summary>
 		List<IReadOnlyList<Vector2Int>> RoutesIn(Ways through) =>
-			Map.GetTilesOfType(TileType.Source).OrderBy(s => marks.InGarden(s.Position)).Select(source => (IReadOnlyList<Vector2Int>)through.RouteFrom(source.Position)).ToList();
+			Map.GetTilesOfType(TileType.Source).OrderBy(s => marks.InPlace(s.Position)).Select(source => (IReadOnlyList<Vector2Int>)through.RouteFrom(source.Position)).ToList();
 
 		List<Node> ToNodes(IReadOnlyList<Vector2Int> route, bool fed = false)
 		{
@@ -284,6 +284,33 @@ namespace GemTD
 			return true;
 		}
 
+		bool Minds(GemInstance gem) => gem.Def.Shape != AttackShape.Support && marks.InPlace(gem.Tile);
+
+		/// <summary>With fewer than four that shoot, none can be spared.</summary>
+		public bool NextDoorEmpty => Map != null && marks.NextDoor != null && GemsOnBoard().Count(g => g.Def.Shape != AttackShape.Support) >= 4 && !GemsOnBoard().Any(Minds);
+
+		/// <summary>The second strongest goes: good enough to bring someone down there, and the big map keeps its best. One the flyers' road needs stays.</summary>
+		public GemInstance MindNextDoor()
+		{
+			if (!NextDoorEmpty) return null;
+			List<GemInstance> armed = GemsOnBoard().Where(g => g.Def.Shape != AttackShape.Support).OrderByDescending(Strength).ToList();
+			int gap = SkyGap;
+			foreach (GemInstance gem in armed.Skip(1))
+			{
+				HashSet<Vector2Int> free = FreePlots();
+				free.RemoveWhere(plot => !marks.InPlace(plot));
+				if (free.Count == 0) return null;
+				Vector2Int from = gem.Tile;
+				SetTile(gem, TakeBest(gem, free));
+				if (SkyGap > gap) { SetTile(gem, from); continue; }
+				Remember();
+				Refresh();
+				Changed?.Invoke();
+				return gem;
+			}
+			return null;
+		}
+
 		HashSet<Vector2Int> FreePlots()
 		{
 			HashSet<Vector2Int> free = new(Map.GetTilesOfType(TileType.Buildable).Select(t => t.Position));
@@ -383,7 +410,7 @@ namespace GemTD
 				default: return "There's no path here to block.";
 			}
 			if (marks.At(tile) is Spot spot) return spot.Says;
-			if (marks.Gate is (Vector2Int, Vector2Int) gate && (gate.from == tile || gate.to == tile)) return "That's the garden gate. It has to stay open.";
+			if (marks.Gate is (Vector2Int, Vector2Int) gate && (gate.from == tile || gate.to == tile)) return "That's the gate. It has to stay open.";
 			if (rocks.Count >= RockLimit) return $"All {RockLimit} rocks are down. Pick one up first, or get more at the Architect's Table.";
 
 			Ways blocked = new Ways(marks, tile);

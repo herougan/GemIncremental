@@ -167,6 +167,7 @@ namespace TowerDefence.Entity.Monster
 				{
 					transform.position = target;
 					nodeIndex++;
+					GemTD.GameEvents.RaiseGatePassed(GemTD.EnemyFactory.DefOf(monster));
 					continue;
 				}
 				Vector3 toTarget = target - transform.position;

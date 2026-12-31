@@ -6,7 +6,7 @@ one() {
 }
 export -f one
 dotnet restore Runner/Runner.csproj > /dev/null
-results=$(ls Tests/*.cs | xargs -n1 basename -s .cs | xargs -P "${JOBS:-$(( $(nproc) > 2 ? $(nproc) - 1 : 1 ))}" -I{} bash -c 'one {}' | tee /dev/stderr)
+results=$(ls Tests/*.cs | xargs -n1 basename -s .cs | xargs -P "${JOBS:-$(( $(nproc) > 2 ? $(nproc) - 1 : 1 ))}" -I{} bash -c 'one {}' | tee >(cat >&2)) # not /dev/stderr: that opens the log a second time and writes over its start
 failed=$(grep -c '^FAIL  ' <<< "$results")
 DEFS=PLAYER ./run.sh PlayerBuild || { failed=$((failed+1)); echo "FAIL  player build"; }
 exit "$failed"

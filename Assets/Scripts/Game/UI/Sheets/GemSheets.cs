@@ -84,6 +84,7 @@ namespace GemTD.UI
 			Runes();
 			Levels();
 			Uses(def);
+			if (Game.Errands?.Away.FirstOrDefault(e => Game.Errands.IsAway(gem) && e.Party.Contains(gem.Uid)) is Errand errand) Add(Ui.Row(Ui.Block(errand.Def.Icon), "Out on an errand", $"{errand.Def.Title}. Placing it brings it home early.", Ui.Btn("See", "", () => Owner.Open(new GoalsSheet(3)))));
 			Actions();
 		}
 

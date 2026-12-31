@@ -202,7 +202,8 @@ static class YearTest
 		MetaSystems.Tick(seconds);
 		RunLoop run = (RunLoop)Game.Run;
 		if (run.FurthestStage == 0) return;
-		if (Game.Works is Works hall) hall.Feed(MachineId.Wheel, hall[MachineId.Wheel].PerMinute * seconds * run.Speed / 60);
+		if (Game.Works is Works hall)
+			foreach (MachineId steady in new[] { MachineId.Wheel, MachineId.Bell }) hall.Feed(steady, hall[steady].PerMinute * seconds * run.Speed / 60);
 		(object stage, int round) = (stageField.GetValue(run), run.RoundInStage);
 		int farm = Math.Min(run.Reach, run.FurthestStage - 1);
 		stageField.SetValue(run, farm);
@@ -217,6 +218,7 @@ static class YearTest
 			for (int wave = 0; wave < Balance.WavesPerRound; wave++)
 				foreach (WaveSpawn group in WaveComposer.Compose(g, wave)) for (int i = 0; i < group.Count; i++) GameEvents.RaiseEnemyKilled(group.Enemy, fell.Count == 0 ? default : fell[fallen++ % fell.Count]);
 			GameEvents.RaiseRoundCleared(g);
+			(Game.Works as Works)?.Spin(Game.Inventory.OnBoard.Select(o => o.Def).Distinct().ToList());
 			if (next == Balance.RoundsPerStage - 1) GameEvents.RaiseStageCleared(farm);
 		}
 		paying = false;

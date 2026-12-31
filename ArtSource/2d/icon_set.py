@@ -206,6 +206,33 @@ def _(p):
     p.fill(disc(20.4, 8.2, 2)); p.half(disc(3.9, 8, 1.7))
 
 
+@icon('machine_bell')
+def _(p):
+    p.fill('M12 2.600C16.600 2.600 18.300 6 18.500 10C18.700 14 19.600 15.600 21.300 17.400H2.700C4.400 15.600 5.300 14 5.500 10C5.700 6 7.400 2.600 12 2.600Z')
+    p.half(disc(12, 20, 2.5)); p.fill(disc(12, 2.4, 1.5))
+    p.cutline(arc(12, 10.5, 3.6, 200, 60), 1.4)
+
+
+@icon('machine_box')
+def _(p):
+    # a box with its lid up, a crank, and a note coming out
+    p.fill(box(3, 14, 15.600, 8, 1.2)); p.line('M18.600 18H21.600V14.600', 1.7); p.fill(disc(21.6, 13.6, 1.5))
+    p.half(box(5.4, 16.4, 10.800, 3.200, .5), .0)
+    p.line('M9.400 10.400V3.400L16 1.900V8.900', 1.9); p.fill(disc(7.8, 10.4, 2.4)); p.fill(disc(14.4, 8.9, 2.4))
+
+
+@icon('machine_loom')
+def _(p):
+    # threads hanging from the beam, half of them cloth already, and the shuttle going across
+    p.fill(box(1.800, 1.800, 20.400, 3.200, .8))
+    for i in range(5): p.line(f'M{4.6 + 3.7 * i:.1f} 4V13', 1.300)
+    p.fill(box(3.6, 16.200, 16.800, 6, .5))
+    for x in (7.4, 12, 16.6): p.cutline(f'M{x} 16V22.400', .9)
+    p.cutline('M3 19.200H21', .9)
+    shuttle = move('M1.500 12C6 7.600 18 7.600 22.500 12C18 16.400 6 16.400 1.500 12Z', turn=-14, about=(12, 12), dy=-.6)
+    p.cut(shuttle); p.fill(move('M3 12C7 8.900 17 8.900 21 12C17 15.100 7 15.100 3 12Z', turn=-14, about=(12, 12), dy=-.6)); p.cut(move(box(9, 11.1, 6, 1.800, .9), turn=-14, about=(12, 12), dy=-.6))
+
+
 # ------------------------------------------------------------ elements
 
 @icon('element_fire')

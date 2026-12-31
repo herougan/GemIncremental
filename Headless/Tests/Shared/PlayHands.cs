@@ -25,7 +25,7 @@ class Regular
 	public double Every = 5;
 	public System.Random Dice = new(7);
 
-	public int Defeats, Fusions, Moves, Claims;
+	public int Defeats, Fusions, Moves, Claims, Errands;
 	int inARow;
 	double farmUntil;
 	readonly HashSet<object> heard = new();
@@ -90,6 +90,9 @@ class Regular
 		foreach (Goal goal in Game.Quests.Daily.Concat(Game.Quests.Weekly).Concat(Game.Achievements.All).Where(g => g.IsDone && !g.Claimed).ToList())
 			if (Game.Quests.Claim(goal) || Game.Achievements.Claim(goal)) Claims++;
 		for (int i = 0; i < 40 && Game.Quests.Journey is { IsDone: true } step; i++) Game.Quests.Claim(step);
+		foreach (Errand errand in Game.Errands.Away.Where(Game.Errands.IsBack).ToList()) if (Game.Errands.Collect(errand) != null) Errands++;
+		while (Game.Errands.IsOpen && Game.Errands.Away.Count < Game.Errands.Slots && Game.Errands.Offers.OrderByDescending(o => o.Def.Hours > 20 ? 0 : o.Def.Hours).FirstOrDefault() is Errand next)
+			if (!Game.Errands.Send(next, Game.Errands.Best(next))) break;
 		while (Game.Mulligan.PendingPicks > 0)
 		{
 			int best = Enumerable.Range(0, Game.Mulligan.Choices.Count).OrderByDescending(i => Game.Mulligan.Choices[i].Tier).ThenBy(i => Game.Inventory.HasDiscovered(Game.Mulligan.Choices[i].Id)).First();
@@ -123,6 +126,7 @@ class Regular
 		IInventory bag = Game.Inventory;
 		if (bag.OnBoard.Count() < bag.BoardSlots) ((Board)Game.Board).AutoFill();
 		GemInstance weakest = bag.OnBoard.OrderBy(Worth).FirstOrDefault(), best = bag.Stored.Concat(bag.Overflow).OrderByDescending(Worth).FirstOrDefault();
+		if (!Hoards && Game.Board.NextDoorEmpty) Game.Board.MindNextDoor();
 		if (weakest != null && best != null && Worth(best) > Worth(weakest) + 0.05) Game.Board.Place(best, weakest.Tile);
 	}
 

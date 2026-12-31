@@ -114,6 +114,14 @@ static class MetaYearTest
 			p.Tick();
 			From("Offline", Game.Offline.Collect);
 			From("Daily gem", () => Game.Daily.Claim());
+			// Mornings and evenings: whoever is back is seen off again, on the longest errand there is.
+			void SeeOff()
+			{
+				foreach (Errand errand in Game.Errands.Away.Where(Game.Errands.IsBack).ToList()) From("Errands", () => Game.Errands.Collect(errand));
+				while (Game.Errands.Away.Count < Game.Errands.Slots && Game.Errands.Free.Any() && Game.Errands.Offers.OrderByDescending(o => o.Def.Hours).First() is Errand next) if (!Game.Errands.Send(next, Game.Errands.Best(next))) break;
+			}
+			SeeOff();
+			p.Now = p.Now.AddHours(10); SeeOff(); p.Now = start.AddDays(day);
 
 			int goal = (int)Balance.TargetRound((day + 1) * who.Pace);
 			double speed = p.Best < 10 ? 1 : p.Best < 30 ? 1.6 : 2.3; // Nobody keeps 3x on all the time.
@@ -211,7 +219,7 @@ static class MetaYearTest
 	{
 		StringBuilder page = new();
 		(Player average, Year a) = all[0];
-		string[] order = { "Kills and first clears", "Offline", "Daily gem", "Daily quests", "Weekly quests", "Journey", "Achievements", "Mulligan (the board's)" };
+		string[] order = { "Kills and first clears", "Offline", "Daily gem", "Daily quests", "Weekly quests", "Errands", "Journey", "Achievements", "Mulligan (the board's)" };
 		page.AppendLine("# Reward budget: a year of it");
 		page.AppendLine();
 		page.AppendLine("Written by `Headless/run.sh MetaYearTest --write`; run that again after changing a table instead of editing this page.");

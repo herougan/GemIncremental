@@ -66,9 +66,14 @@ namespace GemTD
 		public const float QuickFactor = 1.35f, QuickSeconds = 4, MendSeconds = 4;
 		public static double WardShare = 0.12, MendShare = 0.05;
 
-		/// <summary>One in so many of a wave comes through the garden, on the maps that have one. Whoever falls there pays more.</summary>
-		public const int GardenShare = 4;
-		public static double GardenGold = 1.5;
+		/// <summary>One in so many of a wave comes through the place next door, on the maps that have one.</summary>
+		public const int PlaceShare = 4;
+		/// <summary>What each place does: Gold in the garden, Dust per head at the market (in elites), how many a kill in the clockworks counts for, attack in the hothouse and reach at the observatory.</summary>
+		public static double GardenGold = 1.5, MarketDust = 0.03, ClockworkCount = 3, HothouseAttack = 0.5, ObservatoryRange = 0.3;
+		/// <summary>How many must fall in a place for its first level, and how many times more for each one after.</summary>
+		public static double PlaceFalls = 250, PlaceFallsGrowth = 1.4;
+		/// <summary>What a level gives for good, everywhere.</summary>
+		public static double GardenGift = 0.1, MarketGift = 0.1, ClockworkGift = 0.05, HothouseGift = 0.15, ObservatoryGift = 0.1;
 
 		/// <summary>How far a road through the air bends aside, as a share of its length.</summary>
 		public const float SkyBend = 0.22f;

@@ -332,6 +332,11 @@ namespace GemTD.UI
 
 		static IWorks Hall => Game.Works;
 		static int Standing => Hall.Machines.Count(m => m.IsOpen);
+		/// <summary>With more machines than this they're picked from a grid, or the one that's open would be lost in a long list.</summary>
+		const int Listed = 4;
+
+		/// <summary>The hall with this machine opened up.</summary>
+		public static Sheet At(MachineId machine) { open = machine; return ForgesSheet.For(ForgeId.Works); }
 
 		protected override void Fill()
 		{
@@ -342,9 +347,10 @@ namespace GemTD.UI
 			if (!Hall.Machines.First(m => m.Id == open).IsOpen) open = Hall.Machines[0].Id;
 			Tools.Add(Ui.Seg(new[] { "x1", "x10", "Max" }, step, i => { step = i; Refresh(Dirty.Money); }));
 			Purse();
+			if (standing > Listed) Add(Ui.Box("hall", Hall.Machines.Where(m => m.IsOpen).Select(Choice).ToArray()));
 			foreach (Machine machine in Hall.Machines)
 			{
-				if (!machine.IsOpen) continue;
+				if (!machine.IsOpen || (standing > Listed && machine.Id != open)) continue;
 				Add(Face(machine));
 				if (machine.Id != open) continue;
 				Parts(machine);
@@ -368,6 +374,24 @@ namespace GemTD.UI
 			if (line.childCount > 0) Add(line);
 		}
 
+		/// <summary>A machine in the grid: its picture, how often it has gone round and how far round it is.</summary>
+		VisualElement Choice(Machine machine)
+		{
+			Label loops = Ui.Text("", "part__value part__value--fill");
+			VisualElement meter = Ui.Meter(0, true), bare = Ui.Box("strip__dot");
+			void Tell()
+			{
+				loops.Say(machine.Loops > 0 ? "x" + Fmt.Num(machine.Loops) : "New");
+				Ui.SetMeter(meter[0], machine.PerMinute > machine.Size() * 60 ? 1 : machine.Fraction);
+				bare.Show(machine.Fitted == null);
+			}
+			Tell();
+			dials.Add(Tell);
+			Keep(Tell);
+			return Ui.Box("hall__slot", Ui.Tap(machine.Id == open ? "hall__machine hall__machine--on" : "hall__machine", () => { if (open == machine.Id) return; open = machine.Id; Rebuild(); },
+				Ui.Box("line", Ui.Icon(machine.Icon), loops), Ui.Box("mt4", meter), bare).Tip(() => (machine.Name, "Counts " + machine.Counts + ".")));
+		}
+
 		VisualElement Face(Machine machine)
 		{
 			Label count = Ui.Text("", "row__sub"), brings = Ui.Text("", "row__next"), loops = Ui.Text("", "level");
@@ -382,6 +406,7 @@ namespace GemTD.UI
 				loops.Say(machine.Loops > 0 ? $"{Fmt.Num(machine.Loops)} {(machine.Loops == 1 ? "loop" : "loops")}" : "New");
 				if (machine.Id == MachineId.Dial && Hall is Works hall)
 					count.Say(count.text + (hall.Moonlight >= 1 ? $", x{1 + Balance.DialPlaying:0} while you play for the next {Fmt.Num(Math.Floor(hall.Moonlight))}" : ", at its own pace until it has rested"));
+				if (machine.Id == MachineId.Box && Hall is Works box) count.Say(count.text + $", {Fmt.Count(box.CleanRun, "clean round", "clean rounds")} in a row");
 				brings.Say(Brings(machine));
 			}
 			Tell();
@@ -402,7 +427,7 @@ namespace GemTD.UI
 				void Tell()
 				{
 					double times = Hall.Worth(fitting);
-					worth.Say(fitting.Does != null ? "" : double.IsNaN(times) ? "Not seen yet" : $"x{times:0.00} now");
+					worth.Say(machine.Id == MachineId.Bell && Hall is Works hall ? $"{Fmt.Num(hall.TurnsFor(fitting.Rings))} more a ring" : fitting.Does != null ? "" : double.IsNaN(times) ? "Not seen yet" : $"x{times:0.00} now");
 				}
 				Tell();
 				dials.Add(Tell);
@@ -422,6 +447,12 @@ namespace GemTD.UI
 		{
 			if (machine.Product is CurrencyKind kind) { ddouble yield = machine.Yield(); return $"Each loop: {Fmt.Num(yield)} {Look.Name(kind, yield == 1)}"; }
 			if (machine.Id == MachineId.Dial && Hall is Works hall) return $"Each loop: +{Fmt.Percent(hall.MoonGift)} attack, for good. Now x{Fmt.Num(hall.MoonPower)}";
+			if (Hall is Works late)
+			{
+				if (machine.Id == MachineId.Bell) return $"Each ring: {late[late.Rung].Name} goes round {Fmt.Num(late.RingTurns)} more";
+				if (machine.Id == MachineId.Box) return $"All machines make {Fmt.Percent(late.BoxGift)} more. {Fmt.Percent(late.BoxNext)} at {Fmt.Num(Math.Pow(2, Math.Floor(Math.Log(1 + machine.Loops, 2)) + 1) - 1)} loops";
+				if (machine.Id == MachineId.Loom) return machine.Fitted?.Id == "loom_dust" ? $"Each loop: {Rewards.DustRounds(Balance.LoomDust).Text}" : $"Each loop: {Rewards.FittingGem().Text.Replace("A tier", "a tier")}";
+			}
 			return Hall.Machines[(int)MachineId.Press].IsOpen ? "Each loop drives the Crystal Press" : $"The Crystal Press will run on its loops, from {Stage(Balance.PressRound)}";
 		}
 
