@@ -17,12 +17,27 @@ namespace GemTD.UI
 		protected override void Fill()
 		{
 			void Go(string icon, string name, string sub, Func<Sheet> sheet) => Add(Ui.Row(Ui.Block(icon), name, sub, Ui.Icon("arrow_right"), () => Owner.Open(sheet())));
+			if (Game.Arena != null) { Away(); if (Game.Teams != null) Go("element", "Gem teams", "What gems do that stand together", () => new TeamsSheet()); Go("settings", "Settings", "Sound, motion, numbers", () => new SettingsSheet()); return; }
 			if (Game.Run != null) Go("travel", "Travel", "Go back to any stage you've reached", () => new TravelSheet());
 			if (Game.Teams != null) Go("element", "Gem teams", TeamsSheet.Sum(), () => new TeamsSheet());
 			if (PlacesSheet.AreOpen) Go("map", "Places next door", PlacesSheet.Sum(), () => new PlacesSheet());
 			if (GemLibrary.All.Count > 0) Go("collection", "Collection", $"{Game.Inventory?.DiscoveredCount ?? 0} of {GemLibrary.All.Count} gems found", () => new CollectionSheet());
 			if (EnemyLibrary.All.Count > 0) Go("bestiary", "Bestiary", BestiarySheet.Met(), () => new BestiarySheet());
+			if (Game.Run != null && Game.Run.BestRound < Balance.ArenaOpensAt) Add(Ui.Row(Ui.Block("lock"), "Arena", $"Opens when you clear round {Balance.ArenaOpensAt}", null, null, "row--asleep"));
+			else if (Game.Run != null) Add(Ui.Row(Ui.Block("trophy"), "Arena", "Your gems against other players' setups. Nobody has to be online", Ui.Icon("arrow_right"), () =>
+			{
+				ArenaPass.Hand();
+				Owner.Leave(Mode.Arena);
+			}));
 			Go("settings", "Settings", "Sound, motion, numbers, your save", () => new SettingsSheet());
+		}
+
+		/// <summary>In the Arena.</summary>
+		void Away()
+		{
+			Add(Ui.Row(Ui.Block("back"), "Back to your main game", "It earned while you were here. A battle that's on starts over next time", Ui.Icon("arrow_right"), () => Owner.Leave(Mode.Main)));
+			if (Duel.Arena.Fighting) Add(Ui.Row(Ui.Block("close"), "Give up this battle", "It counts as lost", Ui.Icon("arrow_right"), () => Owner.Cards.GiveUp()));
+			Add(Ui.Row(Ui.Block("heart"), Duel.Book.Name == "" ? "Choose a name" : Duel.Book.Name, "The name your rivals see, and how the Arena works", Ui.Icon("arrow_right"), () => Owner.Cards.Duellist()));
 		}
 	}
 
@@ -203,7 +218,7 @@ namespace GemTD.UI
 			Add(Choice("Damage numbers", "Shown over monsters as they're hit.", new[] { "All", "Crits", "Off" }, (int)UiPrefs.Numbers, i => UiPrefs.Numbers = (DamageNumbers)i));
 			Add(Choice("Big numbers", "1.28B, or 1.28e9.", new[] { "Letters", "Scientific" }, UiPrefs.Scientific ? 1 : 0, i => UiPrefs.Scientific = i == 1));
 			Add(Choice("Size of everything", null, Sizes.Select(s => s + "%").ToArray(), Math.Max(0, Array.IndexOf(Sizes, UiPrefs.Size)), i => UiPrefs.Size = Sizes[i]));
-			if (Game.Save != null) Saves();
+			if (Game.Save != null && GameMode.Now == Mode.Main) Saves(); // The others keep one each, and a save pasted there would be the wrong one.
 			Add(Ui.Text("Instruments: FluidR3 GM by Frank Wen (MIT). Lettering: Caprasimo and M PLUS Rounded 1c (Open Font License).", "small soft wrap mt8"));
 		}
 

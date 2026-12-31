@@ -64,7 +64,7 @@ namespace GemTD.UI
 		{
 			if (gem == null) return ("", "");
 			string does = Game.Levels == null || gem.Def.Shape == AttackShape.Support ? "" : $"\n{Fmt.Num(Game.Levels.DamagePerSecond(gem))} damage a second";
-			return ($"{gem.Def.Name}, level {gem.Level}", $"Tier {gem.Def.Tier}, {Elements(gem.Def).ToLowerInvariant()}{does}\n{gem.Def.Blurb}");
+			return (Game.Arena != null ? gem.Def.Name : $"{gem.Def.Name}, level {gem.Level}", $"Tier {gem.Def.Tier}, {Elements(gem.Def).ToLowerInvariant()}{does}\n{gem.Def.Blurb}");
 		}
 
 		public static (string Name, string From) Purse(CurrencyKind kind) => kind switch

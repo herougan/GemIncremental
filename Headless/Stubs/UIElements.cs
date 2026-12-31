@@ -10,7 +10,7 @@ namespace UnityEngine
 	public static partial class Screen { public static Rect safeArea = new(0, 0, 1920, 1080); public static float dpi = 96; }
 	public static class GUIUtility { public static string systemCopyBuffer = ""; }
 	[Flags] public enum EventModifiers { None = 0, Shift = 1, Control = 2, Alt = 4, Command = 8 }
-	public enum KeyCode { None = 0, Backspace = 8, Return = 13, Escape = 27, Space = 32, Alpha1 = 49, Alpha2, Alpha3, B = 98, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T }
+	public enum KeyCode { None = 0, Backspace = 8, Return = 13, Escape = 27, Space = 32, Alpha1 = 49, Alpha2, Alpha3, B = 98, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, W, T }
 	public enum ScaleMode { StretchToFill, ScaleAndCrop, ScaleToFit }
 }
 

@@ -29,6 +29,13 @@ namespace GemTD
 			Name = Name, Rating = Rating, Ground = Ground, Gems = new(Gems), Rocks = new(Rocks), Band = Band.Select(w => new ArenaWave(w.Enemy, w.Charm)).ToArray(),
 		};
 
+		/// <summary>The teams its gems make where they stand.</summary>
+		public List<Team> Teams()
+		{
+			Landmarks marks = new ArenaGround(Ground).Marks;
+			return TeamTable.Find(Gems.Select(g => (new GemInstance { Uid = g.gem, DefId = g.gem }, marks.TryFind(g.plot, out Vector2Int tile) ? tile : new Vector2Int(-9, -9))));
+		}
+
 		/// <summary>The same in any order of placing, so the same battle whoever watches it.</summary>
 		public ArenaSetup Sorted()
 		{
@@ -140,7 +147,7 @@ namespace GemTD
 			return false;
 		}
 
-		static int Whole(object number) => number is double d && d == Math.Floor(d) && Math.Abs(d) < 1e6 ? (int)d : throw new FormatException("Not a whole number");
+		static int Whole(object number) => number is double d && d == Math.Floor(d) && Math.Abs(d) < 1e9 ? (int)d : throw new FormatException("Not a whole number");
 
 		/// <summary>A name as it may be shown: one line, nothing that a label would take for markup.</summary>
 		public static string Clean(string name)

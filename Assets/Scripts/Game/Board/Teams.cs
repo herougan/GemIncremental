@@ -84,7 +84,7 @@ namespace GemTD
 				bool first = team.Step > Best(team.Def);
 				if (first)
 				{
-					for (int step = Best(team.Def) + 1; step <= team.Step; step++) Rewards.Pay(FirstTime(step), GrantReason.Quest, "team_" + team.Def.Element);
+					if (Game.Arena == null) for (int step = Best(team.Def) + 1; step <= team.Step; step++) Rewards.Pay(FirstTime(step), GrantReason.Quest, "team_" + team.Def.Element);
 					best[team.Def.Element] = team.Step;
 				}
 				Lit?.Invoke(team, first);
@@ -131,6 +131,13 @@ namespace GemTD
 
 		float owed;
 		int turn;
+
+		/// <summary>From the start, so the same battle always finds them at the same moment.</summary>
+		public void Restart()
+		{
+			owed = 0;
+			turn = 0;
+		}
 
 		void Step(float dt)
 		{

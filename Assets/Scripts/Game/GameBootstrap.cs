@@ -122,6 +122,9 @@ namespace GemTD
 			save.Register(Arena);
 
 			Board.Attach();
+			Teams teams = new();
+			Game.Teams = teams;
+			teams.Attach(Board);
 			Arena.Attach();
 			Manager<EntityWaveManager>(); // After Arena, for the same reason as after Run.
 			GameMode.Save = Arena.SaveNow;

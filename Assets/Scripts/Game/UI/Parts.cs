@@ -27,7 +27,7 @@ namespace GemTD.UI
 			Show(gem?.Def);
 			Gem = gem;
 			if (gem == null) return this;
-			level.Show(true);
+			level.Show(Game.Arena == null); // there all are level 1
 			level.Say(gem.Level.ToString());
 			bool gone = marks && Game.Errands?.IsAway(gem) == true;
 			fresh.Say(gone ? "Out" : "New");

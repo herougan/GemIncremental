@@ -30,10 +30,14 @@ namespace GemTD.UI
 			teams = Part("Teams", "element", () => ui.Open(new TeamsSheet()));
 			goals = Part("Today", "goals", () => ui.Open(new GoalsSheet()));
 			machines = Part("Machine Hall", "forge_works", () => ui.Open(ForgesSheet.For(ForgeId.Works)));
-			work = Part("Damage this stage", "dps", () => ui.Open(new GemsSheet()));
+			work = Part(Game.Arena != null ? "Damage this half" : "Damage this stage", "dps", () => ui.Open(new GemsSheet()));
 			ScrollView body = new ScrollView(ScrollViewMode.Vertical).With("side__body");
 			body.horizontalScrollerVisibility = body.verticalScrollerVisibility = ScrollerVisibility.Hidden;
-			body.Put(coming.parent, next.parent, teams.parent, goals.parent, machines.parent, work.parent);
+			if (Game.Arena != null) ui.Duels.Fill(body);
+			else body.Put(coming.parent, next.parent);
+			body.Put(teams.parent);
+			if (Game.Arena == null) body.Put(goals.parent, machines.parent);
+			body.Put(work.parent);
 			next.parent.Show(false);
 			teams.parent.Show(false);
 			machines.parent.Show(false);
@@ -41,7 +45,7 @@ namespace GemTD.UI
 			Root = Ui.Box("side", Purse, body, Command);
 		}
 
-		static VisualElement Part(string title, string icon, Action open)
+		internal static VisualElement Part(string title, string icon, Action open)
 		{
 			VisualElement lines = Ui.Box("part__lines");
 			Ui.Box("part", Ui.Tap("part__head", open, Ui.Icon(icon, "icon--sm"), Ui.Text(title, "part__title"), Ui.Box("push"), Ui.Icon("arrow_right", "icon--sm")), lines);
@@ -52,6 +56,12 @@ namespace GemTD.UI
 		public void Refresh(Dirty what)
 		{
 			if (!ui.Desk) return;
+			if (Game.Arena != null)
+			{
+				if ((what & (Dirty.Run | Dirty.Prefs)) != 0) ui.Duels.Refresh();
+				if ((what & (Dirty.Board | Dirty.Gems | Dirty.Prefs)) != 0) Together();
+				return;
+			}
 			if ((what & (Dirty.Run | Dirty.Prefs)) != 0) Next();
 			if ((what & (Dirty.Places | Dirty.Board | Dirty.Prefs)) != 0) Door();
 			if ((what & (Dirty.Board | Dirty.Gems | Dirty.Prefs)) != 0) Together();
@@ -62,9 +72,10 @@ namespace GemTD.UI
 		public void Second()
 		{
 			if (!ui.Desk) return;
+			Work();
+			if (Game.Arena != null) return;
 			Next();
 			Hall();
-			Work();
 		}
 
 		#region Who comes

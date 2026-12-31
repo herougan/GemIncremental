@@ -13,7 +13,7 @@ namespace GemTD.UI
 		static int filter;
 
 		protected override string Title => "Gems";
-		protected override string Note => Game.Inventory == null ? null : $"{Game.Inventory.Stored.Count()} of {Game.Inventory.StorageSlots} stored";
+		protected override string Note => Game.Inventory == null ? null : Game.Arena != null ? Game.Arena.Step == ArenaStep.Attack ? $"{Game.Arena.Rival.Name}'s" : $"{Game.Inventory.OnBoard.Count()} of {Game.Inventory.BoardSlots} placed" : $"{Game.Inventory.Stored.Count()} of {Game.Inventory.StorageSlots} stored";
 		public override string Tab => "gems";
 		public override bool Stays => true;
 		protected override Dirty Rebuilds => Dirty.Gems | Dirty.Board;
@@ -26,6 +26,7 @@ namespace GemTD.UI
 				Add(Ui.Empty("gem", "No gems yet. The daily gem and every cleared stage bring new ones.", "Goals", () => Owner.Open(new GoalsSheet())));
 				return;
 			}
+			if (Duel.AtHome) Add(Ui.Row(Ui.Block("map"), $"You defend in {Game.Arena.Zone.Name}", "Choose another ground", Ui.Icon("arrow_right"), () => Owner.Open(new GroundsSheet())));
 			Tools.Add(Ui.Seg(new[] { "All", "Placed", "Stored" }, filter, i => { filter = i; Rebuild(); }));
 			if (inventory.Overflow.Count > 0) Add(Ui.Row(Ui.Block("alert"), $"{Fmt.Count(inventory.Overflow.Count, "gem is", "gems are")} waiting for room", "Place, fuse or scrap one and they move in. None are lost."));
 
@@ -34,7 +35,8 @@ namespace GemTD.UI
 			foreach (GemInstance gem in gems.OrderByDescending(g => g.IsNew).ThenByDescending(g => g.Def.Tier).ThenByDescending(g => g.Level).ThenBy(g => g.Def.Name))
 				grid.Add(Cell(gem, () => Owner.Open(new GemSheet(gem, () => new GemsSheet()))));
 			if (grid.childCount == 0) Add(Ui.Empty("gem", filter == 1 ? "Nothing is on the field. Drag a gem up from the tray." : "Nothing in storage. Every gem is on the field."));
-			if (Game.Forges.TryGetValue(ForgeId.Architect, out IForge table) && table.IsOpen) Add(Ui.Row(Ui.Block("storage"), "Room for more", "The Architect's Table adds storage and board slots.", Ui.Btn("Go", "", () => Owner.Open(ForgesSheet.For(ForgeId.Architect))), null, "mt8"));
+			if (Game.Arena != null) Add(Ui.Text("Every gem is level 1 here, and a higher tier is only a little stronger. Gems you find in the main game join this list.", "small soft wrap"));
+			else if (Game.Forges.TryGetValue(ForgeId.Architect, out IForge table) && table.IsOpen) Add(Ui.Row(Ui.Block("storage"), "Room for more", "The Architect's Table adds storage and board slots.", Ui.Btn("Go", "", () => Owner.Open(ForgesSheet.For(ForgeId.Architect))), null, "mt8"));
 		}
 
 		public static VisualElement Cell(GemInstance gem, Action act) => Ui.Tap("cell", act, new GemWell().Show(gem), Ui.Pips(gem.Def.Tier), Ui.Text(gem.Def.Name, "cell__name"));
@@ -77,12 +79,13 @@ namespace GemTD.UI
 			if (!Owned(gem)) { Add(Ui.Empty("gem", $"This {def.Name} is gone: fused or scrapped.", "Your gems", () => Owner.Open(new GemsSheet()))); return; }
 			if (gem.IsNew) { gem.IsNew = false; Owner.Mark(Dirty.Gems); }
 
-			VisualElement tags = Ui.Box("line", Ui.ElementTag(def.Element), def.Secondary != ElementType.None && def.Secondary != def.Element ? Ui.ElementTag(def.Secondary) : null, Ui.Box("tag tag--pale", Ui.Text("Tier " + def.Tier)), Ui.Box("push"), LockButton());
+			VisualElement tags = Ui.Box("line", Ui.ElementTag(def.Element), def.Secondary != ElementType.None && def.Secondary != def.Element ? Ui.ElementTag(def.Secondary) : null, Ui.Box("tag tag--pale", Ui.Text("Tier " + def.Tier)), Ui.Box("push"), Game.Arena == null ? LockButton() : null);
 			Add(Ui.Box("line", new GemWell("well--lg").Show(def), Ui.Box("grow ml8", tags, Ui.Text(def.Blurb, "wrap mt4"))));
 			Stats();
 			if (Look.Aim(def) is string aim) Add(Ui.Box("line mt4", Ui.Icon("crit", "icon--sm"), Ui.Text(aim, "stat__name wrap")));
 			Runes();
-			Levels();
+			if (Game.Arena == null) Levels();
+			else if (ArenaForm.IsIdle(def)) Add(Ui.Row(Ui.Block("alert"), "Its gold is worth nothing here", "It only shoots."));
 			Together();
 			Uses(def);
 			if (Game.Errands?.Away.FirstOrDefault(e => Game.Errands.IsAway(gem) && e.Party.Contains(gem.Uid)) is Errand errand) Add(Ui.Row(Ui.Block(errand.Def.Icon), "Out on an errand", $"{errand.Def.Title}. Placing it brings it home early.", Ui.Btn("See", "", () => Owner.Open(new GoalsSheet(3)))));
@@ -180,12 +183,13 @@ namespace GemTD.UI
 
 		void Actions()
 		{
+			if (Game.Arena != null && !Duel.AtHome) return;
 			VisualElement row = Add(Ui.Box("line mt12"));
 			if (Game.Board != null) row.Add(gem.OnBoard
 				? Ui.Btn("Store", "", () => { if (Owner.Field.Store(gem)) Owner.Toast("storage", $"{gem.Def.Name} stored"); })
 				: Ui.Btn("Place", "", () => Owner.Field.Hold(gem)));
 			row.Add(Ui.Box("push"));
-			if (Game.Inventory == null) return;
+			if (Game.Inventory == null || Game.Arena != null) return;
 			if (!scrapping)
 			{
 				row.Add(Ui.Btn("Scrap", "btn--quiet", () =>

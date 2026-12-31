@@ -110,7 +110,12 @@ namespace GemTD.UI
 			if (ui.Sheet != null) ui.StepBack();
 		}
 
-		static readonly (string Tab, Func<Sheet> Make)[] tabs =
+		static (string Tab, Func<Sheet> Make)[] tabs => Game.Arena != null ? duelTabs : mainTabs;
+		static readonly (string Tab, Func<Sheet> Make)[] duelTabs =
+		{
+			("gems", () => new GemsSheet()), ("warband", () => new WarbandSheet()), ("rivals", () => new RivalsSheet()), ("friends", () => new FriendsSheet()),
+		};
+		static readonly (string Tab, Func<Sheet> Make)[] mainTabs =
 		{
 			("gems", () => new GemsSheet()), ("fuse", () => new FuseSheet()), ("forges", ForgesSheet.Start), ("goals", () => new GoalsSheet()),
 		};

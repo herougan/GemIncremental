@@ -262,7 +262,7 @@ static class Play
 
 		// Run
 		if (!(Run.CoreHealth >= 0) || Run.CoreHealth > Run.CoreMaxHealth * 1.0000001) Fault($"Core {Run.CoreHealth} of {Run.CoreMaxHealth}");
-		if (Run.GlobalRound > Run.BestRound) Fault($"fighting round {Run.GlobalRound} with {Run.BestRound} the furthest");
+		if (Game.Arena == null && Run.GlobalRound > Run.BestRound) Fault($"fighting round {Run.GlobalRound} with {Run.BestRound} the furthest");
 		if (!Run.GoldPerMinute.IsFinite || Run.GoldPerMinute < 0) Fault($"gold per minute {Run.GoldPerMinute}");
 		foreach (EnemyUnit unit in EnemyField.Units)
 		{

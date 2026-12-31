@@ -790,3 +790,13 @@
 .sky { height: 210px; margin-bottom: 8px; border-radius: 14px; background-color: var(--felt-deep); border-width: 2px; border-color: var(--felt); overflow: hidden; }
 .sky__star { position: absolute; border-radius: 9px; }
 .sky__name { position: absolute; left: 12px; bottom: 8px; color: var(--on-felt); font-size: 14px; }
+
+/* ---------- the Arena ---------- */
+
+.duelmap { height: 190px; margin-bottom: 8px; flex-shrink: 0; border-radius: 12px; background-color: var(--felt); border-width: 2px; border-color: var(--felt-deep); }
+.duelmap--sm { width: 62px; height: 48px; margin: 0; border-radius: 9px; }
+.cell--4 { width: 25%; }
+.row--slim { min-height: 50px; margin-bottom: 5px; padding: 4px 8px 5px 8px; }
+.duel__side { margin-top: 4px; margin-bottom: 8px; }
+.card__felt .foe__when { color: var(--on-felt); }
+.wide.short .duel .foe__face { display: none; }

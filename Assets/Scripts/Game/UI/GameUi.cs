@@ -41,6 +41,8 @@ namespace GemTD.UI
 		/// <summary>What a hint calls it: a mouse clicks, a finger taps.</summary>
 		public string Press => Desk ? "Click" : "Tap";
 		public Side Side { get; private set; }
+		/// <summary>The Arena's own part, there only while that is the game.</summary>
+		public ArenaFlow Duels { get; private set; }
 		public Tips Tips { get; private set; }
 		/// <summary>On a computer the panel at the right is never empty: with nothing asked for, this is what stays in it.</summary>
 		public Sheet Rest { get; private set; }
@@ -84,6 +86,7 @@ namespace GemTD.UI
 
 			Field = new Field(this);
 			Floaters = new Floaters();
+			if (Game.Arena != null) Duels = new ArenaFlow(this);
 			Side = new Side(this);
 			Hud = new Hud(this);
 			dock = Ui.Box("dock");
@@ -103,10 +106,10 @@ namespace GemTD.UI
 			UiPrefs.Changed += OnPrefs;
 			Bind();
 			Arrange();
-			Splash.Title();
+			if (Duels == null) Splash.Title(); // else it has been seen, a moment ago
 			Flush();
 			App.schedule.Execute(Beat).Every(100);
-			App.schedule.Execute(() => { App.Focus(); Cards.Welcome(); }).StartingIn(300);
+			App.schedule.Execute(() => { App.Focus(); if (Duels != null) Duels.Welcome(); else Cards.Welcome(); }).StartingIn(300);
 		}
 
 		void Update() => Pad.Tick(Time.unscaledDeltaTime);
@@ -180,10 +183,12 @@ namespace GemTD.UI
 		{
 			Tips?.Hide();
 			if (!Desk) SetRest(null);
-			else if (Rest == null) SetRest(ForgesSheet.AreLit ? ForgesSheet.Start() : new GemsSheet());
+			else if (Rest == null) SetRest(Resting());
 			Sheet?.Rebuild();
 			Hud.Docked(Sheet);
 		}
+
+		static Sheet Resting() => Game.Arena != null ? ArenaFlow.Rest() : ForgesSheet.AreLit ? ForgesSheet.Start() : new GemsSheet();
 
 		/// <summary>Leaves a sheet standing in the panel. One that was open already just stays where it is.</summary>
 		void SetRest(Sheet sheet)
@@ -400,7 +405,7 @@ namespace GemTD.UI
 
 		void OnTeam(Team team, bool first)
 		{
-			if (first) Toast(team.Def.Icon, $"{team.Def.Name}{(team.Step == 2 ? " doubled" : "")}! {team.Def.Says(team.Step)}");
+			if (first && (Duels == null || Duel.AtHome)) Toast(team.Def.Icon, $"{team.Def.Name}{(team.Step == 2 ? " doubled" : "")}! {team.Def.Says(team.Step)}");
 		}
 
 		void OnPlaceLevel(PlaceDef place) => Toast(place.Icon, $"{place.Name} is level {places.Level(place)}. {PlacesSheet.Gift(place, places.Level(place))}");
@@ -432,7 +437,7 @@ namespace GemTD.UI
 
 		void OnDiscovered(string id)
 		{
-			if (GemLibrary.TryGet(id, out GemDef def)) Toast("collection", $"New in your collection: {def.Name}");
+			if (Duels == null && GemLibrary.TryGet(id, out GemDef def)) Toast("collection", $"New in your collection: {def.Name}");
 		}
 
 		void OnGained(GemInstance gem, GrantReason reason)
@@ -472,13 +477,23 @@ namespace GemTD.UI
 				Hud.Second();
 				Side.Second();
 				Cards.Returned();
+				if (Duels == null) Letters();
 			}
+			Duels?.Look();
 			Flush();
 			Frame();
 			Field.Watch();
 			Tips.Watch();
 			Guide.Follow();
 			Cards.Next();
+		}
+
+		/// <summary>What was won in the Arena is paid on the way back, and told once there's somebody to tell.</summary>
+		void Letters()
+		{
+			if (Splash.Showing || MetaSystems.Arena?.News is not string news) return;
+			MetaSystems.Arena.News = null;
+			Toast("trophy", news);
 		}
 
 		/// <summary>Redraws what's stale. Runs right after every tap too, so its effect shows in the same frame.</summary>
@@ -508,6 +523,13 @@ namespace GemTD.UI
 		#endregion Following the game
 
 		#region Sheets
+
+		/// <summary>To another mode or back. This outlives scenes, and the other mode needs another one of it.</summary>
+		public void Leave(Mode to)
+		{
+			Destroy(gameObject);
+			GameMode.Go(to);
+		}
 
 		public void Open(Sheet sheet)
 		{
@@ -547,7 +569,7 @@ namespace GemTD.UI
 				// What stands behind it is there already, so there's nothing to slide away from.
 				Drop(closing, Rest == null);
 				if (Rest != null) { Rest.Root.Show(true); Rest.Refresh(Dirty.All); }
-				else if (Desk) SetRest(ForgesSheet.AreLit ? ForgesSheet.Start() : new GemsSheet());
+				else if (Desk) SetRest(Resting());
 			}
 			Hud.Docked(null);
 			Field.About(null);
@@ -657,6 +679,10 @@ namespace GemTD.UI
 				case KeyCode.Alpha3: Hud.SetSpeed(3); break;
 				case KeyCode.R: Field.ToggleRocks(); break;
 				case KeyCode.G: Toggle("gems", () => new GemsSheet()); break;
+				case KeyCode.W when Duels != null: Toggle("warband", () => new WarbandSheet()); break;
+				case KeyCode.E when Duels != null: Toggle("rivals", () => new RivalsSheet()); break;
+				case KeyCode.Q when Duels != null: Toggle("friends", () => new FriendsSheet()); break;
+				case KeyCode.F or KeyCode.T or KeyCode.C or KeyCode.N or KeyCode.B when Duels != null: return; // the main game's
 				case KeyCode.F: Toggle("fuse", () => new FuseSheet()); break;
 				case KeyCode.E: Toggle("forges", ForgesSheet.Start); break;
 				case KeyCode.T: Toggle("menu", () => new TravelSheet()); break;

@@ -70,8 +70,8 @@ namespace GemTD
 				{
 					List<GemDef> pool = GemLibrary.All.Where(g => g.Tier <= top && !chosen.Contains(g) && !ArenaForm.IsIdle(g) && from(g)).ToList();
 					if (pool.Count == 0) return;
-					// Higher tiers are a little better and a favourite element goes well together; the rest is taste.
-					chosen.Add(pool.OrderByDescending(g => dice.NextDouble() * 3 + g.Tier * wit + (g.IsOf(love) ? 1 : 0)).First());
+					// Higher tiers are a little better and a favourite element makes a team; the rest is taste.
+					chosen.Add(pool.OrderByDescending(g => dice.NextDouble() * 3 + g.Tier * wit + (g.IsOf(love) ? 1 + 2 * wit : 0)).First());
 				}
 			}
 			Choose(g => g.Shoots, count - supports);
@@ -95,6 +95,9 @@ namespace GemTD
 					double worth;
 					if (gem.Shoots) worth = Seen(plot, walked, gem.Range) + (sky ? 2.5 : 0.5) * Seen(plot, flown, gem.Range);
 					else worth = 10 * placed.Count(p => Distance(p.at, plot) <= gem.Auras.Select(a => a.Radius).DefaultIfEmpty(2).Max());
+					// Three of an element that touch make a team.
+					int friends = placed.Count(p => TeamTable.Touch(p.at, plot) && (p.gem.IsOf(gem.Element) || gem.Secondary != ElementType.None && p.gem.IsOf(gem.Secondary)));
+					worth *= 1 + 0.18 * wit * Math.Min(2, friends);
 					return worth * (1 - (1 - wit) * dice.NextDouble());
 				}
 				Vector2Int best = free.OrderByDescending(Worth).First();

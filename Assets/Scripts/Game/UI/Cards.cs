@@ -320,6 +320,64 @@ namespace GemTD.UI
 
 		#endregion Playing
 
+		#region The Arena
+
+		/// <summary>Who are you, and in short what this is.</summary>
+		public void Duellist(Action after = null) => Add("duellist", () =>
+		{
+			ArenaBook book = Duel.Book;
+			TextField typed = new TextField().With("field-text mt4");
+			typed.maxLength = ArenaSetup.LongestName;
+			typed.SetValueWithoutNotify(book.Name);
+			VisualElement Line(string icon, string name, string sub) => Ui.Row(Ui.Block(icon), name, sub, null, null, "mt8");
+			return Card("The Arena", "Fight setups that other players made. Nobody has to be online.",
+				Ui.Box("card__felt", Line("shield", $"Build a defence of {Balance.ArenaGems} gems", "And lay up to five rocks to bend the path"), Line("skull", "Choose six waves to send", "They walk into your rival's defence, and theirs into yours"), Line("trophy", "More damage to the Core wins", "Everyone fights at the same strength, so planning decides")),
+				Ui.Text("The name your rivals see", "h3"), typed, Ui.Btn("That's me", "btn--go btn--wide mt12", () =>
+				{
+					string name = ArenaSetup.Clean(typed.value);
+					if (name == "") { ui.Refuse("Type a name first"); return; }
+					book.Name = name;
+					Duel.Arena.SaveNow();
+					ui.Mark(Dirty.Run);
+					Close();
+					after?.Invoke();
+				}));
+		});
+
+		public void GiveUp() => Add("giveup", () => !Duel.Arena.Fighting ? null : Card("Give up?", $"It counts as lost against {Duel.Arena.Rival.Name}. You can also see the result at once.", Ui.Box("line mt12",
+			Ui.Btn("Fight on", "btn--wide grow", Close), Ui.Btn("Give up", "btn--stop btn--wide grow ml8", () =>
+			{
+				Close();
+				Duel.Arena.GiveUp();
+			}))));
+
+		/// <summary>How a battle ended. ArenaFlow takes the player home when it's put away.</summary>
+		public void Outcome(ArenaResult result, ArenaHalf mine, ArenaHalf theirs) => Add("outcome", () =>
+		{
+			string title = result.Outcome > 0 ? "You won" : result.Outcome < 0 ? "You lost" : "A draw";
+			string text = result.GaveUp ? $"You gave up against {result.Name}."
+				: result.Outcome == 0 ? $"You and {result.Name} are level in everything."
+				: result.Close ? $"Level on damage. {(result.Outcome > 0 ? "Your" : result.Name + "'s")} warband got further." : $"Against {result.Name}.";
+			VisualElement card = Card(title, text);
+			if (!result.GaveUp)
+			{
+				VisualElement Side(string who, double damage, ArenaHalf half, ArenaSetup from)
+				{
+					VisualElement line = Ui.Box("line mt4");
+					for (int i = 0; i < from.Band.Length; i++) line.Add(Duel.Face(from.Band[i], Duel.Score(half.Waves[i])));
+					return Ui.Box("duel__side", Ui.Box("line", Ui.Text(who, "strong"), Ui.Box("push"), Ui.Text(Duel.Score(damage), "card__big")), Ui.Meter(damage / Balance.ArenaCore, true), line);
+				}
+				card.Add(Ui.Box("card__felt duel", Side("Your damage", result.Mine, mine, Duel.Arena.Mine), Side($"{result.Name}'s damage", result.Theirs, theirs, Duel.Arena.Rival.Setup)));
+			}
+			if (result.Kind == RivalKind.House) card.Add(Ui.Row(Ui.Block("trophy"), $"Rating {result.Rating} ({Duel.Signed(result.Change)})", result.NewLeague >= 0 ? $"Welcome to the {Duel.League(result.NewLeague)} league. New grounds or charms are open" : $"{Duel.League(Duel.Book.League)} league", null, null, "mt8"));
+			if (result.Paid || result.NewLeague >= 0) card.Add(Ui.Row(Ui.Block("gem"), "Paid in your main game", string.Join(" and ", new[] { result.Paid ? "A round's Dust" : null, result.NewLeague >= 0 ? $"{Balance.ArenaLeaguePrisms} Prisms" : null }.Where(s => s != null)), null, null, "mt8"));
+			card.Add(Ui.Btn("Go on", "btn--go btn--wide mt12", Close));
+			if (result.Outcome > 0) ui.Floaters.Confetti(new UnityEngine.Vector2(ui.Units.x / 2, ui.Units.y * 0.35f));
+			return Under(result.Outcome > 0 ? "victory" : result.Outcome < 0 ? "defeat" : "", card);
+		});
+
+		#endregion The Arena
+
 		#region Last warnings
 
 		/// <summary>Typed, not tapped: nothing here can be brought back.</summary>

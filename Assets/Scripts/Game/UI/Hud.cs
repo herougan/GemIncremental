@@ -26,7 +26,7 @@ namespace GemTD.UI
 		readonly Button menu;
 		readonly Button[] paces = new Button[3];
 		readonly Label zone, stage, coreValue, statusText, rocksLeft, placed, bigLabel, trayNote;
-		readonly BeadRail rounds = new BeadRail(Balance.RoundsPerStage, true);
+		readonly BeadRail rounds = Game.Arena != null ? new BeadRail(Balance.ArenaWaves) : new BeadRail(Balance.RoundsPerStage, true);
 		readonly Button speed, farm, picks, rocks, big;
 		readonly Label speedText, farmText, picksText;
 		readonly Icon farmIcon, bigIcon;
@@ -87,13 +87,22 @@ namespace GemTD.UI
 			main = Ui.Box("hud__main", top, Open, Tray);
 			bar = Ui.Box("bar");
 			AddItem(bar, "gems", "Gems", "gem", () => new GemsSheet(), () => true);
-			AddItem(bar, "fuse", "Fuse", "fuse", () => new FuseSheet(), () => Best > 0 || (Game.Inventory != null && Game.Inventory.All.Count >= 2));
+			if (Game.Arena != null) AddItem(bar, "warband", "Warband", "skull", () => new WarbandSheet(), () => true);
+			else AddItem(bar, "fuse", "Fuse", "fuse", () => new FuseSheet(), () => Best > 0 || (Game.Inventory != null && Game.Inventory.All.Count >= 2));
 			bigIcon = new Icon().Of("play", "icon--lg");
 			bigLabel = Ui.Text("", "big__label");
 			big = Ui.Tap("big", BigButton, bigIcon, bigLabel, Ui.Key("Space"));
 			bar.Add(big);
-			AddItem(bar, "forges", "Forges", "forge", ForgesSheet.Start, () => Best >= 1);
-			AddItem(bar, "goals", "Goals", "goals", () => new GoalsSheet(), () => Best >= 2);
+			if (Game.Arena != null)
+			{
+				AddItem(bar, "rivals", "Rivals", "trophy", () => new RivalsSheet(), () => true);
+				AddItem(bar, "friends", "Friends", "heart", () => new FriendsSheet(), () => true);
+			}
+			else
+			{
+				AddItem(bar, "forges", "Forges", "forge", ForgesSheet.Start, () => Best >= 1);
+				AddItem(bar, "goals", "Goals", "goals", () => new GoalsSheet(), () => Best >= 2);
+			}
 
 			frame = Ui.Box("layer hud", ui.Side.Root, main, bar);
 			ui.Side.Root.Show(false);
@@ -108,7 +117,7 @@ namespace GemTD.UI
 		void AddItem(VisualElement bar, string tab, string name, string icon, Func<Sheet> make, Func<bool> awake)
 		{
 			Label badge = Ui.Text("", "badge");
-			Button button = Ui.Tap("bar__item", () => ui.Toggle(tab, make), Ui.Icon(icon, "icon--lg"), Ui.Text(name, "bar__label"), Ui.Key(name == "Forges" ? "E" : name == "Goals" ? "Q" : name.Substring(0, 1)), badge);
+			Button button = Ui.Tap("bar__item", () => ui.Toggle(tab, make), Ui.Icon(icon, "icon--lg"), Ui.Text(name, "bar__label"), Ui.Key(name is "Forges" or "Rivals" ? "E" : name is "Goals" or "Friends" ? "Q" : name.Substring(0, 1)), badge);
 			items.Add(new Item { Tab = tab, Button = button, Badge = badge, Awake = awake });
 			bar.Add(button);
 		}
@@ -171,6 +180,12 @@ namespace GemTD.UI
 		{
 			IRunLoop run = Game.Run;
 			if (run == null) return;
+			if (Game.Arena != null && !Game.Arena.Fighting)
+			{
+				if (Game.Arena.Step == ArenaStep.Camp) ui.Open(new RivalsSheet());
+				else ui.Cards.Dismiss();
+				return;
+			}
 			if (run.Phase == RunPhase.Defeated) { ui.Cards.Dismiss(); run.StartRun(); }
 			else if (run.Phase == RunPhase.Idle)
 			{
@@ -197,6 +212,7 @@ namespace GemTD.UI
 		void ToggleFarm()
 		{
 			if (Game.Run == null) return;
+			if (Game.Arena != null) { Game.Arena.Skipping = true; return; }
 			// Farming starts another stage, and coming back starts this one over: a slip would cost every round cleared in it.
 			if (!Game.Run.Farming && Game.Run.RoundInStage > 0 && Time.unscaledTime - askedToFarm > 4)
 			{
@@ -219,7 +235,7 @@ namespace GemTD.UI
 			if ((what & (Dirty.Money | Dirty.Prefs)) != 0) Money();
 			if ((what & (Dirty.Run | Dirty.Board | Dirty.Prefs | Dirty.Gems)) != 0) Run();
 			// The forges too: a slot, a cabinet or a rock bought at the Architect's Table counts from then on.
-			if ((what & (Dirty.Gems | Dirty.Board | Dirty.Prefs | Dirty.Forges)) != 0) Wells();
+			if ((what & (Dirty.Gems | Dirty.Board | Dirty.Prefs | Dirty.Forges)) != 0 || Game.Arena != null && Tray.ClassListContains("gone") == Duel.AtHome) Wells();
 			if ((what & (Dirty.Run | Dirty.Board | Dirty.Prefs | Dirty.Forges | Dirty.Quests)) != 0) RockTool();
 			if ((what & (Dirty.Picks | Dirty.Run)) != 0) Picks();
 			Badges(what);
@@ -227,6 +243,8 @@ namespace GemTD.UI
 
 		void Money()
 		{
+			purse.Show(Game.Arena == null);
+			if (Game.Arena != null) return; // there's nothing to buy
 			int shown = 0;
 			foreach (Coin coin in coins)
 			{
@@ -269,8 +287,10 @@ namespace GemTD.UI
 			core.EnableInClassList("core--low", run.CoreHealth < most * 0.35);
 			Ui.SetMeter(coreFill, run.CoreHealth / most);
 
+			if (Game.Arena != null) Duelling(Game.Arena);
 			(string label, string icon, string paint) = run.Phase switch
 			{
+				RunPhase.Idle when Game.Arena != null => Game.Arena.Step == ArenaStep.Over ? ("Go on", "push", "") : ("Find a rival", "trophy", ""),
 				RunPhase.Defeated => ("Try again", "retry", "big--retry"),
 				RunPhase.Idle => ("Start", "play", ""),
 				_ => run.Frozen ? ("Resume", "play", "") : ("Freeze", "freeze", "big--freeze"),
@@ -283,7 +303,7 @@ namespace GemTD.UI
 			bool frozen = run.Frozen && run.Phase != RunPhase.Idle && run.Phase != RunPhase.Defeated;
 			frost.Show(frozen);
 			status.EnableInClassList("status--frozen", frozen || ui.Field.Rocks || ui.Field.Holding != null);
-			statusText.Say(ui.Field.Prompt ?? (frozen ? "Frozen. Move anything you like" : Status(run)));
+			statusText.Say(ui.Field.Prompt ?? (frozen ? "Frozen. Move anything you like" : Game.Arena != null ? ArenaFlow.Status(Game.Arena) : Status(run)));
 
 			speedText.Say(run.Speed + "x");
 			for (int i = 0; i < paces.Length; i++)
@@ -292,8 +312,18 @@ namespace GemTD.UI
 				paces[i].EnableInClassList("seg__item--on", run.Speed == i + 1);
 				paces[i].EnableInClassList("seg__item--shut", i >= run.MaxSpeed);
 			}
-			farmText.Say(run.Farming ? "Farm" : "Push");
+			farmText.Say(Game.Arena != null ? "Result" : run.Farming ? "Farm" : "Push");
 			farmIcon.Of(run.Farming ? "farm" : "push", "icon--sm");
+		}
+
+		/// <summary>Whose field this is, and how the half stands.</summary>
+		void Duelling(Arena arena)
+		{
+			bool away = arena.Step == ArenaStep.Attack;
+			zone.Say(away ? arena.Rival.Name + "'s field" : arena.Zone.Name);
+			stage.Say(arena.Step == ArenaStep.Camp ? "Home" : away ? "Attack" : "Defence");
+			rounds.Set(arena.Fighting ? arena.WaveInRound : 0, arena.Fighting && arena.WavesSent > 0 ? 0.5f : 0);
+			farm.Show(arena.Fighting && !arena.Skipping);
 		}
 
 		static string Status(IRunLoop run)
@@ -319,7 +349,7 @@ namespace GemTD.UI
 		void Wells()
 		{
 			IInventory inventory = Game.Inventory;
-			Tray.Show(inventory != null);
+			Tray.Show(inventory != null && (Game.Arena == null || Duel.AtHome));
 			if (inventory == null) return;
 
 			List<GemInstance> spare = inventory.Stored.OrderByDescending(g => g.IsNew).ThenByDescending(g => g.Def.Tier).ThenByDescending(g => g.Level).ToList();
@@ -393,6 +423,7 @@ namespace GemTD.UI
 				{
 					"gems" => Game.Inventory?.All.Count(g => g.IsNew) ?? 0,
 					"fuse" => Game.Fusion?.Available().Count ?? 0,
+					"warband" or "rivals" or "friends" => 0,
 					"forges" => Game.Forges.Values.Count(ForgesSheet.HasWork),
 					_ => GoalsSheet.Waiting,
 				};

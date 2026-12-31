@@ -10,7 +10,7 @@ namespace GemTD.UI
 	{
 		protected override string Title => "Gem teams";
 		public override string Tab => "menu";
-		protected override string Note => Sum();
+		protected override string Note => Game.Arena != null ? null : Sum();
 		protected override Func<Sheet> Back => () => new MenuSheet();
 		protected override Dirty Rebuilds => Dirty.Board;
 
@@ -38,9 +38,9 @@ namespace GemTD.UI
 			{
 				Team team = Best(def);
 				int step = team?.Step ?? 0, had = teams.Best(def);
-				string state = team != null ? Count(team) : had > 0 ? (had == 2 ? "Doubled before" : "Made before") : "Not yet";
+				string state = team != null ? Count(team) : Game.Arena != null ? "" : had > 0 ? (had == 2 ? "Doubled before" : "Made before") : "Not yet";
 				VisualElement right = Ui.Box("task__right", Ui.Text(state, step > 0 ? "strong" : "small soft"));
-				if (had < 2) right.Add(Ui.Text($"First time: {Ui.RewardText(new[] { Teams.FirstTime(had + 1) })}", "small soft"));
+				if (had < 2 && Game.Arena == null) right.Add(Ui.Text($"First time: {Ui.RewardText(new[] { Teams.FirstTime(had + 1) })}", "small soft"));
 				Add(Ui.Row(Ui.Block(def.Icon), def.Name, def.Says(Math.Max(1, step)), right, null, step > 0 ? null : "row--asleep"));
 			}
 		}

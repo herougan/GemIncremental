@@ -224,6 +224,8 @@ namespace GemTD
 			Lay(field, field.Gems.Select(g => GemLibrary.Get(g.gem)));
 			seed = Hash(Attacker.Essence() + "|" + field.Essence());
 			step = sent = 0;
+			Util.Game.BattleTracker.Reset();
+			(Game.Teams as Teams)?.Restart();
 			clock = sinceWave = 0;
 			wavesOverAt = double.PositiveInfinity;
 			TowerDefence.Entity.Skills.Buffs.AuraPropagationService.PropagateNow();

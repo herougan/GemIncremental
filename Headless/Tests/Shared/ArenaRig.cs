@@ -33,6 +33,9 @@ static class ArenaRig
 		Game.Board = board;
 		Game.Run = Game.Arena = Arena = new Arena(board, inventory);
 		board.Attach();
+		Teams teams = new();
+		Game.Teams = teams;
+		teams.Attach(board);
 		Arena.Attach();
 		game.AddComponent<EntityWaveManager>();
 		Arena.Load(null);
