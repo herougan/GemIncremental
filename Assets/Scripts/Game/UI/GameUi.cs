@@ -117,6 +117,7 @@ namespace GemTD.UI
 		void OnDestroy()
 		{
 			UiPrefs.Changed -= OnPrefs;
+			Flow?.Forget();
 			Unbind();
 			if (Instance == this) Instance = null;
 		}
@@ -183,10 +184,13 @@ namespace GemTD.UI
 		{
 			Tips?.Hide();
 			if (!Desk) SetRest(null);
-			else if (Rest == null) SetRest(ForgesSheet.AreLit ? ForgesSheet.Start() : new GemsSheet());
+			else if (Rest == null) SetRest(Resting());
 			Sheet?.Rebuild();
 			Hud.Docked(Sheet);
 		}
+
+		/// <summary>What stands in the panel when nothing was asked for. An expedition has no forges.</summary>
+		static Sheet Resting() => Game.Expedition == null && ForgesSheet.AreLit ? ForgesSheet.Start() : new GemsSheet();
 
 		/// <summary>Leaves a sheet standing in the panel. One that was open already just stays where it is.</summary>
 		void SetRest(Sheet sheet)
@@ -533,7 +537,7 @@ namespace GemTD.UI
 				// What stands behind it is there already, so there's nothing to slide away from.
 				Drop(closing, Rest == null);
 				if (Rest != null) { Rest.Root.Show(true); Rest.Refresh(Dirty.All); }
-				else if (Desk) SetRest(ForgesSheet.AreLit ? ForgesSheet.Start() : new GemsSheet());
+				else if (Desk) SetRest(Resting());
 			}
 			Hud.Docked(null);
 			Field.About(null);
@@ -641,6 +645,7 @@ namespace GemTD.UI
 				case KeyCode.Alpha1: Hud.SetSpeed(1); break;
 				case KeyCode.Alpha2: Hud.SetSpeed(2); break;
 				case KeyCode.Alpha3: Hud.SetSpeed(3); break;
+				case >= KeyCode.Alpha4 and <= KeyCode.Alpha9: if (Game.Expedition != null) Trek.Use(e.keyCode - KeyCode.Alpha4); break;
 				case KeyCode.R: Field.ToggleRocks(); break;
 				case KeyCode.G: Toggle("gems", () => new GemsSheet()); break;
 				case KeyCode.F: Toggle("fuse", () => new FuseSheet()); break;

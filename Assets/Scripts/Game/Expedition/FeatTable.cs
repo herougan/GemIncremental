@@ -26,7 +26,7 @@ namespace GemTD
 			Row("flawless_2", "Not a Scratch", "perfection", "Win 200 fights with nobody getting through.", "flawless", 200, 60),
 			Row("dares", "Go On Then", "goals", "Keep 10 dares.", "dares", 10, 20),
 			Row("dares_2", "Double Dare", "goals", "Keep 75 dares.", "dares", 75, 60),
-			Row("chemist", "Bottoms Up", "special", "Use 15 flasks.", "flasks", 15, 20),
+			Row("chemist", "Bottoms Up", "flask", "Use 15 flasks.", "flasks", 15, 20),
 			Row("cutter", "Steady Hands", "fine_tools", "Cut 8 gems.", "cuts", 8, 20),
 			Row("fuser", "Matchmaker", "fuse", "Fuse 40 gems on expeditions.", "fused", 40, 20),
 			Row("omens", "Weatherproof", "alert", "Win 20 fights that had an omen.", "omens", 20, 25),

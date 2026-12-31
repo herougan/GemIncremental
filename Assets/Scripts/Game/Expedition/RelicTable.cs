@@ -153,7 +153,7 @@ namespace GemTD
 			Row(RelicRarity.Rare, "tutors_cane", "Tutor's Cane", "level", "Gems you find have 3 more levels.", Run(Knob.FoundLevels, 3)),
 			Row(RelicRarity.Rare, "glass_eye", "Glass Eye", "crit_damage", "Crits do half as much again.", Gem(StatType.CritDamage, 0.50), Gem(StatType.CritChance, 0.05)),
 
-			Row(RelicRarity.Rare, "alembic", "Alembic", "special", "Flasks work half as much again.", Run(Knob.FlaskForce, 0.50)),
+			Row(RelicRarity.Rare, "alembic", "Alembic", "flask", "Flasks work half as much again.", Run(Knob.FlaskForce, 0.50)),
 			Row(RelicRarity.Rare, "dregs", "Bottle of Dregs", "royalties", "Every elite leaves a flask behind.", Run(Knob.FlaskAfterElite, 1)),
 			Row(RelicRarity.Rare, "headsmans_coin", "Headsman's Coin", "executioner", "Enemies with less than 10% of their health left fall at once. The big ones don't.", Run(Knob.Execute, 0.10)),
 			Row(RelicRarity.Rare, "red_thread", "Red Thread", "open_wounds", "Gems have more attack the more the Core is hurt: up to 80%.", Gem(StatType.Attack, 0.80, _ => CoreLost)),

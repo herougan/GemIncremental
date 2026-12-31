@@ -66,7 +66,7 @@ static class ExpeditionScreensTest
 		T("every upgrade can be bought by tapping", ExpeditionHall.Rows.All(E.Hall.IsFull), string.Join(",", ExpeditionHall.Rows.Where(r => !E.Hall.IsFull(r)).Select(r => r.Id)));
 		Tap("Set out", App.Sheet.Tools());
 		HashSet<string> seen = new();
-		string[] all = { "RouteSheet", "ComingSheet", "ShopSheet", "CampSheet", "CurioSheet", "card relic", "card pick", "card over" };
+		string[] all = { "RouteSheet", "ComingSheet", "ShopSheet", "CampSheet", "CurioSheet", "card relic", "card cut", "card pick", "card over" };
 		// One run may well miss a shop, or end early.
 		for (int run = 0; run < 6 && (run == 0 || !all.All(seen.Contains) || E.Hall.BestDepth < 10); run++)
 		{
@@ -95,9 +95,10 @@ static class ExpeditionScreensTest
 			if (App.Cards.Showing)
 			{
 				VisualElement card = App.Cards.Layer;
-				if (App.Cards.Name == "relic") Tap(Buttons(card).First(b => b.ClassListContains("row")));
+				if (App.Cards.Name is "relic" or "cut") Tap(Buttons(card).First(b => b.ClassListContains("row")));
 				if (App.Cards.Name == "pick") Tap(Buttons(card).First(b => b.ClassListContains("pick")));
-				Tap(Buttons(card).First(b => b.ClassListContains("btn--go")));
+				if (App.Cards.Name == "over" && Buttons(card).FirstOrDefault(b => UiSim.Texts(b).Contains("Go further")) is Button on) { seen.Add("on"); Tap(on); }
+				else Tap(Buttons(card).First(b => b.ClassListContains("btn--go")));
 			}
 			else if (App.Sheet is RouteSheet)
 			{
@@ -164,7 +165,7 @@ static class ExpeditionScreensTest
 	static int Dump(string folder)
 	{
 		Directory.CreateDirectory(folder);
-		UiAssets.Loader = path => path.StartsWith("Icons/UI/") ? new Texture2D { name = path } : null;
+		UiAssets.Loader = path => path.StartsWith("Icons/") && File.Exists($"../Assets/Resources/{path}.png") ? new Texture2D { name = path } : null;
 		foreach (var shape in new[] { ("phone", 1170, 2532, 460f), ("landscape", 2532, 1170, 460f), ("desktop", 1920, 1080, 96f) })
 		{
 			NewDevice();
@@ -183,36 +184,44 @@ static class ExpeditionScreensTest
 				foreach (RouteMap map in UiSim.Everything(App.App).OfType<RouteMap>()) UiSim.Layout(map, new Rect(0, 0, App.Tall ? 352 : App.Low ? 344 : 392, 558));
 				File.WriteAllText(Path.Combine(folder, $"{shape.Item1}_{name}.html"), UiSim.Html(App.App));
 			}
+			Expedition.Now = () => new DateTime(2026, 12, 31, 20, 0, 0);
 			Shoot("exp_hall_first");
 			E.Hall.Give(90);
 			foreach (HallRow row in ExpeditionHall.Rows.Take(3)) E.Hall.Buy(row);
 			string hall = E.Hall.Save();
 			E.Hall.Load(hall.Replace("\"OpenHeat\":0", "\"OpenHeat\":2").Replace("\"Runs\":0", "\"Runs\":6").Replace("\"Wins\":0", "\"Wins\":2").Replace("\"BestDepth\":0", "\"BestDepth\":27"));
-			App.Open(new HallSheet()); Shoot("exp_hall");
-			App.Open(new HallSheet(1)); Shoot("exp_upgrades");
-			E.SetOut("ember", 0, 12);
+			foreach (string w in new[] { "EMBER", "OAK", "LANTERN", "PUZZLE" }) E.Words.GetType().GetMethod("Record", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(E.Words, new object[] { w, w != "PUZZLE", w == "OAK" ? 8 : w == "EMBER" ? 3 : 0, w == "PUZZLE" ? 14 : 27, 5200 + 317 * w.Length });
+			App.Open(new HallSheet(0, "Ember")); Shoot("exp_hall");
+			App.Open(new HallSheet(HallSheet.WordsTab)); Shoot("exp_words");
+			App.Open(new HallSheet(HallSheet.FeatsTab)); Shoot("exp_feats");
+			App.Open(new HallSheet(HallSheet.UpgradesTab)); Shoot("exp_upgrades");
+			E.Hall.Give(5000); // so that the bot gets far enough to see everything
+			foreach (HallRow row in ExpeditionHall.Rows) while (E.Hall.Buy(row)) { }
+			E.SetOut("ember", 0, "Moonstone");
 			App.Close();
 			Shoot("exp_route_start");
 			ExpeditionBot bot = new() { Dice = new System.Random(2) };
 			HashSet<string> done = new();
 			void Once(string name, Action open = null) { if (!done.Add(name)) return; open?.Invoke(); Shoot(name); }
-			for (int i = 0; i < 300 && E.Step != ExpeditionStep.Over && done.Count < 8; i++)
+			for (int i = 0; i < 300 && E.Step != ExpeditionStep.Over && done.Count < 12; i++)
 			{
 				if (E.RelicOffer.Count > 0) Once("exp_relic");
+				else if (E.CutOffer.Count > 0) Once("exp_cut");
 				else if (E.HasPick) Once("exp_pick");
 				App.Cards.Close(); App.Cards.Close();
 				bot.Pick();
 				{
 					if (E.Step == ExpeditionStep.Route && E.Act == 0 && E.Row == 3) Once("exp_route", () => App.Open(new RouteSheet()));
+					if (E.Act == 1 && E.Row >= 3 && E.Flasks.Count > 0) Once("exp_relics", () => App.Open(new RelicsSheet()));
 					if (E.Step == ExpeditionStep.Shop) Once("exp_shop", () => App.Open(new ShopSheet()));
 					if (E.Step == ExpeditionStep.Camp) Once("exp_camp", () => App.Open(new CampSheet()));
 					if (E.Step == ExpeditionStep.Curio) Once("exp_curio", () => App.Open(new CurioSheet()));
-					if (E.Step == ExpeditionStep.Fight && E.Room != RoomKind.Fight) { Once("exp_ready", App.Close); Once("exp_coming", () => App.Open(new ComingSheet())); }
+					if (E.Step == ExpeditionStep.Fight && (E.Omen != null || E.Act > 0)) { Once("exp_ready", App.Close); Once("exp_coming", () => App.Open(new ComingSheet())); }
 				}
 				App.Close();
 				bot.Turn();
 			}
-			if (E.Step != ExpeditionStep.Over) { App.Open(new RelicsSheet()); Shoot("exp_relics"); App.Open(new MenuSheet()); Shoot("exp_menu"); App.Close(); E.Abandon(); }
+			if (E.Step != ExpeditionStep.Over) { App.Open(new MenuSheet()); Shoot("exp_menu"); App.Close(); E.Abandon(); }
 			App.Cards.Close();
 			App.Cards.RunOver(); Shoot("exp_over");
 			Close(save: false);

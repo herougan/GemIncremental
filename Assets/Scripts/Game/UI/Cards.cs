@@ -325,6 +325,7 @@ namespace GemTD.UI
 		{
 			if (Game.Expedition == null) return;
 			if (Game.Expedition.RelicOffer.Count > 0) Add("relic", RelicCard);
+			if (Game.Expedition.CutOffer.Count > 0) Add("cut", CutCard);
 			if (Game.Expedition.Picks.PendingPicks > 0) Pick();
 		}
 
@@ -353,7 +354,46 @@ namespace GemTD.UI
 				if (run.TakeRelic(chosen)) Close();
 			});
 			Show();
-			return Card("Pick a relic", "It works for the rest of this run.", rows, Ui.Box("actions", Ui.Box("push"), Ui.Btn("Leave them", "btn--quiet", () => { if (run.SkipRelic()) Close(); }), take));
+			string rare = run.RareWithin <= 1 ? "The next offer is sure to have a rare one." : $"A rare one turns up within {run.RareWithin} more offers.";
+			return Card("Pick a relic", "It works for the rest of this run. " + rare, rows, Ui.Box("actions", Ui.Box("push"), Ui.Btn("Leave them", "btn--quiet", () => { if (run.SkipRelic()) Close(); }), take));
+		}
+
+		/// <summary>Two choices on one card: which cut, and which gem. The likeliest gem is chosen already.</summary>
+		VisualElement CutCard()
+		{
+			Expedition run = Game.Expedition;
+			if (run == null || run.CutOffer.Count == 0) return null;
+			List<GemInstance> gems = Game.Inventory.OnBoard.OrderByDescending(g => g.Def.Tier).ThenByDescending(g => g.Level).Concat(Game.Inventory.All.Where(g => !g.OnBoard).OrderByDescending(g => g.Def.Tier).ThenByDescending(g => g.Level)).Take(10).ToList();
+			GemInstance on = gems.FirstOrDefault(g => run.CutOf(g) == null) ?? gems.FirstOrDefault();
+			string chosen = null;
+			Button take = null;
+			VisualElement cuts = Ui.Box("mt8"), wells = Ui.Box("cut__gems");
+			Label had = Ui.Text("", "small soft wrap");
+			void Show()
+			{
+				cuts.Clear();
+				foreach (string id in run.CutOffer)
+				{
+					CutDef cut = CutLibrary.Get(id);
+					cuts.Add(Ui.Tap(id == chosen ? "row row--sel" : "row", () => { chosen = id; Show(); }, Ui.Block(cut.Icon), Ui.Box("row__text", Ui.Text(cut.Name, "row__name"), Ui.Text(cut.Text, "row__sub"))));
+				}
+				wells.Clear();
+				foreach (GemInstance gem in gems) wells.Add(Ui.Tap(gem == on ? "cut__gem cut__gem--sel" : "cut__gem", () => { on = gem; Show(); }, new GemWell("well--sm").Show(gem)).Tip(() => Look.About(gem)));
+				had.Say(on == null ? "You have no gem to cut." : run.CutOf(on) is CutDef old ? $"{on.Def.Name} has {old.Name} now, and would lose it." : $"{on.Def.Name}, level {on.Level}. What it's fused into keeps the cut.");
+				bool ready = chosen != null && on != null;
+				take.text = chosen == null ? "Choose a cut" : $"{CutLibrary.Get(chosen).Name} for {on?.Def.Name}";
+				take.EnableInClassList("btn--go", ready);
+				take.EnableInClassList("btn--off", !ready);
+			}
+			take = Ui.Btn("", "btn--wide", () =>
+			{
+				if (chosen == null || on == null) { ui.Refuse(on == null ? "You have no gem to cut" : $"{ui.Press} one of the cuts first"); return; }
+				if (!run.TakeCut(chosen, on)) return;
+				ui.Toast("fine_tools", $"{on.Def.Name} has {CutLibrary.Get(chosen).Name} now");
+				Close();
+			});
+			Show();
+			return Card("Cut a gem", "One gem, changed for the rest of the run.", cuts, Ui.Text("Which gem?", "h3 mt4"), wells, had, Ui.Box("actions", Ui.Box("push"), Ui.Btn("Leave it", "btn--quiet", () => { if (run.SkipCut()) Close(); }), take));
 		}
 
 		/// <summary>The end of a run: how far it got and what it leaves behind.</summary>
@@ -365,22 +405,41 @@ namespace GemTD.UI
 				Expedition run = Game.Expedition;
 				if (run == null || run.Step != ExpeditionStep.Over) return null;
 				canDismiss = false;
-				VisualElement felt = Ui.Box("card__felt", Ui.Text(Fmt.Count(run.Echoes, "echo", "echoes"), "card__big"), Ui.Text($"to spend in the Hall, where there are {run.Hall.Echoes} now", "pick__sub"));
+				VisualElement felt = Ui.Box("card__felt", Ui.Text(Fmt.Num(run.Score) + " points", "card__big"), Ui.Text($"{Fmt.Count(run.Echoes, "echo", "echoes")} earned. There are {Fmt.Num(run.Hall.Echoes)} in the Hall to spend", "pick__sub"));
 				VisualElement facts = Ui.Box("stats");
 				void Fact(string icon, string name, string value) => facts.Add(Ui.Box("stat", Ui.Icon(icon, "icon--sm"), Ui.Text(name, "stat__name"), Ui.Text(value, "stat__value")));
-				Fact("map", "Rooms", $"{run.RoomsCleared} of {Balance.ExpeditionActs * Balance.ExpeditionRows}");
+				Fact("map", "Rooms", run.RoomsCleared.ToString());
 				Fact("kill", "Beaten", Fmt.Num(run.Kills));
+				Fact("elite", "Elites", run.Elites.ToString());
+				Fact("boss", "Bosses", run.Bosses.ToString());
+				Fact("flawless", "Clean fights", run.FlawlessFights.ToString());
+				Fact("goals", "Dares kept", run.DaresKept.ToString());
 				Fact("trophy", "Relics", run.Relics.Count.ToString());
-				Fact("special", "Heat", run.Heat.ToString());
-				string text = !run.Won ? $"It got as far as {run.Zone.Name}. Gems and relics stay behind; the echoes come home with you."
+				Fact("status_burn", "Heat", run.Heat.ToString());
+				string text = run.Beyond ? $"The run was won long before. After that it went on to act {Look.Roman(run.Act + 1)}."
+					: !run.Won ? $"It got as far as {run.Zone.Name}. Gems and relics stay behind; the echoes come home with you."
 					: run.Heat < Balance.MostHeat && run.Hall.OpenHeat == run.Heat + 1 ? $"Three acts, one Core. Heat {run.Hall.OpenHeat} is open now, for whoever finds this too easy." : "Three acts, one Core, and it held.";
-				if (run.Won) ui.Floaters.Confetti(new UnityEngine.Vector2(ui.Units.x / 2, ui.Units.y * 0.35f));
-				return Under(run.Won ? "victory" : "defeat", Card(run.Won ? "You made it" : "The Core broke", text, felt, facts, Ui.Btn("Back to the Hall", "btn--go btn--wide mt12", () =>
+				VisualElement word = null;
+				if (run.Word != "")
+				{
+					WordGrade grade = run.Words.GradeOf(run.Word);
+					word = Ui.Box("row mt8", Ui.Block("book"), Ui.Box("row__text", Ui.Text(run.Word, "row__name"), Ui.Text(run.EarnedWord ? $"Yours now, in {grade.ToString().ToLowerInvariant()}: {WordBook.Gift(run.Word, grade)}" : grade != WordGrade.None ? "Yours already" : "Win it to earn it. The same word is the same run again", run.EarnedWord ? "row__next" : "row__sub")),
+						Ui.Btn("Copy", "", () => { UnityEngine.GUIUtility.systemCopyBuffer = Trek.Result(run); ui.Toast("check", "Your result is copied. Paste it to someone", true); }));
+				}
+				if (run.Won && !run.Beyond) ui.Floaters.Confetti(new UnityEngine.Vector2(ui.Units.x / 2, ui.Units.y * 0.35f));
+				Button home = Ui.Btn("Back to the Hall", "btn--go btn--wide mt12", () =>
 				{
 					run.GoHome();
 					Close();
 					ui.Mark(Dirty.All);
-				})));
+				});
+				Button on = !run.Won || run.Beyond ? null : Ui.Btn("Go further, for the score", "btn--wide mt8", () =>
+				{
+					if (!run.GoOn()) return;
+					Close();
+					ui.Mark(Dirty.All);
+				});
+				return Under(run.Won ? "victory" : "defeat", Card(run.Won ? "You made it" : "The Core broke", text, felt, facts, word, on, home));
 			});
 		}
 

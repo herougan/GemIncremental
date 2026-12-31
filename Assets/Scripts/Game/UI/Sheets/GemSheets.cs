@@ -82,6 +82,7 @@ namespace GemTD.UI
 			Add(Ui.Box("line", new GemWell("well--lg").Show(def), Ui.Box("grow ml8", tags, Ui.Text(def.Blurb, "wrap mt4"))));
 			Stats();
 			if (Look.Aim(def) is string aim) Add(Ui.Box("line mt4", Ui.Icon("crit", "icon--sm"), Ui.Text(aim, "stat__name wrap")));
+			if (Game.Expedition?.CutOf(gem) is CutDef cut) Add(Ui.Row(Ui.Block(cut.Icon), cut.Name, cut.Text).With("mt8"));
 			Runes();
 			Levels();
 			Uses(def);

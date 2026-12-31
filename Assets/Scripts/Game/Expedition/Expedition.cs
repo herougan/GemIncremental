@@ -530,6 +530,7 @@ namespace GemTD
 		public void Heal(double amount)
 		{
 			CoreHealth = Math.Min(CoreMaxHealth, CoreHealth + Math.Max(0, amount));
+			EntityManager.MarkEnhancementsDirty(); // some relics go by how hurt it is
 			Raise();
 		}
 
@@ -537,6 +538,7 @@ namespace GemTD
 		public void Hurt(double amount)
 		{
 			CoreHealth = Math.Max(1, CoreHealth - amount);
+			EntityManager.MarkEnhancementsDirty();
 			Raise();
 		}
 
@@ -863,7 +865,7 @@ namespace GemTD
 			Meet();
 			Note(dt);
 			double mending = Perks.Sum(Knob.CoreRegen);
-			if (mending > 0) CoreHealth = Math.Min(CoreMaxHealth, CoreHealth + CoreMaxHealth * mending * dt);
+			if (mending > 0 && CoreHealth < CoreMaxHealth) Heal(CoreMaxHealth * mending * dt);
 
 			if (Field != null && Field.MonstersRemainingToSpawn > 0) return;
 			bool clear = Field == null || Field.MonstersAlive == 0;
@@ -998,7 +1000,7 @@ namespace GemTD
 			run.Kills++;
 			kills++;
 			double mend = Perks.Sum(Knob.KillMend);
-			if (mend > 0 && run.Kills % 100 == 0) CoreHealth = Math.Min(CoreMaxHealth, CoreHealth + mend);
+			if (mend > 0 && run.Kills % 100 == 0) Heal(mend);
 			Game.Wallet.Add(CurrencyKind.Gold, monster.GetStat(StatType.Reward) * (ddouble)(1 + Perks.Sum(Knob.GoldGain)));
 		}
 

@@ -116,6 +116,7 @@ namespace GemTD
 			GameEvents.GemFused += OnGem;
 			GameEvents.RockPlaced += OnRock;
 			if (Game.Board != null) Game.Board.Changed += EntityManager.MarkEnhancementsDirty;
+			if (Game.Wallet != null) Game.Wallet.Changed += OnMoney;
 		}
 
 		public void Detach()
@@ -125,8 +126,11 @@ namespace GemTD
 			GameEvents.GemFused -= OnGem;
 			GameEvents.RockPlaced -= OnRock;
 			if (Game.Board != null) Game.Board.Changed -= EntityManager.MarkEnhancementsDirty;
+			if (Game.Wallet != null) Game.Wallet.Changed -= OnMoney;
 		}
 
+		/// <summary>Some relics count dust. Gold comes with every kill and nothing counts it.</summary>
+		static void OnMoney(CurrencyKind kind) { if (kind == CurrencyKind.Dust) EntityManager.MarkEnhancementsDirty(); }
 		static void OnGem(GemInstance gem) => EntityManager.MarkEnhancementsDirty();
 		static void OnRock(UnityEngine.Vector2Int tile) => EntityManager.MarkEnhancementsDirty();
 

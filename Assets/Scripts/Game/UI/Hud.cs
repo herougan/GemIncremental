@@ -21,7 +21,7 @@ namespace GemTD.UI
 
 		readonly Coin[] coins = new Coin[3];
 		readonly List<Item> items = new();
-		readonly VisualElement purse, top, plaque, core, coreFill, chips, main, frame, frost, status, bar, controls, speeds;
+		readonly VisualElement flasks = Ui.Box("chips__side"), purse, top, plaque, core, coreFill, chips, main, frame, frost, status, bar, controls, speeds;
 		readonly VisualElement lastSide;
 		readonly Button menu;
 		readonly Button[] paces = new Button[3];
@@ -63,7 +63,8 @@ namespace GemTD.UI
 			farm = Ui.Tap("chip", ToggleFarm, farmIcon, farmText);
 			picks = Ui.Tap("chip chip--flag", () => { if (Trek != null) ui.Cards.Rewards(); else ui.Cards.Pick(); }, Ui.Icon("gem", "icon--sm"), picksText);
 			lastSide = Ui.Box("chips__side chips__side--end", farm);
-			chips = Ui.Box("chips", Ui.Box("chips__side", speed), picks, lastSide);
+			chips = Ui.Box("chips", Ui.Box("chips__side", speed, flasks), picks, lastSide);
+			flasks.pickingMode = PickingMode.Ignore;
 			speeds = Ui.Box("seg speeds");
 			for (int i = 0; i < paces.Length; i++)
 			{
@@ -234,7 +235,25 @@ namespace GemTD.UI
 			if ((what & (Dirty.Gems | Dirty.Board | Dirty.Prefs | Dirty.Forges)) != 0) Wells();
 			if ((what & (Dirty.Run | Dirty.Board | Dirty.Prefs | Dirty.Forges | Dirty.Quests)) != 0) RockTool();
 			if ((what & (Dirty.Picks | Dirty.Run)) != 0) Picks();
+			if (Trek != null && (what & (Dirty.Run | Dirty.Prefs)) != 0) Pockets();
 			Badges(what);
+		}
+
+		string pocketed;
+
+		/// <summary>The flasks within reach of a thumb. A computer has them by name at the left.</summary>
+		void Pockets()
+		{
+			string now = ui.Desk ? "" : string.Join(",", Trek.Flasks);
+			if (now == pocketed) return;
+			pocketed = now;
+			flasks.Clear();
+			if (ui.Desk) return;
+			for (int i = 0; i < Trek.Flasks.Count; i++)
+			{
+				int pocket = i;
+				flasks.Add(Ui.Tap("chip chip--flask", () => UI.Trek.Use(pocket), Ui.Icon(FlaskLibrary.Get(Trek.Flasks[i]).Icon, "icon--sm")));
+			}
 		}
 
 		void Money()
@@ -338,7 +357,7 @@ namespace GemTD.UI
 			{
 				ExpeditionStep.Hall => "A new run waits",
 				ExpeditionStep.Over => run.Won ? "You made it" : "The run is over",
-				ExpeditionStep.Fight => $"{UI.Trek.Name(run.Room)}, {run.Waves} waves. Start when you're ready",
+				ExpeditionStep.Fight => $"{UI.Trek.Name(run.Room)}{(run.Omen == null ? "" : ", " + run.Omen.Name)}, {run.Waves} waves. Start when you're ready",
 				_ => run.HasPick ? "Something to pick" : "Move gems now, or go on",
 			};
 		}

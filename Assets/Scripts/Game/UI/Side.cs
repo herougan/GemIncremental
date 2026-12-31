@@ -19,21 +19,30 @@ namespace GemTD.UI
 		readonly GameUi ui;
 		public readonly VisualElement Root, Purse = Ui.Box("side__purse"), Command = Ui.Box("side__command");
 		readonly VisualElement coming, next, goals, machines, work;
+		/// <summary>The rogue-lite's own: the run, what this fight dares, the flasks and the relics.</summary>
+		readonly VisualElement trek, fight, flasks, relics;
 
 		const int Coming = 5, Goals = 3, Workers = 5, Named = 3;
 
 		public Side(GameUi ui)
 		{
 			this.ui = ui;
-			coming = Part("Coming up", "bestiary", () => ui.Open(new BestiarySheet()));
+			bool away = Game.Expedition != null;
+			trek = Part("Expedition", "expedition", () => ui.Open(Trek.Here()));
+			fight = Part("This fight", "goals", () => ui.Open(new ComingSheet()));
+			flasks = Part("Flasks", "flask", () => ui.Open(new RelicsSheet()));
+			relics = Part("Relics", "trophy", () => ui.Open(new RelicsSheet()));
+			coming = Part("Coming up", "bestiary", () => ui.Open(away ? new ComingSheet() : new BestiarySheet()));
 			next = Part("Next door", "map", () => ui.Open(new PlacesSheet()));
 			goals = Part("Today", "goals", () => ui.Open(new GoalsSheet()));
 			machines = Part("Machine Hall", "forge_works", () => ui.Open(ForgesSheet.For(ForgeId.Works)));
-			work = Part("Damage this stage", "dps", () => ui.Open(new GemsSheet()));
+			work = Part(away ? "Damage" : "Damage this stage", "dps", () => ui.Open(new GemsSheet()));
 			ScrollView body = new ScrollView(ScrollViewMode.Vertical).With("side__body");
 			body.horizontalScrollerVisibility = body.verticalScrollerVisibility = ScrollerVisibility.Hidden;
-			body.Put(coming.parent, next.parent, goals.parent, machines.parent, work.parent);
+			body.Put(trek.parent, coming.parent, fight.parent, flasks.parent, relics.parent, next.parent, goals.parent, machines.parent, work.parent);
+			foreach (VisualElement part in new[] { trek, fight, flasks, relics }) part.parent.Show(false);
 			next.parent.Show(false);
+			if (away) goals.parent.Show(false);
 			machines.parent.Show(false);
 			work.parent.Show(false);
 			Root = Ui.Box("side", Purse, body, Command);
@@ -50,6 +59,11 @@ namespace GemTD.UI
 		public void Refresh(Dirty what)
 		{
 			if (!ui.Desk) return;
+			if (Game.Expedition is Expedition run)
+			{
+				if ((what & (Dirty.Run | Dirty.Prefs | Dirty.Board)) != 0) Out(run);
+				return;
+			}
 			if ((what & (Dirty.Run | Dirty.Prefs)) != 0) Next();
 			if ((what & (Dirty.Places | Dirty.Board | Dirty.Prefs)) != 0) Door();
 			if ((what & (Dirty.Quests | Dirty.Prefs)) != 0) Today();
@@ -59,10 +73,123 @@ namespace GemTD.UI
 		public void Second()
 		{
 			if (!ui.Desk) return;
+			if (Game.Expedition is Expedition run)
+			{
+				Out(run);
+				if (run.Step == ExpeditionStep.Hall) work.parent.Show(false); else Work();
+				return;
+			}
 			Next();
 			Hall();
 			Work();
 		}
+
+		#region On an expedition
+
+		string shownRun, shownFight, shownFlasks, shownRelics, shownFoes;
+		Label dareNow, points;
+
+		void Out(Expedition run)
+		{
+			bool on = run.Running, fighting = run.Step == ExpeditionStep.Fight;
+			trek.parent.Show(true);
+			fight.parent.Show(fighting && (run.Omen != null || run.Dare != null));
+			coming.parent.Show(fighting && run.Coming.Count > 0);
+			flasks.parent.Show(on && run.FlaskSlots > 0);
+			relics.parent.Show(on && run.Relics.Count > 0);
+			if (!on)
+			{
+				// In the Hall: what all the runs have come to.
+				ExpeditionHall hall = run.Hall;
+				if (!Changed(ref shownRun, $"hall {hall.Runs} {hall.Wins} {hall.FeatCount} {hall.SeenCount} {run.Words.EarnedCount} {hall.OpenHeat}")) return;
+				trek.Clear();
+				trek.Put(Pair("Runs", $"{hall.Runs}, {hall.Wins} won", () => ("Runs", $"The best got through {Fmt.Count(hall.BestDepth, "room", "rooms")}.")),
+					Pair("Heat open", hall.OpenHeat.ToString(), () => ("Heat", "Each win opens a hotter one, with more echoes in it.")),
+					Pair("Words earned", run.Words.EarnedCount.ToString(), () => ("Words", "Win a run to earn its word, and wear it for a small lasting bonus.")),
+					Pair("Relics found", $"{hall.SeenCount} of {RelicLibrary.All.Count}", () => ("Relics", "Every relic you've carried on any run.")),
+					Pair("Feats", $"{hall.FeatCount} of {FeatLibrary.All.Count}", () => ("Feats", "Each pays echoes once, and some bring new relics or travellers.")));
+				return;
+			}
+
+			if (Changed(ref shownRun, $"{run.Seed} {run.Satchel.Id} {run.Heat}"))
+			{
+				trek.Clear();
+				if (run.Word != "") trek.Add(Pair("Word", run.Word, () => (run.Word, run.Words.GradeOf(run.Word) == WordGrade.None ? "Win this run to earn it." : "You've earned this one: " + WordBook.Gift(run.Word, run.Words.GradeOf(run.Word)))));
+				trek.Add(Pair("Traveller", run.Satchel.Traveller, () => (run.Satchel.Traveller, run.Satchel.Trait)));
+				if (run.Heat > 0) trek.Add(Pair("Heat", run.Heat.ToString(), () => ("Heat " + run.Heat, $"Enemies have {Fmt.Percent(Balance.HeatHealth(run.Heat) - 1)} more health, and more besides.")));
+				trek.Add(Pair("Points", "", () => ("Points", string.Join("\n", run.ScoreLines.Where(l => l.Count > 0).Select(l => $"{l.What}: {Fmt.Num(l.Points)}")))));
+				points = (Label)trek[trek.childCount - 1][1];
+			}
+			points.Say(Fmt.Num(run.Score));
+
+			if (fighting && Changed(ref shownFoes, $"{run.Seed} {run.Depth} {run.Coming.Count} {run.WavesSent}"))
+			{
+				coming.Clear();
+				VisualElement line = Ui.Box("line");
+				for (int i = 0; i < run.Coming.Count; i++)
+				{
+					int wave = i;
+					// The one worth preparing for stands for its wave: the biggest, else whoever there's most of.
+					EnemyDef foe = run.Coming[i].OrderByDescending(g => g.Enemy.Role is EnemyRole.Boss or EnemyRole.Elite).ThenByDescending(g => g.Count).First().Enemy;
+					VisualElement face = Ui.Box("foe__face");
+					Texture2D picture = UiAssets.Enemy(foe.Id);
+					if (picture != null) face.style.backgroundImage = picture;
+					else face.Add(Ui.Icon(foe.Role == EnemyRole.Boss ? "boss" : foe.Role == EnemyRole.Elite ? "elite" : foe.Flying ? "wing" : "kill"));
+					bool now = i == Math.Max(0, run.WavesSent - 1);
+					line.Add(Ui.Box(now ? "foe foe--now" : foe.Role is EnemyRole.Boss or EnemyRole.Elite ? "foe foe--last" : "foe", face, Ui.Text((i + 1).ToString(), "foe__when"))
+						.Tip(() => ($"Wave {wave + 1}", string.Join("\n", run.Coming[wave].Select(g => g.Count > 1 ? $"{g.Count} x {g.Enemy.Name}" : g.Enemy.Name)))));
+				}
+				coming.Add(line);
+			}
+
+			if (fighting && Changed(ref shownFight, $"{run.Seed} {run.Depth} {run.Lane} {run.Phase}"))
+			{
+				fight.Clear();
+				if (run.Omen is OmenDef omen) fight.Add(Pair("Omen", omen.Name, () => (omen.Name, Trek.About(omen))));
+				if (run.Dare is DareDef dare)
+				{
+					fight.Add(Pair("Dare", dare.Name, () => (dare.Name, $"{dare.Text}\nPays {run.DarePays:0} dust. Failing it costs nothing.")));
+					fight.Add(Ui.Text(dare.Text, "part__note"));
+					fight.Add(dareNow = Ui.Text("", "part__note strong"));
+				}
+			}
+			if (fighting && run.Dare != null && dareNow != null) dareNow.Say(run.Phase != RunPhase.Fighting ? $"Pays {run.DarePays:0} dust" : run.Dare.Holds(run.Notes) ? $"Holding, for {run.DarePays:0} dust" : "Not this time");
+
+			if (Changed(ref shownFlasks, string.Join(",", run.Flasks) + run.FlaskSlots))
+			{
+				flasks.Clear();
+				for (int i = 0; i < run.Flasks.Count; i++)
+				{
+					int pocket = i;
+					FlaskDef flask = FlaskLibrary.Get(run.Flasks[i]);
+					flasks.Add(Ui.Tap("part__line", () => Trek.Use(pocket), Ui.Box("line", Ui.Icon(flask.Icon, "icon--sm mr8"), Ui.Text(flask.Name, "part__name"), Ui.Key((i + 4).ToString()))).Tip(() => (flask.Name, flask.Text)));
+				}
+				if (run.Flasks.Count == 0) flasks.Add(Ui.Text($"Room for {run.FlaskSlots}. Elites leave them behind", "part__note"));
+			}
+
+			if (Changed(ref shownRelics, string.Join(",", run.Relics)))
+			{
+				relics.Clear();
+				VisualElement all = Ui.Box("relics");
+				foreach (string id in run.Relics)
+				{
+					RelicDef relic = RelicLibrary.Get(id);
+					all.Add(Ui.Box(relic.Rarity == RelicRarity.Cursed ? "relic relic--cursed" : relic.Rarity == RelicRarity.Boss ? "relic relic--great" : "relic", Ui.Icon(relic.Icon, "icon--sm")).Tip(() => (relic.Name, relic.Text)));
+				}
+				relics.Add(all);
+			}
+		}
+
+		static VisualElement Pair(string name, string value, Func<(string, string)> about) => Ui.Box("line part__line", Ui.Text(name, "part__name soft"), Ui.Text(value, "part__value")).Tip(about);
+
+		static bool Changed(ref string shown, string now)
+		{
+			if (shown == now) return false;
+			shown = now;
+			return true;
+		}
+
+		#endregion On an expedition
 
 		#region Who comes
 

@@ -141,7 +141,7 @@ namespace GemTD
 			},
 			new()
 			{
-				Id = "cellar", Name = "A Cellar Full of Bottles", Icon = "special", Text = "Most of the labels say \"probably fine\".",
+				Id = "cellar", Name = "A Cellar Full of Bottles", Icon = "flask", Text = "Most of the labels say \"probably fine\".",
 				Choices = new[]
 				{
 					Choice("Taste a few", "Costs 3 Core. Fills your flask pockets", e =>

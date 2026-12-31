@@ -36,11 +36,11 @@ namespace GemTD.UI
 
 		public static string About(RoomKind room) => room switch
 		{
-			RoomKind.Fight => "Three waves. A gem to pick, and some dust.",
-			RoomKind.Elite => "Four waves, the last with someone big. A gem and a relic to pick.",
-			RoomKind.Boss => "Five waves, and whoever rules this place. A great relic, and half the Core mended.",
-			RoomKind.Shop => "Gems, relics and repairs, for dust.",
-			RoomKind.Camp => "Rest the Core, or train your gems.",
+			RoomKind.Fight => "A gem to pick, some dust, and now and then a flask.",
+			RoomKind.Elite => "Someone big comes with the last wave. A flask, and a gem and a relic to pick.",
+			RoomKind.Boss => "Whoever rules this place. A great relic and a cut to pick, and half the Core mended.",
+			RoomKind.Shop => "Gems, relics, flasks and repairs, for dust.",
+			RoomKind.Camp => "Rest the Core, train your gems, or cut one.",
 			RoomKind.Chest => "A relic to pick. No fight.",
 			_ => "Could be anything. There's always a way past.",
 		};
@@ -50,122 +50,28 @@ namespace GemTD.UI
 		/// <summary>In the Hall only the Hall's own numbers count, and "I" would be wrong there.</summary>
 		public static string Act => E.Step == ExpeditionStep.Hall ? "" : "Act " + Look.Roman(E.Act + 1);
 
+		/// <summary>One line, for a tip or under a name.</summary>
+		public static string About(OmenDef omen) => omen.Pays == "" ? omen.Text : $"{omen.Text} Pays: {char.ToLowerInvariant(omen.Pays[0])}{omen.Pays.Substring(1)}.";
+
+		public static VisualElement OmenRow(OmenDef omen) => Ui.Box("row", Ui.Block(omen.Icon), Ui.Box("row__text", Ui.Text(omen.Name, "row__name"), Ui.Text(omen.Text, "row__sub"), omen.Pays == "" ? null : Ui.Text("Pays: " + char.ToLowerInvariant(omen.Pays[0]) + omen.Pays.Substring(1), "row__next")));
+
+		/// <summary>Drinks one, or says why not now.</summary>
+		public static void Use(int pocket)
+		{
+			if (E == null) return;
+			string why = E.WhyNotUse(pocket);
+			if (why != null) { GameUi.Instance.Refuse(why); return; }
+			FlaskDef flask = FlaskLibrary.Get(E.Flasks[pocket]);
+			if (E.UseFlask(pocket)) GameUi.Instance.Toast(flask.Icon, flask.Name + ": " + flask.Text, true);
+			GameUi.Instance.Mark(Dirty.All);
+		}
+
+		/// <summary>The result as a line of text, to send to whoever should try the same word.</summary>
+		public static string Result(Expedition run) =>
+			$"Gem Incremental, Expedition {run.Word}: {(run.Won ? "won" : $"{run.RoomsCleared} rooms")}{(run.Heat > 0 ? $" at heat {run.Heat}" : "")} with {run.Satchel.Traveller}, {Fmt.Num(run.Score)} points. Can you beat it?";
+
 		public static VisualElement RelicRow(RelicDef relic, VisualElement right = null) => Ui.Row(Ui.Block(relic.Icon), relic.Name, relic.Text, right ?? Ui.Text(Kind(relic.Rarity), "small soft"));
 	}
-
-	#region The Hall
-
-	/// <summary>Between runs: choose a satchel and a heat, spend echoes, look through what's been found.</summary>
-	public class HallSheet : Sheet
-	{
-		int tab, heat;
-		string satchel;
-
-		static ExpeditionHall Hall => Trek.E.Hall;
-		static bool Resting => Trek.E.Step == ExpeditionStep.Hall;
-
-		public HallSheet(int tab = 0) => this.tab = tab;
-
-		protected override string Title => "Hall of Echoes";
-		public override string Tab => "route";
-		protected override string Note => Fmt.Count(Hall.Echoes, "echo", "echoes");
-		protected override Dirty Rebuilds => Dirty.Run;
-
-		protected override void Fill()
-		{
-			Tools.Add(Ui.Seg(new[] { "Set out", "Upgrades", "Relics" }, tab, i => { tab = i; Rebuild(); Body.scrollOffset = default; }));
-			if (tab == 0) SetOut();
-			else if (tab == 1) Upgrades();
-			else Relics();
-		}
-
-		void SetOut()
-		{
-			if (!Resting) { Add(Ui.Empty("map", "You're out on a run already.", "Go to it", () => Owner.Open(Trek.Here()))); return; }
-			List<Satchel> open = Hall.OpenSatchels.ToList();
-			if (satchel == null) (satchel, heat) = (open.Any(s => s.Id == Hall.Satchel) ? Hall.Satchel : open[0].Id, Hall.Heat);
-			if (Hall.Runs == 0) Add(Ui.Box("box", Ui.Text("One Core, three acts, no second tries", "h3"), Ui.Text("Pick a path, win fights, and build a set of gems and relics on the way. The Core doesn't mend by itself, and when it breaks the run is over. Every run leaves echoes behind, and those make the next one easier. Your main game carries on without you.", "small soft wrap")));
-			else Add(Ui.Text($"{Fmt.Count(Hall.Runs, "run", "runs")}, {Fmt.Count(Hall.Wins, "win", "wins")}. Best: {Hall.BestDepth} of {Balance.ExpeditionActs * Balance.ExpeditionRows} rooms.", "small soft wrap mb8"));
-
-			Add(Ui.Section("Satchel", "What you set out with"));
-			foreach (Satchel each in ExpeditionHall.Satchels)
-			{
-				if (!open.Contains(each)) { Add(Ui.Row(Ui.Block("lock"), each.Traveller, ExpeditionHall.WaitsFor(each), null, null, "row--asleep")); continue; }
-				VisualElement gems = Ui.Box("line");
-				foreach (string id in each.Gems) gems.Add(new GemWell("well--sm").Show(GemLibrary.Get(id)));
-				VisualElement text = Ui.Box("row__text", Ui.Text(each.Name, "row__name"), Ui.Text(each.Text, "row__sub"), Ui.Text($"{RelicLibrary.Get(each.Relic).Name}: {RelicLibrary.Get(each.Relic).Text}", "row__next"), gems.With("mt4"));
-				Add(Ui.Tap(each.Id == satchel ? "row row--sel" : "row", () => { satchel = each.Id; Rebuild(); }, Ui.Block(each.Id == satchel ? "check" : "storage"), text));
-			}
-
-			if (Hall.OpenHeat > 0)
-			{
-				Add(Ui.Section("Heat", $"Up to {Hall.OpenHeat} open"));
-				Add(Ui.Box("box", Ui.Box("line", Ui.IconBtn("back", "", () => Turn(-1)), Ui.Text(heat == 0 ? "No heat" : "Heat " + heat, "h2 center grow"), Ui.IconBtn("arrow_right", "", () => Turn(1))), Ui.Text(HeatText(heat), "small soft wrap center mt4")));
-			}
-			Foot.Add(Ui.Btn("Set out", "btn--go btn--wide grow", () =>
-			{
-				if (!Trek.E.SetOut(satchel, heat, "")) { Owner.Refuse("You can't set out now"); return; }
-				Owner.Close();
-				Owner.Splash.Zone(Trek.E.Zone, 0);
-			}));
-		}
-
-		void Turn(int by)
-		{
-			int to = Math.Clamp(heat + by, 0, Hall.OpenHeat);
-			if (to == heat) { Owner.Refuse(by < 0 ? "It doesn't get any cooler" : heat == Balance.MostHeat ? "It doesn't get any hotter" : $"Win at heat {heat} to open the next"); return; }
-			heat = to;
-			Rebuild();
-		}
-
-		static string HeatText(int heat)
-		{
-			if (heat == 0) return "The way it's meant to be met first.";
-			List<string> parts = new() { $"Enemies have {Fmt.Percent(Balance.HeatHealth(heat) - 1)} more health" };
-			if (heat >= Balance.HeatElites) parts.Add("elites carry a modifier");
-			if (heat >= Balance.HeatPrices) parts.Add("shops charge more");
-			if (heat >= Balance.HeatCamps) parts.Add("camps mend less");
-			if (heat >= Balance.HeatWaves) parts.Add("so do some waves");
-			if (heat >= Balance.HeatBosses) parts.Add("bosses lead their waves");
-			return string.Join(", ", parts) + $". Echoes: {Fmt.Percent(Balance.HeatEchoes(heat) - 1)} more.";
-		}
-
-		void Upgrades()
-		{
-			Add(Ui.Text(Resting ? "These stay, whatever happens to a run." : "These stay. You can buy more once this run is over.", "small soft wrap mb8"));
-			foreach (HallRow row in ExpeditionHall.Rows)
-			{
-				int level = Hall.LevelOf(row);
-				bool full = Hall.IsFull(row);
-				VisualElement text = Ui.Box("row__text", Ui.Box("line", Ui.Text(row.Name, "row__name"), Ui.Text($"{level} of {row.MaxLevel}", "level")));
-				text.Add(Ui.Text(level == 0 ? row.Text : "Now " + row.Show(row.PerLevel * level), "row__sub"));
-				if (!full) text.Add(Ui.Text("Next " + row.Show(row.PerLevel * (level + 1)), "row__next"));
-				string why = full ? $"{row.Name} can't go any higher" : !Resting ? "Finish this run first" : Hall.Echoes < Hall.PriceOf(row) ? $"Needs {Hall.PriceOf(row) - Hall.Echoes} more {(Hall.PriceOf(row) - Hall.Echoes == 1 ? "echo" : "echoes")}" : null;
-				Button buy = Ui.Tap("btn btn--cost " + (why == null ? "btn--go" : "btn--off"), () =>
-				{
-					if (why != null) Owner.Refuse(why);
-					else if (Hall.Buy(row)) Owner.Mark(Dirty.All);
-				}, Ui.Text(full ? "Full" : "Buy"), full ? null : Ui.Text(Fmt.Count(Hall.PriceOf(row), "echo", "echoes"), "btn__sub"));
-				Add(Ui.Box("row", Ui.Block(row.Icon), text, buy));
-			}
-		}
-
-		void Relics()
-		{
-			Add(Ui.Text($"{Hall.SeenCount} of {RelicLibrary.All.Count} found so far.", "small soft wrap mb8"));
-			foreach (IGrouping<RelicRarity, RelicDef> kind in RelicLibrary.All.GroupBy(r => r.Rarity).OrderBy(g => g.Key))
-			{
-				Add(Ui.Section(Trek.Kind(kind.Key), kind.Key switch { RelicRarity.Boss => "From bosses", RelicRarity.Cursed => "From curious places", _ => null }));
-				foreach (RelicDef relic in kind)
-				{
-					if (Hall.HasSeen(relic.Id)) Add(Ui.Row(Ui.Block(relic.Icon), relic.Name, relic.Text));
-					else Add(Ui.Row(Ui.Block("help"), "Not found yet", null, null, null, "row--asleep"));
-				}
-			}
-		}
-	}
-
-	#endregion The Hall
 
 	#region The route
 
@@ -198,6 +104,10 @@ namespace GemTD.UI
 					VisualElement icon = Ui.Icon(been && row < run.Row ? "check" : Trek.Icon(room), "icon--lg");
 					VisualElement node = open ? Ui.Tap("room " + look, () => enter(to), icon) : Ui.Box("room " + look, icon);
 					if (room == RoomKind.Boss) node.AddToClassList("room--boss");
+					OmenDef omen = run.Route.OmenAt(row, lane);
+					if (omen != null && !been) node.Add(Ui.Box("room__omen", Ui.Icon(omen.Icon, "icon--sm")));
+					if (!open) node.pickingMode = PickingMode.Position;
+					node.Tip(() => (Trek.Name(room), Trek.About(room) + (omen == null ? "" : $"\n{omen.Name}: {Trek.About(omen)}")));
 					node.style.left = Length.Percent(X(row, lane) * 100);
 					node.style.top = Y(row);
 					Add(node);
@@ -275,7 +185,8 @@ namespace GemTD.UI
 			}
 			if (chosen < 0) { Foot.Add(Ui.Text("Choose one of the lit rooms.", "wrap center grow")); return; }
 			RoomKind room = run.Route[row, chosen];
-			Foot.Add(Ui.Box("grow", Ui.Text(Trek.Name(room), "h3"), Ui.Text(Trek.About(room), "small soft wrap")));
+			OmenDef omen = run.Route.OmenAt(row, chosen);
+			Foot.Add(Ui.Box("grow", Ui.Text(omen == null ? Trek.Name(room) : $"{Trek.Name(room)}, {omen.Name}", "h3"), Ui.Text(omen == null ? Trek.About(room) : Trek.About(omen), "small soft wrap")));
 			Foot.Add(Ui.Btn("Go", "btn--go ml8", () =>
 			{
 				int lane = chosen;
@@ -297,6 +208,8 @@ namespace GemTD.UI
 		{
 			Expedition run = Trek.E;
 			if (run.Step != ExpeditionStep.Fight) { Add(Ui.Empty("check", "That fight is over.", "The route", () => Owner.Open(Trek.Here()))); return; }
+			if (run.Omen != null) Add(Trek.OmenRow(run.Omen));
+			if (run.Dare != null) Add(Ui.Box("row", Ui.Block("goals"), Ui.Box("row__text", Ui.Text("Dare: " + run.Dare.Name, "row__name"), Ui.Text(run.Dare.Text, "row__sub"), Ui.Text($"Pays {run.DarePays:0} dust. Failing it costs nothing", "row__next"))));
 			for (int i = 0; i < run.Coming.Count; i++)
 			{
 				Add(Ui.Section($"Wave {i + 1}", i < run.WavesSent ? "On its way" : null));
@@ -350,6 +263,12 @@ namespace GemTD.UI
 				VisualElement text = Ui.Box("row__text", Ui.Text(def.Name, "row__name"), Ui.Text($"{Look.Elements(def)}, tier {def.Tier}, level {item.Level}", "row__sub"), Ui.Text(def.Blurb, "row__sub"), makes == null ? null : Ui.Text("Makes " + makes.Name, "row__next"));
 				Add(Ui.Box("row", new GemWell("well--sm").Show(def), text, Price(item, def.Name)));
 			}
+			Add(Ui.Section("Flasks", $"{run.Flasks.Count} of {run.FlaskSlots} pockets full"));
+			foreach (ShopItem item in run.Shop.Where(i => i.Flask != ""))
+			{
+				FlaskDef flask = FlaskLibrary.Get(item.Flask);
+				Add(Ui.Row(Ui.Block(flask.Icon), flask.Name, flask.Text, Price(item, flask.Name)));
+			}
 			Add(Ui.Section("Repairs"));
 			CostButton heal = new CostButton(() => { if (run.BuyHealing()) Owner.Toast("heart", "The Core is mended a little"); });
 			heal.Show("Mend", CurrencyKind.Dust, run.HealPrice, run.CoreHealth >= run.CoreMaxHealth ? "The Core is whole already" : null);
@@ -359,8 +278,8 @@ namespace GemTD.UI
 
 		static VisualElement Price(ShopItem item, string name)
 		{
-			CostButton buy = new CostButton(() => { if (Trek.E.Buy(item)) Owner.Toast(item.Relic != "" ? "trophy" : "gem", $"{name} is yours"); });
-			return item.Sold ? buy.ShowDone("Sold", "You have it already") : buy.Show("Buy", CurrencyKind.Dust, Trek.E.PriceOf(item));
+			CostButton buy = new CostButton(() => { if (Trek.E.Buy(item)) Owner.Toast(item.Relic != "" ? "trophy" : item.Flask != "" ? "flask" : "gem", $"{name} is yours"); });
+			return item.Sold ? buy.ShowDone("Sold", "You have it already") : buy.Show("Buy", CurrencyKind.Dust, Trek.E.PriceOf(item), item.Flask != "" && Trek.E.Flasks.Count >= Trek.E.FlaskSlots ? "Your flask pockets are full. Use one first" : null);
 		}
 	}
 
@@ -379,7 +298,8 @@ namespace GemTD.UI
 			Add(Ui.Text("A fire, and time for one thing.", "wrap mb8"));
 			Add(Ui.Row(Ui.Block("heart"), "Rest", run.CampMends < 0.5 ? "The Core is whole already" : $"Mends {Fmt.Num(Math.Ceiling(run.CampMends))} of the Core", Ui.Icon("arrow_right"), () => run.Rest()));
 			int gems = Game.Inventory.OnBoard.Count();
-			Add(Ui.Row(Ui.Block("level"), "Train", $"{Balance.CampLevels} levels for {(gems == 1 ? "the gem" : $"each of the {gems} gems")} on the field", Ui.Icon("arrow_right"), () => run.Train()));
+			Add(Ui.Row(Ui.Block("level"), "Train", $"{run.CampLevels} levels for {(gems == 1 ? "the gem" : $"each of the {gems} gems")} on the field", Ui.Icon("arrow_right"), () => run.Train()));
+			Add(Ui.Row(Ui.Block("fine_tools"), "Cut a gem", "A lasting change to one gem, out of a few. What it's fused into keeps it.", Ui.Icon("arrow_right"), () => run.Cut()));
 			Add(Ui.Text("Only gems on the field are trained, so put your best ones out first.", "small soft wrap"));
 		}
 	}
@@ -415,6 +335,7 @@ namespace GemTD.UI
 
 	#endregion Rooms
 
+	/// <summary>Everything that's working for this run, in one place.</summary>
 	public class RelicsSheet : Sheet
 	{
 		protected override string Title => "Relics";
@@ -424,8 +345,27 @@ namespace GemTD.UI
 
 		protected override void Fill()
 		{
-			if (Trek.E.Relics.Count == 0) { Add(Ui.Empty("trophy", "Relics last for one run. Elites, chests and shops have them.")); return; }
-			foreach (string id in Trek.E.Relics) Add(Trek.RelicRow(RelicLibrary.Get(id)));
+			Expedition run = Trek.E;
+			if (!run.Running) { Add(Ui.Empty("trophy", "Relics last for one run. Elites, chests and shops have them.")); return; }
+			if (run.Flasks.Count > 0)
+			{
+				Add(Ui.Section("Flasks", $"{run.Flasks.Count} of {run.FlaskSlots} pockets full"));
+				for (int i = 0; i < run.Flasks.Count; i++)
+				{
+					int pocket = i;
+					FlaskDef flask = FlaskLibrary.Get(run.Flasks[i]);
+					Add(Ui.Row(Ui.Block(flask.Icon), flask.Name, flask.Text, Ui.Btn("Use", "", () => Trek.Use(pocket))));
+				}
+			}
+			Add(Ui.Section("Relics", $"A rare one within {Fmt.Count(run.RareWithin, "offer", "offers")}"));
+			if (run.Relics.Count == 0) Add(Ui.Text("None yet. Elites, chests and shops have them.", "small soft wrap"));
+			foreach (string id in run.Relics.Reverse()) Add(Trek.RelicRow(RelicLibrary.Get(id)));
+			List<GemInstance> cut = Game.Inventory.All.Where(g => run.CutOf(g) != null).ToList();
+			if (cut.Count > 0) Add(Ui.Section("Cut gems"));
+			foreach (GemInstance gem in cut) Add(Ui.Box("row", new GemWell("well--sm").Show(gem), Ui.Box("row__text", Ui.Text($"{gem.Def.Name}, {run.CutOf(gem).Name}", "row__name"), Ui.Text(run.CutOf(gem).Text, "row__sub"))));
+			Add(Ui.Section("Along from the start"));
+			Add(Ui.Row(Ui.Block("travel"), run.Satchel.Traveller, run.Satchel.Trait));
+			foreach (string word in run.Words.Worn.Take(run.Words.Places)) Add(Ui.Row(Ui.Block("book"), word, WordBook.Gift(word, run.Words.GradeOf(word))));
 		}
 	}
 }

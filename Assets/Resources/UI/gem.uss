@@ -547,6 +547,16 @@
 .room--here, .room--done { background-color: var(--go); border-color: var(--go-lip); }
 .room--here .icon, .room--done .icon { -unity-background-image-tint-color: var(--cream); }
 .room--lost { opacity: 0.35; }
+.room__omen { position: absolute; right: -8px; top: -8px; width: 24px; height: 24px; align-items: center; justify-content: center; border-radius: 12px; background-color: var(--felt); border-width: 2px; border-color: var(--birch); }
+.room .room__omen .icon { -unity-background-image-tint-color: var(--cream); }
+.seg--tight .seg__item { min-width: 0; padding: 0 3px 0 3px; font-size: 12px; }
+.block--bronze { border-bottom-width: 5px; border-color: rgb(196, 122, 62); }
+.block--silver { border-bottom-width: 5px; border-color: rgb(205, 214, 222); }
+.block--gold { border-bottom-width: 5px; border-color: var(--flag); }
+.cut__gems { flex-direction: row; flex-wrap: wrap; margin-top: 4px; margin-bottom: 4px; }
+.cut__gem { margin: 0 2px 2px 0; border-radius: 13px; border-width: 3px; border-color: rgba(0, 0, 0, 0); }
+.cut__gem--sel { border-color: var(--flag); }
+.chip--flask { width: 40px; padding: 0; margin-left: 6px; align-items: center; justify-content: center; }
 
 /* ---------- cards: moments that want an answer ---------- */
 
@@ -680,6 +690,11 @@
 .hall__machine { padding: 7px 9px 9px 7px; border-radius: 10px; border-width: 1px; border-bottom-width: 3px; border-color: var(--bark-soft); background-color: var(--birch); color: var(--ink); }
 .hall__machine:hover { background-color: rgba(255, 197, 49, 0.35); }
 .hall__machine--on { border-color: var(--frost); border-width: 2px; border-bottom-width: 3px; }
+.relics { flex-direction: row; flex-wrap: wrap; }
+.relic { width: 28px; height: 28px; margin: 2px; align-items: center; justify-content: center; border-radius: 8px; background-color: var(--felt); border-width: 2px; border-color: var(--felt-deep); }
+.relic .icon { -unity-background-image-tint-color: var(--cream); }
+.relic--great { border-color: var(--flag); }
+.relic--cursed { border-color: var(--stop); }
 .part__note { font-size: 12px; color: var(--ink-soft); }
 .part .meter { height: 6px; margin-top: 2px; border-radius: 3px; }
 .part .meter__fill { height: 6px; border-radius: 3px; }
